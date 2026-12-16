@@ -160,7 +160,9 @@ Each phase ends with something Mark can use. Screens are previewed on Mark's log
 - Coaches see practice counts and scores per school.
 - **Done when:** a client school's front-desk staff member does 5 practice calls and the owner sees the scores.
 
-### Phase 6: School OS for client schools (about 3 to 4 weeks)
+### Phase 6: School OS for client schools (about 3 to 4 weeks) — first part built 16 Dec 2026
+- **Built:** per-school settings (name families see, logo, colour, programs, plans, rolling or term starts), modules switched on per school (trials, absent follow-up, class roll), the trials board, the class roll, absent follow-up with calls logged, members (add, import from a spreadsheet, hold, cancel, nothing deleted), and the weekly numbers written to `kpi_weekly` as `native`. One shared project with `school_id` (the D1 recommendation). MAM switches a school on by setting its connected system to "School OS".
+- **Still to do:** holds and cancels with parent signing, the check-in kiosk, progress and gradings, family-facing pages (booking a trial), messages and automations (Phase 7, switched off until wording is approved), the GHL and EFC Aquila connectors, and porting the rest of ADA Hub's screens.
 - Turn ADA Hub into the School OS: `school_id` on every row, the school's own name, logo and colours, and a settings screen for programs, terms or rolling start, and plans.
 - Modules can be switched on or off per school: trials and close the sale, holds and cancels with signing, absent follow-up, check-in kiosk, progress and gradings, messages and automations.
 - Connectors: GHL (contacts, texts) and EFC Aquila (members). Families pay through the school's own provider.

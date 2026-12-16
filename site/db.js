@@ -7,6 +7,7 @@
   function applyOpts(rows, o = {}) {
     let r = rows.slice();
     for (const [k, v] of Object.entries(o.eq || {})) r = r.filter(x => x[k] === v);
+    for (const [k, v] of Object.entries(o.gte || {})) r = r.filter(x => x[k] >= v);
     if (o.order) { const [c, dir] = o.order.split('.'); r.sort((a, b) => (a[c] > b[c] ? 1 : a[c] < b[c] ? -1 : 0) * (dir === 'desc' ? -1 : 1)); }
     return r;
   }
@@ -23,12 +24,14 @@
         for (;;) {
           let x = sb.from(t).select('*');
           for (const [k, v] of Object.entries(o.eq || {})) x = x.eq(k, v);
+          for (const [k, v] of Object.entries(o.gte || {})) x = x.gte(k, v);
           if (o.order) { const [c, dir] = o.order.split('.'); x = x.order(c, { ascending: dir !== 'desc' }); }
           const d = ok(await x.range(from, from + 999)); out = out.concat(d);
           if (d.length < 1000) return out; from += 1000;
         }
       },
       async insert(t, row) { return ok(await sb.from(t).insert(row).select())[0]; },
+      async insertMany(t, rows) { return ok(await sb.from(t).insert(rows).select('id')); },
       async update(t, m, patch) { return ok(await match(sb.from(t).update(patch), m).select()); },
       async upsert(t, row, onConflict) { return ok(await sb.from(t).upsert(row, { onConflict }).select()); },
       async del(t, m) { return ok(await match(sb.from(t).delete(), m)); },
@@ -49,14 +52,58 @@
 
   // ---------------- demo (this browser only) ----------------
   function local() {
-    const KEY = 'mentor-brain-demo-v4', AS = 'mentor-brain-demo-as';
+    const KEY = 'mentor-brain-demo-v5', AS = 'mentor-brain-demo-as';
     let D = null;
     const save = () => localStorage.setItem(KEY, JSON.stringify(D));
     const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(16).slice(2) + Date.now());
-    const PK = { school_people: ['school_id', 'person_id'], programs: ['key'], settings: ['key'], kpi_weekly: ['school_id', 'week_start'], bm_weeks: ['week'], bm_progress: ['school_id', 'week'], quiz_keys: ['question_id'], lesson_progress: ['person_id', 'lesson_id'] };
+    const PK = { os_settings: ['school_id'], os_checkins: ['student_id', 'day'], school_people: ['school_id', 'person_id'], programs: ['key'], settings: ['key'], kpi_weekly: ['school_id', 'week_start'], bm_weeks: ['week'], bm_progress: ['school_id', 'week'], quiz_keys: ['question_id'], lesson_progress: ['person_id', 'lesson_id'] };
     const meId = () => (localStorage.getItem(AS) === 'owner' ? D.demo_owner : D.demo_mam);
     // What the database triggers do on bm_progress (see 0004_business_mastery.sql), for the demo.
+    // What the School OS triggers do (see 0007_school_os.sql), for the demo.
+    const dayNow = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+    function osRollup(sid) {
+      const sc = D.schools.find(x => x.id === sid); if (!sc || sc.connection !== 'native' || sc.status === 'ended') return;
+      const set = (D.os_settings || []).find(x => x.school_id === sid) || {}, d = dayNow();
+      const wd = new Date(); wd.setHours(0, 0, 0, 0); wd.setDate(wd.getDate() - ((wd.getDay() + 6) % 7));
+      const wk = `${wd.getFullYear()}-${String(wd.getMonth() + 1).padStart(2, '0')}-${String(wd.getDate()).padStart(2, '0')}`, t0 = wd.toISOString(), t1 = new Date(wd.getTime() + 7 * 864e5).toISOString();
+      const ev = (D.os_events || []).filter(e => e.school_id === sid && e.at >= t0 && e.at < t1), n = k => ev.filter(e => e.kind === k).length;
+      const kids = (D.os_students || []).filter(x => x.school_id === sid && x.status === 'active');
+      const cut = new Date(Date.parse(d) - 14 * 864e5).toISOString().slice(0, 10), from = set.roll_started;
+      const roll = (set.modules || ['roll']).includes('roll') && from && from <= cut;
+      const row = { school_id: sid, week_start: wk, active_students: kids.length, trials_booked: n('booked'), trials_shown: n('came'), joined: n('active'), cancels: n('ended'), holds: n('hold'),
+        absent_2w: roll ? kids.filter(k => [k.last_seen, k.joined_on, from].filter(Boolean).reduce((m, x) => (x > m ? x : m), from) < cut).length : null,
+        source: 'native', entered_by: null, entered_at: new Date().toISOString() };
+      const i = D.kpi_weekly.findIndex(k => k.school_id === sid && k.week_start === wk);
+      if (i >= 0) D.kpi_weekly[i] = Object.assign(D.kpi_weekly[i], row); else D.kpi_weekly.push(row);
+    }
+    function osStamp(t, r, before) {
+      const now = new Date().toISOString(), me = meId(), d = dayNow();
+      if (t === 'os_settings') { r.updated_at = now; r.updated_by = me; r.roll_started = before ? before.roll_started : null; r.modules = r.modules || ['trials', 'absent', 'roll']; r.programs = r.programs || []; r.plans = r.plans || []; r.absent_days = r.absent_days || 10; r.colour = r.colour || '#1f2937'; }
+      if (t === 'os_followups') { r.at = now; r.by = me; }
+      if (t === 'os_checkins') {
+        r.at = now; r.by = me;
+        let set = D.os_settings.find(x => x.school_id === r.school_id);
+        if (!set) { set = { school_id: r.school_id, modules: ['trials', 'absent', 'roll'], programs: [], plans: [], absent_days: 10, colour: '#1f2937', start_style: 'rolling', roll_started: null }; D.os_settings.push(set); }
+        if (!set.roll_started || r.day < set.roll_started) set.roll_started = r.day;
+        const k = D.os_students.find(x => x.id === r.student_id);
+        if (k) { const b = { ...k }; k.last_seen = !k.last_seen || r.day > k.last_seen ? r.day : k.last_seen; if (k.status === 'booked') k.status = 'came'; osStamp('os_students', k, b); }
+      }
+      if (t === 'os_students') {
+        if (before) { r.created_at = before.created_at; r.imported = before.imported; } else { r.status = r.status || 'lead'; r.imported = !!r.imported; }
+        r.updated_at = now; r.updated_by = me;
+        const changed = !before || r.status !== before.status;
+        if (changed) {
+          if (r.status === 'active' && !r.joined_on) r.joined_on = d;
+          if (r.status === 'active') r.ended_on = null;
+          if (r.status === 'ended' && !r.ended_on) r.ended_on = d;
+          if (['lead', 'booked', 'came'].includes(r.status)) { r.joined_on = null; r.ended_on = null; }
+          if (!(before === null && r.imported)) D.os_events.push({ id: D.os_events.length + 1, school_id: r.school_id, student_id: r.id, kind: before && before.status === 'hold' && r.status === 'active' ? 'back' : r.status, at: now, by: me });
+        }
+        osRollup(r.school_id);
+      }
+    }
     function stamp(t, r, before) {
+      if (t.startsWith('os_')) { ['os_settings', 'os_students', 'os_events', 'os_checkins', 'os_followups'].forEach(x => { D[x] = D[x] || []; }); osStamp(t, r, before); return; }
       if (t === 'access_requests' && r.status !== (before || {}).status && before) {
         r.decided_by = meId(); r.decided_at = new Date().toISOString();
         if (r.status === 'approved') {
@@ -105,7 +152,8 @@
       demo: true,
       // Copies, like rows from a real database: changing what the app holds doesn't change what's stored.
       async all(t, o) { await ready(); return JSON.parse(JSON.stringify(applyOpts(D[t] || [], o))); },
-      async insert(t, row) { await ready(); D[t] = D[t] || []; const r = defaults(t, row); stamp(t, r, null); D[t].push(r); save(); return r; },
+      async insert(t, row) { await ready(); D[t] = D[t] || []; const r = defaults(t, row); if (t.startsWith('os_') && PK[t] && D[t].some(x => PK[t].every(c => x[c] === r[c]))) throw new Error('duplicate key value'); D[t].push(r); stamp(t, r, null); save(); return r; },
+      async insertMany(t, rows) { const out = []; for (const row of rows) out.push(await this.insert(t, row)); return out; },
       async update(t, m, patch) { await ready(); const out = []; (D[t] || []).forEach(x => { if (same(x, m)) { const b = { ...x }; Object.assign(x, patch); stamp(t, x, b); out.push(x); } }); save(); return out; },
       async upsert(t, row, onConflict) {
         await ready(); const cols = (onConflict || (PK[t] || ['id']).join(',')).split(',');
@@ -113,7 +161,11 @@
         if (ex) { const b = { ...ex }; Object.assign(ex, row); stamp(t, ex, b); save(); return [ex]; }
         return [await this.insert(t, row)];
       },
-      async del(t, m) { await ready(); D[t] = (D[t] || []).filter(x => !same(x, m)); save(); return []; },
+      async del(t, m) {
+        await ready(); const gone = (D[t] || []).filter(x => same(x, m)); D[t] = (D[t] || []).filter(x => !same(x, m));
+        if (t === 'os_checkins') gone.forEach(c => { const k = D.os_students.find(x => x.id === c.student_id); if (k) { k.last_seen = D.os_checkins.filter(x => x.student_id === k.id).reduce((a, x) => (!a || x.day > a ? x.day : a), null); osRollup(k.school_id); } });
+        save(); return [];
+      },
       async rpc(n, a = {}) {
         await ready();
         const now = new Date().toISOString(), me = meId();
@@ -141,6 +193,7 @@
           if (!c) { c = { id: uid(), code: Math.random().toString(16).slice(2, 12).toUpperCase(), person_id: me, course_id: a.p_course, issued_at: now }; D.certificates.push(c); save(); }
           return c;
         }
+        if (n === 'os_numbers_now') { osRollup(a.p_school); save(); return null; }
         if (n === 'link_me') { const as = localStorage.getItem(AS) || 'mam'; return D.people.find(p => p.id === (as === 'owner' ? D.demo_owner : D.demo_mam)) || null; }
         throw new Error('unknown rpc ' + n);
       },

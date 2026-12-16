@@ -3,6 +3,7 @@
 // Phase 1: school pages with a health check, coaching calls (notes, Claude summary, actions), the actions list, weekly numbers.
 // Phase 3: Business Mastery weeks and the owner portal. Phase 4: courses (modules, lessons, quizzes, access, certificates).
 // Phase 5: Sales Lab call practice (Claude plays the parent, the call is scored against a checklist).
+// Phase 6: the School OS for client schools (trials, absent follow-up, class roll, members; numbers flow to MAM).
 (() => {
 'use strict';
 // ---------- helpers ----------
@@ -37,6 +38,7 @@ const ICON = {
   school: '<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/>',
   courses: '<path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/><path d="M21 8v6"/>',
   learn: '<path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/><path d="M21 8v6"/>',
+  os: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5M16 4v5"/><path d="M8 14l2 2 4-4"/>',
   practice: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
   bm: '<path d="M4 5.5C6.5 4.3 9.5 4.3 12 6c2.5-1.7 5.5-1.7 8-.5V19c-2.5-1.2-5.5-1.2-8 .5-2.5-1.7-5.5-1.7-8-.5z"/><path d="M12 6v13.5"/>'
 };
@@ -55,6 +57,7 @@ async function load() {
     S.courses, S.modules, S.lessons, S.questions, S.enrol, S.requests, S.lp, S.qr, S.certs, S.scen, S.pword, S.pcalls] = got;
   S.pcalls.sort((a, b) => b.created_at.localeCompare(a.created_at));
   S.keys = isMam() ? await DB.all('quiz_keys') : [];
+  await loadOS();
   if (!isMam()) S.courses = S.courses.filter(c => c.published); // the database already does this; the demo doesn't
   S.courses.sort((a, b) => a.sort - b.sort || a.title.localeCompare(b.title));
   S._c = Object.fromEntries(S.courses.map(c => [c.id, c]));
@@ -71,6 +74,16 @@ async function load() {
   S.calls.sort((a, b) => b.call_date.localeCompare(a.call_date) || String(b.created_at).localeCompare(String(a.created_at)));
   S.kpis.sort((a, b) => b.week_start.localeCompare(a.week_start));
 }
+// The School OS: only the signed-in person's own schools (the database allows no more; the demo is filtered here).
+async function loadOS() {
+  const mine = new Set(S.sp.filter(x => x.person_id === S.me.id).map(x => x.school_id));
+  const since = addDays(today(), -120);
+  const [st, set, ev, ck, fu] = await Promise.all([DB.all('os_students'), DB.all('os_settings'), DB.all('os_events', { gte: { at: since } }),
+    DB.all('os_checkins', { gte: { day: since } }), DB.all('os_followups', { order: 'at.desc' })]);
+  const own = r => mine.has(r.school_id);
+  S.osStudents = st.filter(own); S.osSettings = set.filter(r => own(r) || isMam()); S.osEvents = ev.filter(own); S.osCheck = ck.filter(own); S.osFollow = fu.filter(own);
+}
+async function refreshOS() { await Promise.all([loadOS(), DB.all('kpi_weekly').then(k => { S.kpis = k.sort((a, b) => b.week_start.localeCompare(a.week_start)); })]); draw(); }
 const teamOf = sid => S.sp.filter(x => x.school_id === sid).map(x => ({ ...x, p: S._p[x.person_id] })).filter(x => x.p)
   .sort((a, b) => Object.keys(SROLE).indexOf(a.role) - Object.keys(SROLE).indexOf(b.role) || a.p.name.localeCompare(b.p.name));
 const schoolsOf = pid => S.sp.filter(x => x.person_id === pid).map(x => ({ ...x, s: S._s[x.school_id] })).filter(x => x.s);
@@ -153,7 +166,7 @@ const NAV_MAM = [['clients', 'Clients'], ['actions', 'Actions'], ['bm', 'Busines
 const PARENT = { school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice' };
 const PARENT_SCHOOL = { week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
 function shell(inner) {
-  const nav = isMam() ? NAV_MAM : [['school', 'My school'], ['learn', 'Courses'], ['practice', 'Practice']];
+  const nav = isMam() ? NAV_MAM : [['school', 'My school'], ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
   const on = isMam() ? (PARENT[S.view] || S.view) : (PARENT_SCHOOL[S.view] || S.view);
   const overdue = isMam() ? S.actions.filter(isOverdue).length : 0, asking = isMam() ? S.requests.filter(r => r.status === 'pending').length : 0;
   const demoBar = DB.demo ? `<div class="demo">Demo: sample schools and people, stored in this browser only. Nothing is sent.
@@ -239,7 +252,8 @@ function vSchool(id) {
         <div class="list">${actionsOf(id).map(a => actionRow(a)).join('') || '<div class="empty">Nothing open.</div>'}</div>
         ${done.length ? `<details><summary class="muted small">Recently done</summary><div class="list">${done.map(a => actionRow(a)).join('')}</div></details>` : ''}</div>
     </div>
-    <div class="card stack gap-top"><div class="row between"><h2>Weekly numbers</h2><button class="btn sm" data-act="kpi-new" data-id="${id}">Add a week</button></div>${numbersTable(id)}</div>
+    <div class="card stack gap-top"><div class="row between"><h2>Weekly numbers</h2>${s.connection === 'native' ? '<span class="muted small">Filled in by the School OS</span>' : `<button class="btn sm" data-act="kpi-new" data-id="${id}">Add a week</button>`}</div>${numbersTable(id)}</div>
+    ${s.connection === 'native' ? osMamCard(id) : ''}
     <div class="grid two gap-top">${bmCard(id)}${trainingCard(id)}</div>
     <div class="grid two gap-top">
       <div class="card stack"><h2>Coaching calls</h2><div class="list">${callsOf(id).map(cl => `<a class="item tap" href="#call/${cl.id}">
@@ -806,6 +820,224 @@ function vConnections() {
       and shows what it suggests. Nothing is saved until the coach ticks it. The key is the Supabase secret <code>ANTHROPIC_API_KEY</code>.</p></div>`;
 }
 
+// ---------- School OS (Phase 6): the school's own trials, absent follow-up, class roll and members ----------
+// Only the school's own team sees family details (the database has no MAM policy on them). MAM sees the weekly numbers.
+const OSST = { lead: 'New lead', booked: 'Trial booked', came: 'Came to the trial', active: 'Member', hold: 'On hold', ended: 'Cancelled', lost: 'Didn’t join' };
+const OSPILL = { lead: '', booked: 'warn', came: 'warn', active: 'ok', hold: '', ended: 'gone', lost: 'gone' };
+const OUTCOME = { talked: 'Talked to them', message: 'Left a message', no_answer: 'No answer', coming_back: 'Coming back', not_coming: 'Not coming back' };
+const OSMOD = [['trials', 'Trials and close the sale', 'New leads, trial bookings, who came and who joined.'],
+  ['absent', 'Absent follow-up', 'Members who haven’t trained for a while, and the calls your team made.'],
+  ['roll', 'Class roll', 'Tick who trained today. Absent follow-up and the numbers for MAM use it.']];
+const OSLATER = ['Holds and cancels with parent signing', 'Check-in kiosk', 'Progress and gradings', 'Messages and automations (from the template library, switched off until you approve the wording)', 'GHL and EFC Aquila connectors'];
+const OSEV = { lead: 'New lead', booked: 'Trial booked', came: 'Came to the trial', active: 'Joined', back: 'Back from hold', hold: 'Went on hold', ended: 'Cancelled', lost: 'Didn’t join' };
+const osSchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => x.s.connection === 'native' && x.s.status !== 'ended'));
+const osDefault = sid => ({ school_id: sid, brand_name: '', logo_url: '', colour: '#1f2937', programs: [], plans: [], start_style: 'rolling', modules: ['trials', 'absent', 'roll'], absent_days: 10 });
+const osSet = sid => S.osSettings.find(x => x.school_id === sid) || osDefault(sid);
+const osOn = (sid, m) => osSet(sid).modules.includes(m);
+const osKids = sid => S.osStudents.filter(x => x.school_id === sid);
+const osName = sid => osSet(sid).brand_name || (S._s[sid] || {}).name || '';
+const osFollows = id => S.osFollow.filter(f => f.student_id === id);
+const osRollFrom = sid => osSet(sid).roll_started || '';
+const osHere = (id, day = today()) => S.osCheck.some(c => c.student_id === id && c.day === day);
+const fmtWhen = ts => { if (!ts) return ''; const d = new Date(ts); return `${fmtShort(iso(d))} ${d.getHours() % 12 || 12}:${p2(d.getMinutes())}${d.getHours() < 12 ? 'am' : 'pm'}`; };
+const localInput = ts => { if (!ts) return ''; const d = new Date(ts); return `${iso(d)}T${p2(d.getHours())}:${p2(d.getMinutes())}`; };
+// Who counts as absent: active members not on the roll for the school's number of days, once the roll has been used that long.
+function osAbsent(sid) {
+  const set = osSet(sid), from = osRollFrom(sid), cut = addDays(today(), -set.absent_days);
+  if (!osOn(sid, 'roll') || !from || from > cut) return [];
+  return osKids(sid).filter(k => k.status === 'active').map(k => {
+    const seen = [k.last_seen, k.joined_on, from].filter(Boolean).reduce((m, x) => (x > m ? x : m), from);
+    return { k, seen, away: daysBetween(seen, today()) };
+  }).filter(x => x.seen < cut).map(x => {
+    const f = osFollows(x.k.id).find(f => f.at.slice(0, 10) >= x.seen);
+    return { ...x, f };
+  }).sort((a, b) => (!!a.f - !!b.f) || b.away - a.away);
+}
+
+// MAM's view of a school on the School OS: its settings and modules, never its families.
+function osMamCard(sid) {
+  const set = osSet(sid), has = S.osSettings.some(x => x.school_id === sid);
+  return `<div class="card stack gap-top"><h2>School OS</h2>
+    ${has ? `<dl class="facts"><div><dt>Name families see</dt><dd>${esc(set.brand_name || (S._s[sid] || {}).name)}</dd></div><div><dt>Colour</dt><dd><span class="swatch" style="background:${esc(set.colour)}"></span>${esc(set.colour)}</dd></div>
+      <div><dt>Modules on</dt><dd>${esc(OSMOD.filter(([k]) => set.modules.includes(k)).map(([, t]) => t).join(', ') || 'None')}</dd></div><div><dt>Programs</dt><dd>${esc(set.programs.join(', ') || '–')}</dd></div>
+      <div><dt>Roll used since</dt><dd>${esc(fmtD(set.roll_started) || 'Not yet')}</dd></div></dl>` : '<p class="muted">On, but the school hasn’t saved its settings yet.</p>'}
+    <p class="muted small">The school’s families (names, phone numbers, the roll, notes) are visible only to the school’s own team. MAM sees the settings above and the weekly numbers.</p></div>`;
+}
+function vOS(sid) {
+  const mine = osSchools();
+  if (!mine.length) return head('School OS') + '<div class="card"><p>Your school isn’t on the School OS yet. Ask your Martial Arts Mentors coach.</p></div>';
+  const s = (mine.find(x => x.s.id === sid) || mine[0]).s, set = osSet(s.id), lead = ['owner', 'admin'].includes(schoolRole(s.id));
+  const tabs = [...OSMOD.filter(([k]) => osOn(s.id, k)).map(([k, t]) => [k, k === 'trials' ? 'Trials' : k === 'absent' ? 'Absent' : 'Roll']), ['members', 'Members'], ['numbers', 'Numbers'], ...(lead ? [['settings', 'Settings']] : [])];
+  if (!tabs.some(([k]) => k === S.osTab)) S.osTab = tabs[0][0];
+  const absentN = osOn(s.id, 'absent') ? osAbsent(s.id).filter(x => !x.f).length : 0;
+  const body = { trials: osTrials, absent: osAbsentTab, roll: osRoll, members: osMembers, numbers: osNumbers, settings: osSettingsTab }[S.osTab](s.id);
+  return `<div class="osbrand" style="--school:${esc(set.colour)}">${set.logo_url ? `<img src="${esc(set.logo_url)}" alt="">` : `<span class="osmark">${esc(osName(s.id).slice(0, 1))}</span>`}
+      <div class="grow"><h1>${esc(osName(s.id))}</h1><p class="muted small">School OS · only your team sees your families’ details</p></div>
+      ${mine.length > 1 ? `<select data-act="os-school" aria-label="School">${mine.map(x => `<option value="${x.s.id}"${x.s.id === s.id ? ' selected' : ''}>${esc(x.s.name)}</option>`).join('')}</select>` : ''}</div>
+    <div class="seg ostabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${S.osTab === k}" class="${S.osTab === k ? 'on' : ''}" data-act="os-tab" data-v="${k}">${t}${k === 'absent' && absentN ? ` <b class="count">${absentN}</b>` : ''}</button>`).join('')}</div>
+    <div class="gap-top">${body}</div>`;
+}
+function osCard(k, extra = '') {
+  const f = osFollows(k.id)[0], late = k.next_on && k.next_on < today();
+  return `<button class="kcard" data-act="os-open" data-id="${k.id}"><span class="t">${esc(k.name)}${k.age ? `, ${k.age}` : ''}</span>
+    <span class="s">${esc([k.parent_name, k.phone].filter(Boolean).join(' · '))}</span>${extra}
+    ${k.next_step ? `<span class="s ${late ? 'late' : ''}">Next: ${esc(k.next_step)}${k.next_on ? ' · ' + esc(fmtShort(k.next_on)) : ''}</span>` : ''}
+    ${f ? `<span class="s muted">${esc(OUTCOME[f.outcome])} ${esc(ago(f.at))}</span>` : ''}</button>`;
+}
+function osTrials(sid) {
+  const kids = osKids(sid), col = (st, list, extra) => `<div class="kcol"><h3>${OSST[st]} <span class="muted">${list.length}</span></h3>${list.map(k => osCard(k, extra(k))).join('') || '<div class="empty small">None</div>'}</div>`;
+  const by = st => kids.filter(k => k.status === st);
+  const booked = by('booked').sort((a, b) => String(a.trial_at).localeCompare(String(b.trial_at)));
+  const since = addDays(today(), -30), ev = S.osEvents.filter(e => e.school_id === sid && e.at.slice(0, 10) >= since);
+  const came = ev.filter(e => e.kind === 'came').length, joined = ev.filter(e => e.kind === 'active').length;
+  return `<div class="row between"><p class="muted">Tap a name to book, record the trial, or log a call.</p><button class="btn pri" data-act="os-new" data-id="${sid}" data-status="lead">Add a lead</button></div>
+    <div class="board">${col('lead', by('lead').sort((a, b) => b.created_at.localeCompare(a.created_at)), k => `<span class="s muted">${esc(k.source || 'Enquired')} ${esc(ago(k.created_at))}</span>`)}
+      ${col('booked', booked, k => `<span class="s ${k.trial_at && k.trial_at < new Date().toISOString() ? 'late' : ''}">Trial ${esc(fmtWhen(k.trial_at) || 'time not set')}</span>`)}
+      ${col('came', by('came'), () => '')}</div>
+    <p class="muted small gap-top">Last 30 days: ${came} came to a trial, ${joined} joined.</p>`;
+}
+function osAbsentTab(sid) {
+  const set = osSet(sid), from = osRollFrom(sid), list = osAbsent(sid);
+  if (!osOn(sid, 'roll')) return '<div class="card"><p>Absent follow-up uses the class roll. Switch the roll on in Settings.</p></div>';
+  if (!from || from > addDays(today(), -set.absent_days)) return `<div class="card"><p>Absent follow-up starts once the roll has been used for ${set.absent_days} days${from ? ` (from ${esc(fmtD(addDays(from, set.absent_days)))})` : ''}. Until then, nobody can be counted as away.</p></div>`;
+  return `<p class="muted">Members not on the roll for ${set.absent_days} days or more. A call logged since they were last here moves them down the list.</p>
+    <div class="card"><div class="list">${list.map(({ k, seen, away, f }) => `<div class="item"><span class="grow"><button class="link t" data-act="os-open" data-id="${k.id}">${esc(k.name)}</button>
+        <span class="s">${esc([k.program, k.parent_name, k.phone].filter(Boolean).join(' · '))}</span>
+        <span class="s">${k.last_seen ? `Last trained ${esc(fmtShort(seen))} (${away} days)` : `Not on the roll since it started (${away} days)`}${f ? ` · ${esc(OUTCOME[f.outcome])} ${esc(ago(f.at))}` : ''}</span></span>
+        ${f ? pill('Followed up') : ''}<button class="btn sm" data-act="os-follow" data-id="${k.id}" data-kind="absent">Log a call</button></div>`).join('') || '<div class="empty">Everyone’s been training. Nice.</div>'}</div></div>`;
+}
+function osRoll(sid) {
+  const set = osSet(sid), q = (S.osQ || '').toLowerCase(), prog = S.osProg || '';
+  const all = osKids(sid).filter(k => k.status === 'active' || osHere(k.id) || (['booked', 'came'].includes(k.status) && k.trial_at && iso(new Date(k.trial_at)) === today()));
+  const list = all.filter(k => (!prog || k.program === prog) && (!q || k.name.toLowerCase().includes(q))).sort((a, b) => a.name.localeCompare(b.name));
+  const here = all.filter(k => osHere(k.id)).length;
+  return `<div class="row between"><h2>Today, ${esc(fmtD(today()))}</h2><span class="b">${here} here</span></div>
+    <div class="row gap-top"><input type="search" placeholder="Find a name" value="${esc(S.osQ || '')}" data-act="os-q" aria-label="Find a name" class="grow">
+      ${set.programs.length ? `<select data-act="os-prog" aria-label="Program"><option value="">Every program</option>${set.programs.map(p => `<option${p === prog ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select>` : ''}</div>
+    <div class="roll gap-top">${list.map(k => `<button class="rollbtn ${osHere(k.id) ? 'on' : ''}" data-act="os-here" data-id="${k.id}" aria-pressed="${osHere(k.id)}"><span class="t">${esc(k.name)}</span><span class="s">${['booked', 'came'].includes(k.status) ? 'Trial today' : esc(k.program || '')}</span></button>`).join('') || '<div class="empty">No members yet. Add them in Members.</div>'}</div>
+    <p class="muted small gap-top">Tap a name to tick them in; tap again to take it back (today only). A trial who is ticked in moves to “Came to the trial”.</p>`;
+}
+function osMembers(sid) {
+  const groups = { members: ['active', 'hold'], trials: ['lead', 'booked', 'came'], gone: ['ended', 'lost'], all: Object.keys(OSST) };
+  const g = S.osGroup || 'members', q = (S.osQ || '').toLowerCase();
+  const list = osKids(sid).filter(k => groups[g].includes(k.status) && (!q || [k.name, k.parent_name, k.phone, k.email].join(' ').toLowerCase().includes(q))).sort((a, b) => a.name.localeCompare(b.name));
+  return `<div class="row between"><div class="seg">${Object.entries({ members: 'Members', trials: 'Leads and trials', gone: 'Cancelled and didn’t join', all: 'Everyone' }).map(([k, t]) => `<button class="${g === k ? 'on' : ''}" data-act="os-group" data-v="${k}">${t}</button>`).join('')}</div>
+      <div class="row"><button class="btn" data-act="os-import" data-id="${sid}">Import members</button><button class="btn pri" data-act="os-new" data-id="${sid}" data-status="active">Add a member</button></div></div>
+    <input type="search" class="gap-top" placeholder="Search name, parent, phone or email" value="${esc(S.osQ || '')}" data-act="os-q" aria-label="Search">
+    <div class="card gap-top"><div class="tablewrap"><table><thead><tr><th>Name</th><th>Program</th><th>Status</th><th>Joined</th><th>Last trained</th><th>Parent</th></tr></thead>
+      <tbody>${list.map(k => `<tr class="tap" data-act="os-open" data-id="${k.id}"><td><b>${esc(k.name)}</b>${k.age ? ` <span class="muted">${k.age}</span>` : ''}</td><td>${esc(k.program || '–')}</td><td>${pill(OSST[k.status], OSPILL[k.status])}</td>
+        <td>${esc(fmtShort(k.joined_on) || '–')}</td><td>${esc(k.last_seen ? fmtShort(k.last_seen) : '–')}</td><td>${esc([k.parent_name, k.phone].filter(Boolean).join(' · ') || '–')}</td></tr>`).join('') || `<tr><td colspan="6" class="empty">Nobody here yet.</td></tr>`}</tbody></table></div></div>
+    <p class="muted small">${list.length} shown. Nobody is deleted: members are cancelled and leads are marked “didn’t join”, so the history stays.</p>`;
+}
+function osNumbers(sid) {
+  return `<div class="card stack"><h2>What Martial Arts Mentors sees</h2>
+    <p>Each week’s numbers are worked out from the School OS as your team uses it, and your coach sees them. MAM doesn’t see any names, phone numbers, notes or the roll.</p>
+    ${numbersTable(sid)}
+    <p class="muted small">This week’s row updates whenever something changes. Joined, trials and cancels count what happened that week; active students and absent 2+ weeks are as of the last change that week. Absent 2+ weeks starts once the roll has been used for 2 weeks.</p>
+    <div><button class="btn sm" data-act="os-numbers" data-id="${sid}">Work this week out again now</button></div></div>`;
+}
+function osSettingsTab(sid) {
+  const s = osSet(sid), lines = a => esc((a || []).join('\n'));
+  return `<form data-form="os-settings" data-id="${sid}" class="card stack">
+    <h2>Your school, as families see it</h2>
+    <div class="grid two"><label>School name for families<input name="brand_name" value="${esc(s.brand_name)}" placeholder="${esc((S._s[sid] || {}).name)}"></label>
+      <label>Main colour<input type="color" name="colour" value="${esc(s.colour)}"></label></div>
+    <label>Logo (a link starting with https://)<input name="logo_url" type="url" value="${esc(s.logo_url || '')}" placeholder="https://"></label>
+    <p class="muted small">Families only ever see your school’s name and colours, never Martial Arts Mentors.</p>
+    <div class="grid two"><label>Programs (one a line)<textarea name="programs" rows="4" placeholder="Little Dragons 3-5&#10;Kids 6-12&#10;Teens and Adults">${lines(s.programs)}</textarea></label>
+      <label>Plans and prices (one a line)<textarea name="plans" rows="4" placeholder="Twice a week, $45 a week">${lines(s.plans)}</textarea></label></div>
+    <div class="grid two"><label>How students start<select name="start_style">${opts({ rolling: 'Any time (rolling start)', terms: 'At the start of a term' }, s.start_style)}</select></label>
+      <label>Count a member as absent after (days)<input type="number" name="absent_days" min="5" max="60" value="${s.absent_days}"></label></div>
+    <h2>Modules</h2>
+    ${OSMOD.map(([k, t, d]) => `<label class="check"><input type="checkbox" name="m_${k}"${s.modules.includes(k) ? ' checked' : ''}> <span><b>${t}</b><br><span class="muted small">${d}</span></span></label>`).join('')}
+    <details><summary class="muted small">Coming later</summary><ul class="muted small">${OSLATER.map(t => `<li>${esc(t)}</li>`).join('')}</ul></details>
+    <div><button class="btn pri" type="submit">Save settings</button></div></form>`;
+}
+// A student's page (in a modal): details, what to do next, the calls made, and what happened.
+function osOpen(id) {
+  const k = S.osStudents.find(x => x.id === id); if (!k) return;
+  const moves = { lead: [['booked', 'Book a trial'], ['lost', 'Didn’t join']], booked: [['came', 'Came to the trial'], ['booked', 'Change the trial time'], ['lost', 'Didn’t join']],
+    came: [['active', 'Joined'], ['lost', 'Didn’t join']], active: [['hold', 'Put on hold'], ['ended', 'Cancel membership']], hold: [['active', 'Back from hold'], ['ended', 'Cancel membership']],
+    ended: [['active', 'Re-joined']], lost: [['lead', 'Back to a lead']] }[k.status] || [];
+  const hist = [...osFollows(k.id).map(f => ({ at: f.at, t: `${OUTCOME[f.outcome]}${f.note ? ': ' + f.note : ''}`, who: f.by })),
+    ...S.osEvents.filter(e => e.student_id === k.id).map(e => ({ at: e.at, t: OSEV[e.kind], who: e.by }))].sort((a, b) => b.at.localeCompare(a.at));
+  modal(k.name, `<div class="stack"><div class="row">${pill(OSST[k.status], OSPILL[k.status])}${k.trial_at && ['booked', 'came'].includes(k.status) ? `<span class="muted small">Trial ${esc(fmtWhen(k.trial_at))}</span>` : ''}
+      ${k.joined_on ? `<span class="muted small">Joined ${esc(fmtD(k.joined_on))}</span>` : ''}${k.last_seen ? `<span class="muted small">Last trained ${esc(fmtD(k.last_seen))}</span>` : ''}</div>
+    ${k.reason ? `<p class="note">${esc(k.reason)}</p>` : ''}
+    <div class="row wrap">${moves.map(([to, t]) => `<button class="btn sm${to === 'active' || to === 'came' || (to === 'booked' && k.status === 'lead') ? ' pri' : ''}" data-act="os-move" data-id="${k.id}" data-to="${to}">${t}</button>`).join('')}
+      <button class="btn sm" data-act="os-follow" data-id="${k.id}" data-kind="${['lead', 'booked', 'came'].includes(k.status) ? 'trial' : k.status === 'active' ? 'absent' : 'other'}">Log a call</button></div>
+    ${osStudentForm(k)}
+    <h3>What’s happened</h3><div class="list">${hist.map(h => `<div class="item"><span class="grow"><span class="t">${esc(h.t)}</span><span class="s">${esc(fmtWhen(h.at))}${h.who && S._p[h.who] ? ' · ' + esc(S._p[h.who].name) : ''}</span></span></div>`).join('') || '<div class="empty">Nothing yet.</div>'}</div></div>`, true);
+}
+function osStudentForm(k) {
+  const set = osSet(k.school_id), pick = (name, list, v) => list.length ? `<select name="${name}"><option value="">–</option>${[...new Set([...list, ...(v ? [v] : [])])].map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>` : `<input name="${name}" value="${esc(v || '')}">`;
+  return `<form data-form="os-student" data-id="${k.id || ''}" data-school="${k.school_id}" data-status="${k.status}" class="stack">
+    <div class="grid two"><label>Student’s name<input name="name" required value="${esc(k.name || '')}"></label><label>Age<input name="age" type="number" min="1" max="99" value="${esc(k.age ?? '')}"></label></div>
+    <div class="grid two"><label>Parent’s name<input name="parent_name" value="${esc(k.parent_name || '')}"></label><label>Phone<input name="phone" type="tel" value="${esc(k.phone || '')}"></label></div>
+    <div class="grid two"><label>Email<input name="email" type="email" value="${esc(k.email || '')}"></label><label>Program${pick('program', set.programs, k.program)}</label></div>
+    <div class="grid two"><label>Plan${pick('plan', set.plans, k.plan)}</label><label>Where they came from<input name="source" value="${esc(k.source || '')}" placeholder="Website, Facebook, a friend"></label></div>
+    ${!k.id && k.status === 'active' ? `<label>Joined on<input type="date" name="joined_on" value="${today()}"></label>` : ''}
+    <div class="grid two"><label>Next step<input name="next_step" value="${esc(k.next_step || '')}" placeholder="Call back Thursday"></label><label>By<input type="date" name="next_on" value="${esc(k.next_on || '')}"></label></div>
+    <label>Notes<textarea name="notes" rows="2">${esc(k.notes || '')}</textarea></label>
+    <div class="row"><button class="btn pri" type="submit">${k.id ? 'Save' : 'Add'}</button><button class="btn" type="button" data-act="close">${k.id ? 'Close' : 'Cancel'}</button></div></form>`;
+}
+function osMoveForm(k, to) {
+  const set = osSet(k.school_id);
+  const extra = to === 'booked' ? `<label>Trial day and time<input type="datetime-local" name="trial_at" required value="${esc(localInput(k.trial_at))}"></label>`
+    : to === 'active' ? `${set.programs.length ? `<label>Program<select name="program">${set.programs.map(p => `<option${p === k.program ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></label>` : ''}
+        ${set.plans.length ? `<label>Plan<select name="plan">${set.plans.map(p => `<option${p === k.plan ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></label>` : ''}`
+    : ['hold', 'ended', 'lost'].includes(to) ? `<label>Why? (for your team)<input name="reason" required placeholder="${to === 'hold' ? 'Injury, back in March' : to === 'ended' ? 'Moving away' : 'Chose football'}"></label>` : '';
+  const title = { booked: 'Book the trial', came: 'Came to the trial', active: k.status === 'hold' ? 'Back from hold' : 'Joined', hold: 'Put on hold', ended: 'Cancel the membership', lost: 'Didn’t join', lead: 'Back to a lead' }[to];
+  modal(`${title}: ${k.name}`, `<form data-form="os-move" data-id="${k.id}" data-to="${to}" class="stack">${extra || `<p>${esc(k.name)}: ${esc(OSST[k.status])} → ${esc(OSST[to])}.</p>`}
+    ${to === 'ended' ? '<p class="muted small">Nothing is sent to the family from here. Their history stays.</p>' : ''}
+    <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="os-open" data-id="${k.id}">Back</button></div></form>`);
+}
+function osFollowForm(k, kind) {
+  modal('Log a call: ' + k.name, `<form data-form="os-follow" data-id="${k.id}" data-kind="${kind}" class="stack">
+    <p class="muted small">${esc([k.parent_name, k.phone].filter(Boolean).join(' · ') || 'No phone number saved.')}</p>
+    <label>How did it go?<select name="outcome">${opts(OUTCOME, 'talked')}</select></label>
+    <label>Note (optional)<input name="note" placeholder="Coming back Tuesday"></label>
+    <label>Next step (optional)<input name="next_step" value="${esc(k.next_step || '')}"></label><label>By<input type="date" name="next_on" value="${esc(k.next_on || '')}"></label>
+    <p class="muted small">A record for your team. Nothing is sent from here.</p>
+    <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
+}
+// Members from a spreadsheet: a header row, then one student a line. Commas or tabs.
+const OSCOLS = { name: ['name', 'student', 'student name', 'full name'], age: ['age'], parent_name: ['parent', 'parent name', 'guardian', 'contact'], phone: ['phone', 'mobile', 'phone number'],
+  email: ['email', 'email address'], program: ['program', 'class', 'programme'], plan: ['plan', 'membership'], joined_on: ['joined', 'start date', 'joined on', 'start'], last_seen: ['last seen', 'last attended', 'last class', 'last trained'], status: ['status'] };
+function csvRows(text) {
+  const sep = text.split('\n')[0].includes('\t') ? '\t' : ',', rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+    else if (c === '"') q = true; else if (c === sep) { row.push(cell); cell = ''; } else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; } else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim()));
+}
+const anyDate = v => { v = String(v || '').trim(); let m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/); if (m) return `${m[1]}-${p2(+m[2])}-${p2(+m[3])}`;
+  m = v.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{2,4})$/); if (m) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${p2(+m[2])}-${p2(+m[1])}`; return null; };
+function osParse(sid, text) {
+  const rows = csvRows(text); if (rows.length < 2) return { list: [], miss: [] };
+  const hd = rows[0].map(h => h.trim().toLowerCase()), at = f => hd.findIndex(h => OSCOLS[f].includes(h));
+  const idx = Object.fromEntries(Object.keys(OSCOLS).map(f => [f, at(f)]));
+  if (idx.name < 0) return { list: [], miss: ['name'] };
+  const st = v => { v = String(v || '').toLowerCase(); return /hold|pause|suspend/.test(v) ? 'hold' : /cancel|ended|inactive|former/.test(v) ? 'ended' : 'active'; };
+  const list = rows.slice(1).map(r => { const g = f => (idx[f] >= 0 ? String(r[idx[f]] || '').trim() : '');
+    return { school_id: sid, name: g('name'), age: Number(g('age')) || null, parent_name: g('parent_name') || null, phone: g('phone') || null, email: g('email').toLowerCase() || null,
+      program: g('program') || null, plan: g('plan') || null, joined_on: anyDate(g('joined_on')), last_seen: anyDate(g('last_seen')), status: st(g('status')), imported: true, source: 'Import' }; })
+    .filter(x => x.name);
+  return { list, miss: [], used: Object.keys(OSCOLS).filter(f => idx[f] >= 0) };
+}
+function osImportForm(sid) {
+  modal('Import members', `<form data-form="os-import" data-id="${sid}" class="stack">
+    <p>Paste from a spreadsheet or your current system’s export: a header row, then one student a line. Columns it knows:
+      name, age, parent, phone, email, program, plan, joined, last seen, status (active, hold or cancelled).</p>
+    <textarea name="csv" rows="10" placeholder="Name,Age,Parent,Phone,Program,Joined&#10;Leo Smith,6,Sarah Smith,0400 000 000,Little Dragons,3/2/2025" data-act="os-csv" data-id="${sid}"></textarea>
+    <p class="muted small" id="osPreview">Nothing pasted yet.</p>
+    <p class="muted small">Imported members aren’t counted as new joins this week. Check for doubles afterwards: anyone already here is added again.</p>
+    <div class="row"><button class="btn pri" type="submit">Import</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`, true);
+}
+
 // ---------- the school's own view ----------
 function vMySchool() {
   const mine = schoolsOf(S.me.id);
@@ -814,18 +1046,19 @@ function vMySchool() {
     mine.map(({ s, role }) => {
       const c = S._p[s.coach_id], acts = actionsOf(s.id).filter(a => a.side === 'school'), mamActs = actionsOf(s.id).filter(a => a.side === 'mam');
       const calls = callsOf(s.id).filter(x => x.status === 'done').slice(0, 3), canNums = ['owner', 'admin'].includes(role);
-      const k = kpisOf(s.id), lastWk = monday(addDays(today(), -7)), haveLast = k.some(x => x.week_start === lastWk);
+      const k = kpisOf(s.id), lastWk = monday(addDays(today(), -7)), haveLast = k.some(x => x.week_start === lastWk), native = s.connection === 'native';
       return `<div class="schoolblock"><div class="row between"><h2 class="big">${esc(s.name)}</h2>${pill(SROLE[role])}</div>
         <dl class="facts"><div><dt>Plan</dt><dd>${esc(PLAN[s.plan])}</dd></div><div><dt>Your coach</dt><dd>${esc(c ? c.name : 'Not set yet')}</dd></div>
           <div><dt>Business Mastery</dt><dd>${s.bm_week ? 'Week ' + s.bm_week : '–'}</dd></div><div><dt>With MAM since</dt><dd>${esc(fmtD(s.started) || '–')}</dd></div></dl>
         <div class="gap-top">${bmCard(s.id, { title: 'This week in Business Mastery' })}</div>
-        ${canNums && !haveLast ? `<div class="nudge row between"><span>Last week’s numbers aren’t in yet (week of ${esc(fmtShort(lastWk))}). About 2 minutes.</span><button class="btn pri" data-act="kpi-new" data-id="${s.id}">Add last week’s numbers</button></div>` : ''}
+        ${native ? `<div class="nudge row between"><span>Your trials, roll and members are in the School OS. Your weekly numbers fill themselves in from it.</span><a class="btn pri" href="#os/${s.id}">Open the School OS</a></div>` : ''}
+        ${canNums && !haveLast && !native ? `<div class="nudge row between"><span>Last week’s numbers aren’t in yet (week of ${esc(fmtShort(lastWk))}). About 2 minutes.</span><button class="btn pri" data-act="kpi-new" data-id="${s.id}">Add last week’s numbers</button></div>` : ''}
         <div class="grid two">
           <div class="card stack"><h2>Your actions</h2><div class="list">${acts.map(a => actionRow(a)).join('') || '<div class="empty">Nothing open. Nice.</div>'}</div>
             ${mamActs.length ? `<h3>MAM is doing</h3><div class="list">${mamActs.map(a => actionRow(a, { tick: false })).join('')}</div>` : ''}</div>
           <div class="card stack"><h2>From your calls</h2>${calls.map(x => `<div class="callsum"><div class="b">${esc(fmtD(x.call_date))}</div><p class="pre">${esc(x.summary || 'No summary written.')}</p></div>`).join('') || '<div class="empty">No calls yet.</div>'}</div>
         </div>
-        <div class="card stack gap-top"><div class="row between"><h2>Weekly numbers</h2>${canNums ? `<button class="btn sm" data-act="kpi-new" data-id="${s.id}">Add a week</button>` : ''}</div>${numbersTable(s.id)}</div>
+        <div class="card stack gap-top"><div class="row between"><h2>Weekly numbers</h2>${native ? '<span class="muted small">From the School OS</span>' : canNums ? `<button class="btn sm" data-act="kpi-new" data-id="${s.id}">Add a week</button>` : ''}</div>${numbersTable(s.id)}</div>
         ${canNums ? `<div class="gap-top">${trainingCard(s.id)}</div>` : ''}
         <div class="card stack gap-top"><h2>Team</h2><div class="list">${teamOf(s.id).map(x => `<div class="item"><span class="grow t">${esc(x.p.name)}</span>${pill(SROLE[x.role])}</div>`).join('')}</div></div>
       </div>`;
@@ -836,7 +1069,7 @@ function vMySchool() {
 function draw() {
   const [want, arg, arg2] = location.hash.slice(1).split('/');
   const views = isMam() ? { clients: vClients, actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2) }
-    : { school: vMySchool, week: () => vWeek(arg, arg2) };
+    : { school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg) };
   Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg), practice: vPractice, pcall: () => vPracticeCall(arg) });
   if (isMam()) Object.assign(views, { courses: vCourses, course: () => vCourse(arg) });
   S.view = views[want] && (want !== 'school' || !isMam() || arg) && (want !== 'week' || (arg && arg2)) && (!['course', 'lesson', 'quiz', 'cert', 'pcall'].includes(want) || arg) ? want : Object.keys(views)[0];
@@ -949,6 +1182,20 @@ const ACT = {
   'quiz-again': () => { S.quizShown = null; draw(); window.scrollTo(0, 0); },
   'cert-claim': async el => busy(el, async () => { const c = await DB.rpc('claim_certificate', { p_course: el.dataset.id }); await load(); go('cert/' + c.id); }),
   print: () => window.print(),
+  'os-tab': el => { S.osTab = el.dataset.v; S.osQ = ''; draw(); },
+  'os-group': el => { S.osGroup = el.dataset.v; draw(); },
+  'os-open': el => osOpen(el.dataset.id),
+  'os-new': el => modal(el.dataset.status === 'lead' ? 'Add a lead' : 'Add a member', osStudentForm({ school_id: el.dataset.id, status: el.dataset.status }), true),
+  'os-move': el => osMoveForm(S.osStudents.find(x => x.id === el.dataset.id), el.dataset.to),
+  'os-follow': el => osFollowForm(S.osStudents.find(x => x.id === el.dataset.id), el.dataset.kind),
+  'os-import': el => osImportForm(el.dataset.id),
+  'os-here': async el => busy(el, async () => {
+    const k = S.osStudents.find(x => x.id === el.dataset.id);
+    if (osHere(k.id)) await DB.del('os_checkins', { student_id: k.id, day: today() });
+    else await DB.insert('os_checkins', { student_id: k.id, day: today(), school_id: k.school_id });
+    await refreshOS();
+  }),
+  'os-numbers': async el => busy(el, async () => { await DB.rpc('os_numbers_now', { p_school: el.dataset.id }); await refreshOS(); toast('This week worked out again'); }),
   'p-start': async el => busy(el, async () => {
     const r = await DB.fn('mb-practice', { act: 'start', scenario_id: el.dataset.id, level: S.pLevel || 'normal' });
     if (!r.ok) throw new Error(r.error); S.pcalls.unshift(r.call); go('pcall/' + r.call.id); sayAloud(r.call.turns[0].t);
@@ -1108,6 +1355,43 @@ const FORMS = {
       if (r.ok) sayAloud(r.parent);
     } finally { S.pBusy = false; draw(); const t = $('form[data-form=p-say] textarea'); if (t) t.focus(); }
   },
+  async 'os-student'(f, d) {
+    const row = { name: d.name, age: d.age ? Number(d.age) : null, parent_name: d.parent_name || null, phone: d.phone || null, email: (d.email || '').toLowerCase() || null,
+      program: d.program || null, plan: d.plan || null, source: d.source || null, next_step: d.next_step || null, next_on: d.next_on || null, notes: d.notes || null };
+    if (f.dataset.id) { await DB.update('os_students', { id: f.dataset.id }, row); await refreshOS(); osOpen(f.dataset.id); toast('Saved'); return; }
+    const before = d.joined_on && d.joined_on < today(); // already a member before today: not counted as joining this week
+    await DB.insert('os_students', { ...row, school_id: f.dataset.school, status: f.dataset.status, ...(d.joined_on ? { joined_on: d.joined_on } : {}), ...(before ? { imported: true } : {}) });
+    close(); await refreshOS(); toast(f.dataset.status === 'lead' ? 'Lead added' : 'Member added');
+  },
+  async 'os-move'(f, d) {
+    const k = S.osStudents.find(x => x.id === f.dataset.id), to = f.dataset.to, patch = { status: to };
+    if (to === 'booked') patch.trial_at = new Date(d.trial_at).toISOString();
+    if (to === 'active') { if (d.program) patch.program = d.program; if (d.plan) patch.plan = d.plan; patch.reason = null; }
+    if (['hold', 'ended', 'lost'].includes(to)) patch.reason = d.reason;
+    if (to === 'lead') patch.reason = null;
+    await DB.update('os_students', { id: k.id }, patch); await refreshOS(); osOpen(k.id);
+    toast({ booked: 'Trial booked', came: 'Came to the trial', active: k.status === 'hold' ? 'Back from hold' : 'Joined. Welcome!', hold: 'On hold', ended: 'Membership cancelled', lost: 'Marked as didn’t join', lead: 'Back to a lead' }[to]);
+  },
+  async 'os-follow'(f, d) {
+    const k = S.osStudents.find(x => x.id === f.dataset.id);
+    await DB.insert('os_followups', { school_id: k.school_id, student_id: k.id, kind: f.dataset.kind, outcome: d.outcome, note: d.note || null });
+    if ((d.next_step || '') !== (k.next_step || '') || (d.next_on || '') !== (k.next_on || '')) await DB.update('os_students', { id: k.id }, { next_step: d.next_step || null, next_on: d.next_on || null });
+    close(); await refreshOS(); toast('Call logged');
+  },
+  async 'os-settings'(f, d) {
+    const lines = t => (t || '').split('\n').map(x => x.trim()).filter(Boolean);
+    await DB.upsert('os_settings', { school_id: f.dataset.id, brand_name: d.brand_name || null, logo_url: d.logo_url || null, colour: d.colour || '#1f2937', programs: lines(d.programs), plans: lines(d.plans),
+      start_style: d.start_style, absent_days: Math.min(60, Math.max(5, Number(d.absent_days) || 10)), modules: OSMOD.map(([k]) => k).filter(k => d['m_' + k]) }, 'school_id');
+    await refreshOS(); toast('Settings saved');
+  },
+  async 'os-import'(f, d) {
+    const { list, miss } = osParse(f.dataset.id, d.csv || '');
+    if (miss.length) throw new Error('The first line needs a “name” column.');
+    if (!list.length) throw new Error('Nothing to import yet. Paste a header row and at least one student.');
+    if (!confirm(`Import ${list.length} student${list.length === 1 ? '' : 's'}?`)) return;
+    for (let i = 0; i < list.length; i += 200) await DB.insertMany('os_students', list.slice(i, i + 200));
+    close(); S.osTab = 'members'; S.osGroup = 'members'; await refreshOS(); toast(`${list.length} imported`);
+  },
   async scen(f, d) {
     const row = { title: d.title, situation: d.situation, parent: d.parent, opener: d.opener, checklist: (d.checklist || '').split('\n').map(x => x.trim()).filter(Boolean), published: !!d.published };
     if (f.dataset.id) await DB.update('practice_scenarios', { id: f.dataset.id }, row);
@@ -1160,6 +1444,8 @@ document.addEventListener('change', async e => {
     });
   }
   if (el.dataset.act === 'p-level') S.pLevel = el.value;
+  if (el.dataset.act === 'os-school') { S.osQ = ''; go('os/' + el.value); }
+  if (el.dataset.act === 'os-prog') { S.osProg = el.value; draw(); }
   if (el.dataset.act === 'p-voice') { S.pVoice = el.checked; if (!el.checked) hush(); }
   if (el.dataset.act === 'bm-todo') {
     const w = S._w[el.dataset.week], p = bmProg(el.dataset.school, el.dataset.week) || {}, t = w.todo[Number(el.dataset.i)];
@@ -1175,6 +1461,11 @@ document.addEventListener('change', async e => {
 document.addEventListener('input', e => {
   const el = e.target;
   if (el.dataset.act === 'search') { S.q = el.value; const pos = el.selectionStart; draw(); const s = $('[data-act=search]'); s.focus(); s.setSelectionRange(pos, pos); }
+  if (el.dataset.act === 'os-q') { S.osQ = el.value; const pos = el.selectionStart; draw(); const s = $('[data-act=os-q]'); s.focus(); s.setSelectionRange(pos, pos); }
+  if (el.dataset.act === 'os-csv') {
+    const r = osParse(el.dataset.id, el.value), pv = $('#osPreview');
+    if (pv) pv.textContent = r.miss.length ? 'The first line needs a “name” column.' : r.list.length ? `${r.list.length} student${r.list.length === 1 ? '' : 's'} found, using: ${r.used.join(', ')}. First: ${r.list[0].name}.` : 'Nothing found yet: paste a header row and at least one student.';
+  }
   if (el.dataset.act === 'notes') saveField(el.dataset.id, 'notes', el.value);
   if (el.dataset.act === 'summary') saveField(el.dataset.id, 'summary', el.value);
   if (el.dataset.act === 'bm-answer') {

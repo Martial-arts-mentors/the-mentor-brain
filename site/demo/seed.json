@@ -449,10 +449,10 @@
   {
    "school_id": "531a1251-71db-404f-b931-2821e113bef4",
    "week_start": "2026-10-05",
-   "active_students": 183,
-   "trials_booked": 8,
-   "trials_shown": 7,
-   "joined": 5,
+   "active_students": 12,
+   "trials_booked": 3,
+   "trials_shown": 3,
+   "joined": 3,
    "cancels": 0,
    "holds": 0,
    "absent_2w": 3,
@@ -464,10 +464,10 @@
   {
    "school_id": "531a1251-71db-404f-b931-2821e113bef4",
    "week_start": "2026-10-12",
-   "active_students": 184,
-   "trials_booked": 11,
-   "trials_shown": 11,
-   "joined": 8,
+   "active_students": 12,
+   "trials_booked": 3,
+   "trials_shown": 3,
+   "joined": 3,
    "cancels": 1,
    "holds": 0,
    "absent_2w": 3,
@@ -479,13 +479,13 @@
   {
    "school_id": "531a1251-71db-404f-b931-2821e113bef4",
    "week_start": "2026-10-19",
-   "active_students": 186,
-   "trials_booked": 10,
-   "trials_shown": 10,
-   "joined": 7,
+   "active_students": 13,
+   "trials_booked": 3,
+   "trials_shown": 3,
+   "joined": 3,
    "cancels": 1,
    "holds": 0,
-   "absent_2w": 8,
+   "absent_2w": 3,
    "note": null,
    "source": "typed",
    "entered_by": null,
@@ -494,12 +494,12 @@
   {
    "school_id": "531a1251-71db-404f-b931-2821e113bef4",
    "week_start": "2026-10-26",
-   "active_students": 185,
-   "trials_booked": 11,
-   "trials_shown": 11,
-   "joined": 8,
+   "active_students": 14,
+   "trials_booked": 3,
+   "trials_shown": 3,
+   "joined": 3,
    "cancels": 1,
-   "holds": 2,
+   "holds": 1,
    "absent_2w": 2,
    "note": null,
    "source": "typed",
@@ -509,10 +509,10 @@
   {
    "school_id": "531a1251-71db-404f-b931-2821e113bef4",
    "week_start": "2026-11-02",
-   "active_students": 188,
-   "trials_booked": 11,
-   "trials_shown": 10,
-   "joined": 7,
+   "active_students": 14,
+   "trials_booked": 3,
+   "trials_shown": 3,
+   "joined": 3,
    "cancels": 0,
    "holds": 0,
    "absent_2w": 2,
@@ -524,11 +524,11 @@
   {
    "school_id": "531a1251-71db-404f-b931-2821e113bef4",
    "week_start": "2026-11-09",
-   "active_students": 191,
-   "trials_booked": 8,
-   "trials_shown": 7,
-   "joined": 5,
-   "cancels": 3,
+   "active_students": 14,
+   "trials_booked": 3,
+   "trials_shown": 3,
+   "joined": 3,
+   "cancels": 1,
    "holds": 0,
    "absent_2w": 3,
    "note": null,
@@ -539,60 +539,60 @@
   {
    "school_id": "531a1251-71db-404f-b931-2821e113bef4",
    "week_start": "2026-11-16",
-   "active_students": 194,
-   "trials_booked": 9,
-   "trials_shown": 7,
-   "joined": 5,
+   "active_students": 15,
+   "trials_booked": 3,
+   "trials_shown": 3,
+   "joined": 3,
    "cancels": 1,
    "holds": 0,
-   "absent_2w": 5,
+   "absent_2w": 3,
    "note": null,
-   "source": "typed",
+   "source": "native",
    "entered_by": null,
    "entered_at": "2026-11-24T08:00:00Z"
   },
   {
    "school_id": "531a1251-71db-404f-b931-2821e113bef4",
    "week_start": "2026-11-23",
-   "active_students": 195,
-   "trials_booked": 7,
-   "trials_shown": 5,
-   "joined": 4,
+   "active_students": 16,
+   "trials_booked": 3,
+   "trials_shown": 3,
+   "joined": 3,
    "cancels": 0,
-   "holds": 2,
+   "holds": 1,
    "absent_2w": 2,
    "note": null,
-   "source": "typed",
+   "source": "native",
    "entered_by": null,
    "entered_at": "2026-12-01T08:00:00Z"
   },
   {
    "school_id": "531a1251-71db-404f-b931-2821e113bef4",
    "week_start": "2026-11-30",
-   "active_students": 198,
-   "trials_booked": 8,
-   "trials_shown": 7,
-   "joined": 5,
-   "cancels": 3,
+   "active_students": 16,
+   "trials_booked": 3,
+   "trials_shown": 3,
+   "joined": 3,
+   "cancels": 1,
    "holds": 1,
-   "absent_2w": 9,
+   "absent_2w": 3,
    "note": null,
-   "source": "typed",
+   "source": "native",
    "entered_by": null,
    "entered_at": "2026-12-08T08:00:00Z"
   },
   {
    "school_id": "531a1251-71db-404f-b931-2821e113bef4",
    "week_start": "2026-12-07",
-   "active_students": 201,
-   "trials_booked": 10,
-   "trials_shown": 9,
-   "joined": 6,
-   "cancels": 2,
+   "active_students": 16,
+   "trials_booked": 3,
+   "trials_shown": 3,
+   "joined": 3,
+   "cancels": 1,
    "holds": 0,
-   "absent_2w": 4,
+   "absent_2w": 3,
    "note": null,
-   "source": "typed",
+   "source": "native",
    "entered_by": null,
    "entered_at": "2026-12-15T08:00:00Z"
   },
@@ -2122,6 +2122,2008 @@
    },
    "created_at": "2026-12-04T09:00:00Z",
    "scored_at": "2026-12-04T09:00:00Z"
+  }
+ ],
+ "os_settings": [
+  {
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "brand_name": "Northside Karate (sample)",
+   "logo_url": null,
+   "colour": "#b91c1c",
+   "programs": [
+    "Little Dragons 3-5",
+    "Kids 6-12",
+    "Teens and Adults"
+   ],
+   "plans": [
+    "Once a week, $30 a week",
+    "Twice a week, $42 a week",
+    "Unlimited, $55 a week"
+   ],
+   "start_style": "rolling",
+   "modules": [
+    "trials",
+    "absent",
+    "roll"
+   ],
+   "absent_days": 10,
+   "timezone": "Australia/Sydney",
+   "roll_started": "2026-11-04",
+   "updated_at": "2026-11-04T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  }
+ ],
+ "os_students": [
+  {
+   "id": "1818e811-892f-902b-d23f-0824128b2f33",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Leo Hall (sample)",
+   "age": 4,
+   "parent_name": "Craig Hall",
+   "phone": "0400 000 100",
+   "email": "leo.hall@example.com",
+   "program": "Little Dragons 3-5",
+   "plan": "Once a week, $30 a week",
+   "source": "Import",
+   "status": "active",
+   "trial_at": null,
+   "joined_on": "2025-11-20",
+   "ended_on": null,
+   "reason": null,
+   "last_seen": "2026-12-14",
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": true,
+   "created_at": "2026-11-04T06:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "11e20b8f-6b0d-549b-6f03-675a1600a35a",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Mia Kelly (sample)",
+   "age": 4,
+   "parent_name": "Tom Kelly",
+   "phone": "0400 000 101",
+   "email": "mia.kelly@example.com",
+   "program": "Little Dragons 3-5",
+   "plan": "Unlimited, $55 a week",
+   "source": "Import",
+   "status": "active",
+   "trial_at": null,
+   "joined_on": "2026-08-19",
+   "ended_on": null,
+   "reason": null,
+   "last_seen": "2026-12-14",
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": true,
+   "created_at": "2026-11-04T06:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "a170b338-3926-3059-f28c-105d1fb17c23",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Noah Smith (sample)",
+   "age": 15,
+   "parent_name": "Mark Smith",
+   "phone": "0400 000 102",
+   "email": "noah.smith@example.com",
+   "program": "Teens and Adults",
+   "plan": "Twice a week, $42 a week",
+   "source": "Import",
+   "status": "active",
+   "trial_at": null,
+   "joined_on": "2025-04-01",
+   "ended_on": null,
+   "reason": null,
+   "last_seen": "2026-12-14",
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": true,
+   "created_at": "2026-11-04T06:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "8e81973e-0bec-d7b0-3898-d190f9ebdacc",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Ava Hall (sample)",
+   "age": 4,
+   "parent_name": "Kate Hall",
+   "phone": "0400 000 103",
+   "email": "ava.hall@example.com",
+   "program": "Little Dragons 3-5",
+   "plan": "Unlimited, $55 a week",
+   "source": "Import",
+   "status": "active",
+   "trial_at": null,
+   "joined_on": "2026-08-15",
+   "ended_on": null,
+   "reason": null,
+   "last_seen": "2026-11-28",
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": true,
+   "created_at": "2026-11-04T06:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "8f6d0558-4ef8-aa38-9227-66581e27a1c0",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Zac Wilson (sample)",
+   "age": 13,
+   "parent_name": "Kate Wilson",
+   "phone": "0400 000 104",
+   "email": "zac.wilson@example.com",
+   "program": "Teens and Adults",
+   "plan": "Twice a week, $42 a week",
+   "source": "Import",
+   "status": "active",
+   "trial_at": null,
+   "joined_on": "2025-12-25",
+   "ended_on": null,
+   "reason": null,
+   "last_seen": "2026-12-14",
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": true,
+   "created_at": "2026-11-04T06:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "1012f037-b64c-e422-8c38-fb2918f135d2",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Isla Kelly (sample)",
+   "age": 9,
+   "parent_name": "Hannah Kelly",
+   "phone": "0400 000 105",
+   "email": "isla.kelly@example.com",
+   "program": "Kids 6-12",
+   "plan": "Unlimited, $55 a week",
+   "source": "Import",
+   "status": "active",
+   "trial_at": null,
+   "joined_on": "2026-07-04",
+   "ended_on": null,
+   "reason": null,
+   "last_seen": "2026-12-09",
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": true,
+   "created_at": "2026-11-04T06:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "7731af10-506b-f2ef-c6f8-77186d76b07e",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Ethan Ryan (sample)",
+   "age": 13,
+   "parent_name": "Hannah Ryan",
+   "phone": "0400 000 106",
+   "email": "ethan.ryan@example.com",
+   "program": "Teens and Adults",
+   "plan": "Once a week, $30 a week",
+   "source": "Import",
+   "status": "active",
+   "trial_at": null,
+   "joined_on": "2025-01-22",
+   "ended_on": null,
+   "reason": null,
+   "last_seen": "2026-12-14",
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": true,
+   "created_at": "2026-11-04T06:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "14f4733f-3e7d-1bfb-c7a2-ea20b2f14c94",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Ruby Singh (sample)",
+   "age": 6,
+   "parent_name": "Hannah Singh",
+   "phone": "0400 000 107",
+   "email": "ruby.singh@example.com",
+   "program": "Kids 6-12",
+   "plan": "Twice a week, $42 a week",
+   "source": "Import",
+   "status": "active",
+   "trial_at": null,
+   "joined_on": "2025-10-12",
+   "ended_on": null,
+   "reason": null,
+   "last_seen": "2026-12-02",
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": true,
+   "created_at": "2026-11-04T06:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "12bd4ace-faec-bd38-9be4-bcfc49b64a08",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Oscar Walker (sample)",
+   "age": 11,
+   "parent_name": "Daniel Walker",
+   "phone": "0400 000 108",
+   "email": "oscar.walker@example.com",
+   "program": "Kids 6-12",
+   "plan": "Twice a week, $42 a week",
+   "source": "Import",
+   "status": "active",
+   "trial_at": null,
+   "joined_on": "2025-04-28",
+   "ended_on": null,
+   "reason": null,
+   "last_seen": "2026-12-14",
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": true,
+   "created_at": "2026-11-04T06:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "0a097c97-6bf4-6c69-7d2c-af82eeeacbe2",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Chloe Walker (sample)",
+   "age": 6,
+   "parent_name": "Mark Walker",
+   "phone": "0400 000 109",
+   "email": "chloe.walker@example.com",
+   "program": "Kids 6-12",
+   "plan": "Once a week, $30 a week",
+   "source": "Import",
+   "status": "active",
+   "trial_at": null,
+   "joined_on": "2025-08-15",
+   "ended_on": null,
+   "reason": null,
+   "last_seen": "2026-12-14",
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": true,
+   "created_at": "2026-11-04T06:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "7f26144b-9828-9fcd-59a5-4a7bb1fee08f",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Jack Walker (sample)",
+   "age": 9,
+   "parent_name": "Hannah Walker",
+   "phone": "0400 000 110",
+   "email": "jack.walker@example.com",
+   "program": "Kids 6-12",
+   "plan": "Unlimited, $55 a week",
+   "source": "Import",
+   "status": "active",
+   "trial_at": null,
+   "joined_on": "2025-03-25",
+   "ended_on": null,
+   "reason": null,
+   "last_seen": "2026-12-14",
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": true,
+   "created_at": "2026-11-04T06:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "0f88080b-10a3-d6b2-aa05-e11ab2715945",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Amelia Martin (sample)",
+   "age": 11,
+   "parent_name": "Lisa Martin",
+   "phone": "0400 000 111",
+   "email": "amelia.martin@example.com",
+   "program": "Kids 6-12",
+   "plan": "Once a week, $30 a week",
+   "source": "Import",
+   "status": "active",
+   "trial_at": null,
+   "joined_on": "2026-08-08",
+   "ended_on": null,
+   "reason": null,
+   "last_seen": "2026-11-21",
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": true,
+   "created_at": "2026-11-04T06:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "ab2cd31e-e315-1288-62c3-3a4fb774eb52",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Liam Ahmed (sample)",
+   "age": 8,
+   "parent_name": "Craig Ahmed",
+   "phone": "0400 000 112",
+   "email": "liam.ahmed@example.com",
+   "program": "Kids 6-12",
+   "plan": "Unlimited, $55 a week",
+   "source": "Import",
+   "status": "active",
+   "trial_at": null,
+   "joined_on": "2025-03-05",
+   "ended_on": null,
+   "reason": null,
+   "last_seen": "2026-12-07",
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": true,
+   "created_at": "2026-11-04T06:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "37dc76fb-0f17-a300-7e62-aa0a1df9fd78",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Grace Taylor (sample)",
+   "age": 15,
+   "parent_name": "Wei Taylor",
+   "phone": "0400 000 113",
+   "email": "grace.taylor@example.com",
+   "program": "Teens and Adults",
+   "plan": "Twice a week, $42 a week",
+   "source": "Import",
+   "status": "active",
+   "trial_at": null,
+   "joined_on": "2025-07-02",
+   "ended_on": null,
+   "reason": null,
+   "last_seen": "2026-12-14",
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": true,
+   "created_at": "2026-11-04T06:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "43b30f66-110e-2cb6-38ef-baebdb31ccd2",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Yusuf Patel (sample)",
+   "age": 15,
+   "parent_name": "Kate Patel",
+   "phone": "0400 000 114",
+   "email": "yusuf.patel@example.com",
+   "program": "Teens and Adults",
+   "plan": null,
+   "source": "Import",
+   "status": "hold",
+   "trial_at": null,
+   "joined_on": "2026-02-19",
+   "ended_on": null,
+   "reason": "Broken wrist, back in February",
+   "last_seen": null,
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": true,
+   "created_at": "2026-11-04T06:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "6af25748-8d95-9c31-fe8a-d4a156d2a68c",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Sofia Ahmed (sample)",
+   "age": 4,
+   "parent_name": "Amira Ahmed",
+   "phone": "0400 000 115",
+   "email": "sofia.ahmed@example.com",
+   "program": "Little Dragons 3-5",
+   "plan": null,
+   "source": "Google",
+   "status": "ended",
+   "trial_at": null,
+   "joined_on": "2026-05-30",
+   "ended_on": "2026-12-07",
+   "reason": "Moving interstate",
+   "last_seen": null,
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": false,
+   "created_at": "2026-05-30T06:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "33a71568-2e5f-950c-0ce5-af69430b91ed",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Hugo Brown (sample)",
+   "age": 6,
+   "parent_name": "Amira Brown",
+   "phone": "0400 000 116",
+   "email": "hugo.brown@example.com",
+   "program": "Kids 6-12",
+   "plan": "Twice a week, $42 a week",
+   "source": "A friend",
+   "status": "active",
+   "trial_at": "2026-12-01T05:30:00.000Z",
+   "joined_on": "2026-12-04",
+   "ended_on": null,
+   "reason": null,
+   "last_seen": "2026-12-03",
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": false,
+   "created_at": "2026-11-26T06:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "72723b9c-ef44-c0d5-3ee4-da5a7989e9d0",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Zara Kelly (sample)",
+   "age": 13,
+   "parent_name": "Daniel Kelly",
+   "phone": "0400 000 117",
+   "email": "zara.kelly@example.com",
+   "program": "Teens and Adults",
+   "plan": "Twice a week, $42 a week",
+   "source": "Walk-in",
+   "status": "active",
+   "trial_at": "2026-12-09T05:30:00.000Z",
+   "joined_on": "2026-12-12",
+   "ended_on": null,
+   "reason": null,
+   "last_seen": "2026-12-11",
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": false,
+   "created_at": "2026-12-04T06:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "416e99b0-e13e-213e-bdaa-ea00a01d616f",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Max Nguyen (sample)",
+   "age": 5,
+   "parent_name": "Priya Nguyen",
+   "phone": "0400 000 118",
+   "email": "max.nguyen@example.com",
+   "program": "Little Dragons 3-5",
+   "plan": null,
+   "source": "Facebook",
+   "status": "lead",
+   "trial_at": null,
+   "joined_on": null,
+   "ended_on": null,
+   "reason": null,
+   "last_seen": null,
+   "next_step": "Call back after 5pm",
+   "next_on": "2026-12-16",
+   "notes": null,
+   "imported": false,
+   "created_at": "2026-12-15T09:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "0b94af3a-4b05-e1ae-b153-d69c3e01aaa6",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Lily Lee (sample)",
+   "age": 15,
+   "parent_name": "Ben Lee",
+   "phone": "0400 000 119",
+   "email": "lily.lee@example.com",
+   "program": "Teens and Adults",
+   "plan": null,
+   "source": "Facebook",
+   "status": "lead",
+   "trial_at": null,
+   "joined_on": null,
+   "ended_on": null,
+   "reason": null,
+   "last_seen": null,
+   "next_step": "Send the timetable",
+   "next_on": "2026-12-15",
+   "notes": null,
+   "imported": false,
+   "created_at": "2026-12-12T22:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "f735efe6-08d1-8011-3e94-0bb452d31e1b",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Archie Walker (sample)",
+   "age": 13,
+   "parent_name": "Amira Walker",
+   "phone": "0400 000 120",
+   "email": "archie.walker@example.com",
+   "program": "Teens and Adults",
+   "plan": null,
+   "source": "Facebook",
+   "status": "booked",
+   "trial_at": "2026-12-16T05:30:00.000Z",
+   "joined_on": null,
+   "ended_on": null,
+   "reason": null,
+   "last_seen": null,
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": false,
+   "created_at": "2026-12-11T06:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "3f88af59-3373-6dcc-a7f0-c99e80b5244a",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Ivy Ryan (sample)",
+   "age": 8,
+   "parent_name": "Jess Ryan",
+   "phone": "0400 000 121",
+   "email": "ivy.ryan@example.com",
+   "program": "Kids 6-12",
+   "plan": null,
+   "source": "Website",
+   "status": "booked",
+   "trial_at": "2026-12-18T06:15:00.000Z",
+   "joined_on": null,
+   "ended_on": null,
+   "reason": null,
+   "last_seen": null,
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": false,
+   "created_at": "2026-12-14T06:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "3b996870-a132-0b9d-4de2-f8ad4cb59aa7",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Theo Hall (sample)",
+   "age": 4,
+   "parent_name": "Daniel Hall",
+   "phone": "0400 000 122",
+   "email": "theo.hall@example.com",
+   "program": "Little Dragons 3-5",
+   "plan": null,
+   "source": "Google",
+   "status": "came",
+   "trial_at": "2026-12-14T05:30:00.000Z",
+   "joined_on": null,
+   "ended_on": null,
+   "reason": null,
+   "last_seen": "2026-12-14",
+   "next_step": "Call to talk about joining",
+   "next_on": "2026-12-16",
+   "notes": null,
+   "imported": false,
+   "created_at": "2026-12-07T06:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "c0bbe6ed-8614-f504-e8ee-65a123a9a9da",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Harper Young (sample)",
+   "age": 13,
+   "parent_name": "Jess Young",
+   "phone": "0400 000 123",
+   "email": "harper.young@example.com",
+   "program": "Teens and Adults",
+   "plan": null,
+   "source": "Google",
+   "status": "lost",
+   "trial_at": "2026-12-01T06:00:00.000Z",
+   "joined_on": null,
+   "ended_on": null,
+   "reason": "Chose football",
+   "last_seen": null,
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": false,
+   "created_at": "2026-11-26T06:00:00.000Z",
+   "updated_at": "2026-12-15T06:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  }
+ ],
+ "os_events": [
+  {
+   "id": 1,
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "c0bbe6ed-8614-f504-e8ee-65a123a9a9da",
+   "kind": "lead",
+   "at": "2026-11-25T22:15:00.000Z",
+   "by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": 2,
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "33a71568-2e5f-950c-0ce5-af69430b91ed",
+   "kind": "lead",
+   "at": "2026-11-26T06:15:00.000Z",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42"
+  },
+  {
+   "id": 3,
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "c0bbe6ed-8614-f504-e8ee-65a123a9a9da",
+   "kind": "booked",
+   "at": "2026-11-27T22:00:00.000Z",
+   "by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": 4,
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "33a71568-2e5f-950c-0ce5-af69430b91ed",
+   "kind": "booked",
+   "at": "2026-11-28T05:15:00.000Z",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42"
+  },
+  {
+   "id": 5,
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "33a71568-2e5f-950c-0ce5-af69430b91ed",
+   "kind": "came",
+   "at": "2026-12-01T03:00:00.000Z",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42"
+  },
+  {
+   "id": 6,
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "c0bbe6ed-8614-f504-e8ee-65a123a9a9da",
+   "kind": "came",
+   "at": "2026-12-01T03:00:00.000Z",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42"
+  },
+  {
+   "id": 7,
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "33a71568-2e5f-950c-0ce5-af69430b91ed",
+   "kind": "active",
+   "at": "2026-12-03T22:00:00.000Z",
+   "by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": 8,
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "72723b9c-ef44-c0d5-3ee4-da5a7989e9d0",
+   "kind": "lead",
+   "at": "2026-12-04T05:45:00.000Z",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42"
+  },
+  {
+   "id": 9,
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "c0bbe6ed-8614-f504-e8ee-65a123a9a9da",
+   "kind": "lost",
+   "at": "2026-12-05T05:00:00.000Z",
+   "by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": 10,
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "72723b9c-ef44-c0d5-3ee4-da5a7989e9d0",
+   "kind": "booked",
+   "at": "2026-12-06T01:15:00.000Z",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42"
+  },
+  {
+   "id": 11,
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "6af25748-8d95-9c31-fe8a-d4a156d2a68c",
+   "kind": "ended",
+   "at": "2026-12-07T00:00:00.000Z",
+   "by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": 12,
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "3b996870-a132-0b9d-4de2-f8ad4cb59aa7",
+   "kind": "lead",
+   "at": "2026-12-07T06:15:00.000Z",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42"
+  },
+  {
+   "id": 13,
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "72723b9c-ef44-c0d5-3ee4-da5a7989e9d0",
+   "kind": "came",
+   "at": "2026-12-09T01:15:00.000Z",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42"
+  },
+  {
+   "id": 14,
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "3b996870-a132-0b9d-4de2-f8ad4cb59aa7",
+   "kind": "booked",
+   "at": "2026-12-09T03:45:00.000Z",
+   "by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": 15,
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "f735efe6-08d1-8011-3e94-0bb452d31e1b",
+   "kind": "lead",
+   "at": "2026-12-11T03:15:00.000Z",
+   "by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": 16,
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "72723b9c-ef44-c0d5-3ee4-da5a7989e9d0",
+   "kind": "active",
+   "at": "2026-12-12T03:00:00.000Z",
+   "by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": 17,
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "f735efe6-08d1-8011-3e94-0bb452d31e1b",
+   "kind": "booked",
+   "at": "2026-12-12T03:45:00.000Z",
+   "by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": 18,
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "0b94af3a-4b05-e1ae-b153-d69c3e01aaa6",
+   "kind": "lead",
+   "at": "2026-12-13T00:30:00.000Z",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42"
+  },
+  {
+   "id": 19,
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "3f88af59-3373-6dcc-a7f0-c99e80b5244a",
+   "kind": "lead",
+   "at": "2026-12-13T23:30:00.000Z",
+   "by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": 20,
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "3b996870-a132-0b9d-4de2-f8ad4cb59aa7",
+   "kind": "came",
+   "at": "2026-12-14T02:15:00.000Z",
+   "by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": 21,
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "416e99b0-e13e-213e-bdaa-ea00a01d616f",
+   "kind": "lead",
+   "at": "2026-12-14T22:00:00.000Z",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42"
+  },
+  {
+   "id": 22,
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "3f88af59-3373-6dcc-a7f0-c99e80b5244a",
+   "kind": "booked",
+   "at": "2026-12-15T00:45:00.000Z",
+   "by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  }
+ ],
+ "os_checkins": [
+  {
+   "student_id": "1818e811-892f-902b-d23f-0824128b2f33",
+   "day": "2026-11-04",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-04T05:00:00.000Z"
+  },
+  {
+   "student_id": "1818e811-892f-902b-d23f-0824128b2f33",
+   "day": "2026-11-07",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-07T05:00:00.000Z"
+  },
+  {
+   "student_id": "1818e811-892f-902b-d23f-0824128b2f33",
+   "day": "2026-11-09",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-09T05:00:00.000Z"
+  },
+  {
+   "student_id": "1818e811-892f-902b-d23f-0824128b2f33",
+   "day": "2026-11-14",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-14T05:00:00.000Z"
+  },
+  {
+   "student_id": "1818e811-892f-902b-d23f-0824128b2f33",
+   "day": "2026-11-16",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-16T05:00:00.000Z"
+  },
+  {
+   "student_id": "1818e811-892f-902b-d23f-0824128b2f33",
+   "day": "2026-11-18",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-18T05:00:00.000Z"
+  },
+  {
+   "student_id": "1818e811-892f-902b-d23f-0824128b2f33",
+   "day": "2026-11-28",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-28T05:00:00.000Z"
+  },
+  {
+   "student_id": "1818e811-892f-902b-d23f-0824128b2f33",
+   "day": "2026-11-30",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-30T05:00:00.000Z"
+  },
+  {
+   "student_id": "1818e811-892f-902b-d23f-0824128b2f33",
+   "day": "2026-12-02",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-02T05:00:00.000Z"
+  },
+  {
+   "student_id": "1818e811-892f-902b-d23f-0824128b2f33",
+   "day": "2026-12-09",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-09T05:00:00.000Z"
+  },
+  {
+   "student_id": "1818e811-892f-902b-d23f-0824128b2f33",
+   "day": "2026-12-12",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-12T05:00:00.000Z"
+  },
+  {
+   "student_id": "1818e811-892f-902b-d23f-0824128b2f33",
+   "day": "2026-12-14",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-14T05:00:00.000Z"
+  },
+  {
+   "student_id": "11e20b8f-6b0d-549b-6f03-675a1600a35a",
+   "day": "2026-11-04",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-04T05:00:00.000Z"
+  },
+  {
+   "student_id": "11e20b8f-6b0d-549b-6f03-675a1600a35a",
+   "day": "2026-11-07",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-07T05:00:00.000Z"
+  },
+  {
+   "student_id": "11e20b8f-6b0d-549b-6f03-675a1600a35a",
+   "day": "2026-11-09",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-09T05:00:00.000Z"
+  },
+  {
+   "student_id": "11e20b8f-6b0d-549b-6f03-675a1600a35a",
+   "day": "2026-11-11",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-11T05:00:00.000Z"
+  },
+  {
+   "student_id": "11e20b8f-6b0d-549b-6f03-675a1600a35a",
+   "day": "2026-11-14",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-14T05:00:00.000Z"
+  },
+  {
+   "student_id": "11e20b8f-6b0d-549b-6f03-675a1600a35a",
+   "day": "2026-11-16",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-16T05:00:00.000Z"
+  },
+  {
+   "student_id": "11e20b8f-6b0d-549b-6f03-675a1600a35a",
+   "day": "2026-11-18",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-18T05:00:00.000Z"
+  },
+  {
+   "student_id": "11e20b8f-6b0d-549b-6f03-675a1600a35a",
+   "day": "2026-11-23",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-23T05:00:00.000Z"
+  },
+  {
+   "student_id": "11e20b8f-6b0d-549b-6f03-675a1600a35a",
+   "day": "2026-11-25",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-25T05:00:00.000Z"
+  },
+  {
+   "student_id": "11e20b8f-6b0d-549b-6f03-675a1600a35a",
+   "day": "2026-11-28",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-28T05:00:00.000Z"
+  },
+  {
+   "student_id": "11e20b8f-6b0d-549b-6f03-675a1600a35a",
+   "day": "2026-11-30",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-30T05:00:00.000Z"
+  },
+  {
+   "student_id": "11e20b8f-6b0d-549b-6f03-675a1600a35a",
+   "day": "2026-12-02",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-02T05:00:00.000Z"
+  },
+  {
+   "student_id": "11e20b8f-6b0d-549b-6f03-675a1600a35a",
+   "day": "2026-12-14",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-14T05:00:00.000Z"
+  },
+  {
+   "student_id": "a170b338-3926-3059-f28c-105d1fb17c23",
+   "day": "2026-11-04",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-04T05:00:00.000Z"
+  },
+  {
+   "student_id": "a170b338-3926-3059-f28c-105d1fb17c23",
+   "day": "2026-11-07",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-07T05:00:00.000Z"
+  },
+  {
+   "student_id": "a170b338-3926-3059-f28c-105d1fb17c23",
+   "day": "2026-11-09",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-09T05:00:00.000Z"
+  },
+  {
+   "student_id": "a170b338-3926-3059-f28c-105d1fb17c23",
+   "day": "2026-11-11",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-11T05:00:00.000Z"
+  },
+  {
+   "student_id": "a170b338-3926-3059-f28c-105d1fb17c23",
+   "day": "2026-11-14",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-14T05:00:00.000Z"
+  },
+  {
+   "student_id": "a170b338-3926-3059-f28c-105d1fb17c23",
+   "day": "2026-11-16",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-16T05:00:00.000Z"
+  },
+  {
+   "student_id": "a170b338-3926-3059-f28c-105d1fb17c23",
+   "day": "2026-11-18",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-18T05:00:00.000Z"
+  },
+  {
+   "student_id": "a170b338-3926-3059-f28c-105d1fb17c23",
+   "day": "2026-11-21",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-21T05:00:00.000Z"
+  },
+  {
+   "student_id": "a170b338-3926-3059-f28c-105d1fb17c23",
+   "day": "2026-11-23",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-23T05:00:00.000Z"
+  },
+  {
+   "student_id": "a170b338-3926-3059-f28c-105d1fb17c23",
+   "day": "2026-11-25",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-25T05:00:00.000Z"
+  },
+  {
+   "student_id": "a170b338-3926-3059-f28c-105d1fb17c23",
+   "day": "2026-11-28",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-28T05:00:00.000Z"
+  },
+  {
+   "student_id": "a170b338-3926-3059-f28c-105d1fb17c23",
+   "day": "2026-11-30",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-30T05:00:00.000Z"
+  },
+  {
+   "student_id": "a170b338-3926-3059-f28c-105d1fb17c23",
+   "day": "2026-12-02",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-02T05:00:00.000Z"
+  },
+  {
+   "student_id": "a170b338-3926-3059-f28c-105d1fb17c23",
+   "day": "2026-12-07",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-07T05:00:00.000Z"
+  },
+  {
+   "student_id": "a170b338-3926-3059-f28c-105d1fb17c23",
+   "day": "2026-12-09",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-09T05:00:00.000Z"
+  },
+  {
+   "student_id": "a170b338-3926-3059-f28c-105d1fb17c23",
+   "day": "2026-12-12",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-12T05:00:00.000Z"
+  },
+  {
+   "student_id": "a170b338-3926-3059-f28c-105d1fb17c23",
+   "day": "2026-12-14",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-14T05:00:00.000Z"
+  },
+  {
+   "student_id": "8e81973e-0bec-d7b0-3898-d190f9ebdacc",
+   "day": "2026-11-04",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-04T05:00:00.000Z"
+  },
+  {
+   "student_id": "8e81973e-0bec-d7b0-3898-d190f9ebdacc",
+   "day": "2026-11-11",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-11T05:00:00.000Z"
+  },
+  {
+   "student_id": "8e81973e-0bec-d7b0-3898-d190f9ebdacc",
+   "day": "2026-11-14",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-14T05:00:00.000Z"
+  },
+  {
+   "student_id": "8e81973e-0bec-d7b0-3898-d190f9ebdacc",
+   "day": "2026-11-16",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-16T05:00:00.000Z"
+  },
+  {
+   "student_id": "8e81973e-0bec-d7b0-3898-d190f9ebdacc",
+   "day": "2026-11-18",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-18T05:00:00.000Z"
+  },
+  {
+   "student_id": "8e81973e-0bec-d7b0-3898-d190f9ebdacc",
+   "day": "2026-11-21",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-21T05:00:00.000Z"
+  },
+  {
+   "student_id": "8e81973e-0bec-d7b0-3898-d190f9ebdacc",
+   "day": "2026-11-23",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-23T05:00:00.000Z"
+  },
+  {
+   "student_id": "8e81973e-0bec-d7b0-3898-d190f9ebdacc",
+   "day": "2026-11-28",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-28T05:00:00.000Z"
+  },
+  {
+   "student_id": "8f6d0558-4ef8-aa38-9227-66581e27a1c0",
+   "day": "2026-11-07",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-07T05:00:00.000Z"
+  },
+  {
+   "student_id": "8f6d0558-4ef8-aa38-9227-66581e27a1c0",
+   "day": "2026-11-09",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-09T05:00:00.000Z"
+  },
+  {
+   "student_id": "8f6d0558-4ef8-aa38-9227-66581e27a1c0",
+   "day": "2026-11-11",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-11T05:00:00.000Z"
+  },
+  {
+   "student_id": "8f6d0558-4ef8-aa38-9227-66581e27a1c0",
+   "day": "2026-11-14",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-14T05:00:00.000Z"
+  },
+  {
+   "student_id": "8f6d0558-4ef8-aa38-9227-66581e27a1c0",
+   "day": "2026-11-18",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-18T05:00:00.000Z"
+  },
+  {
+   "student_id": "8f6d0558-4ef8-aa38-9227-66581e27a1c0",
+   "day": "2026-11-23",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-23T05:00:00.000Z"
+  },
+  {
+   "student_id": "8f6d0558-4ef8-aa38-9227-66581e27a1c0",
+   "day": "2026-11-25",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-25T05:00:00.000Z"
+  },
+  {
+   "student_id": "8f6d0558-4ef8-aa38-9227-66581e27a1c0",
+   "day": "2026-12-12",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-12T05:00:00.000Z"
+  },
+  {
+   "student_id": "8f6d0558-4ef8-aa38-9227-66581e27a1c0",
+   "day": "2026-12-14",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-14T05:00:00.000Z"
+  },
+  {
+   "student_id": "1012f037-b64c-e422-8c38-fb2918f135d2",
+   "day": "2026-11-04",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-04T05:00:00.000Z"
+  },
+  {
+   "student_id": "1012f037-b64c-e422-8c38-fb2918f135d2",
+   "day": "2026-11-07",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-07T05:00:00.000Z"
+  },
+  {
+   "student_id": "1012f037-b64c-e422-8c38-fb2918f135d2",
+   "day": "2026-11-09",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-09T05:00:00.000Z"
+  },
+  {
+   "student_id": "1012f037-b64c-e422-8c38-fb2918f135d2",
+   "day": "2026-11-11",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-11T05:00:00.000Z"
+  },
+  {
+   "student_id": "1012f037-b64c-e422-8c38-fb2918f135d2",
+   "day": "2026-11-14",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-14T05:00:00.000Z"
+  },
+  {
+   "student_id": "1012f037-b64c-e422-8c38-fb2918f135d2",
+   "day": "2026-11-18",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-18T05:00:00.000Z"
+  },
+  {
+   "student_id": "1012f037-b64c-e422-8c38-fb2918f135d2",
+   "day": "2026-11-28",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-28T05:00:00.000Z"
+  },
+  {
+   "student_id": "1012f037-b64c-e422-8c38-fb2918f135d2",
+   "day": "2026-11-30",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-30T05:00:00.000Z"
+  },
+  {
+   "student_id": "1012f037-b64c-e422-8c38-fb2918f135d2",
+   "day": "2026-12-02",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-02T05:00:00.000Z"
+  },
+  {
+   "student_id": "1012f037-b64c-e422-8c38-fb2918f135d2",
+   "day": "2026-12-05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-05T05:00:00.000Z"
+  },
+  {
+   "student_id": "1012f037-b64c-e422-8c38-fb2918f135d2",
+   "day": "2026-12-07",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-07T05:00:00.000Z"
+  },
+  {
+   "student_id": "1012f037-b64c-e422-8c38-fb2918f135d2",
+   "day": "2026-12-09",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-09T05:00:00.000Z"
+  },
+  {
+   "student_id": "7731af10-506b-f2ef-c6f8-77186d76b07e",
+   "day": "2026-11-04",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-04T05:00:00.000Z"
+  },
+  {
+   "student_id": "7731af10-506b-f2ef-c6f8-77186d76b07e",
+   "day": "2026-11-09",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-09T05:00:00.000Z"
+  },
+  {
+   "student_id": "7731af10-506b-f2ef-c6f8-77186d76b07e",
+   "day": "2026-11-11",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-11T05:00:00.000Z"
+  },
+  {
+   "student_id": "7731af10-506b-f2ef-c6f8-77186d76b07e",
+   "day": "2026-11-21",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-21T05:00:00.000Z"
+  },
+  {
+   "student_id": "7731af10-506b-f2ef-c6f8-77186d76b07e",
+   "day": "2026-11-23",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-23T05:00:00.000Z"
+  },
+  {
+   "student_id": "7731af10-506b-f2ef-c6f8-77186d76b07e",
+   "day": "2026-11-28",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-28T05:00:00.000Z"
+  },
+  {
+   "student_id": "7731af10-506b-f2ef-c6f8-77186d76b07e",
+   "day": "2026-12-05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-05T05:00:00.000Z"
+  },
+  {
+   "student_id": "7731af10-506b-f2ef-c6f8-77186d76b07e",
+   "day": "2026-12-07",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-07T05:00:00.000Z"
+  },
+  {
+   "student_id": "7731af10-506b-f2ef-c6f8-77186d76b07e",
+   "day": "2026-12-14",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-14T05:00:00.000Z"
+  },
+  {
+   "student_id": "14f4733f-3e7d-1bfb-c7a2-ea20b2f14c94",
+   "day": "2026-11-04",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-04T05:00:00.000Z"
+  },
+  {
+   "student_id": "14f4733f-3e7d-1bfb-c7a2-ea20b2f14c94",
+   "day": "2026-11-11",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-11T05:00:00.000Z"
+  },
+  {
+   "student_id": "14f4733f-3e7d-1bfb-c7a2-ea20b2f14c94",
+   "day": "2026-11-18",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-18T05:00:00.000Z"
+  },
+  {
+   "student_id": "14f4733f-3e7d-1bfb-c7a2-ea20b2f14c94",
+   "day": "2026-11-21",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-21T05:00:00.000Z"
+  },
+  {
+   "student_id": "14f4733f-3e7d-1bfb-c7a2-ea20b2f14c94",
+   "day": "2026-11-23",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-23T05:00:00.000Z"
+  },
+  {
+   "student_id": "14f4733f-3e7d-1bfb-c7a2-ea20b2f14c94",
+   "day": "2026-11-25",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-25T05:00:00.000Z"
+  },
+  {
+   "student_id": "14f4733f-3e7d-1bfb-c7a2-ea20b2f14c94",
+   "day": "2026-11-28",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-28T05:00:00.000Z"
+  },
+  {
+   "student_id": "14f4733f-3e7d-1bfb-c7a2-ea20b2f14c94",
+   "day": "2026-12-02",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-02T05:00:00.000Z"
+  },
+  {
+   "student_id": "12bd4ace-faec-bd38-9be4-bcfc49b64a08",
+   "day": "2026-11-04",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-04T05:00:00.000Z"
+  },
+  {
+   "student_id": "12bd4ace-faec-bd38-9be4-bcfc49b64a08",
+   "day": "2026-11-07",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-07T05:00:00.000Z"
+  },
+  {
+   "student_id": "12bd4ace-faec-bd38-9be4-bcfc49b64a08",
+   "day": "2026-11-09",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-09T05:00:00.000Z"
+  },
+  {
+   "student_id": "12bd4ace-faec-bd38-9be4-bcfc49b64a08",
+   "day": "2026-11-11",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-11T05:00:00.000Z"
+  },
+  {
+   "student_id": "12bd4ace-faec-bd38-9be4-bcfc49b64a08",
+   "day": "2026-11-14",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-14T05:00:00.000Z"
+  },
+  {
+   "student_id": "12bd4ace-faec-bd38-9be4-bcfc49b64a08",
+   "day": "2026-11-16",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-16T05:00:00.000Z"
+  },
+  {
+   "student_id": "12bd4ace-faec-bd38-9be4-bcfc49b64a08",
+   "day": "2026-11-18",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-18T05:00:00.000Z"
+  },
+  {
+   "student_id": "12bd4ace-faec-bd38-9be4-bcfc49b64a08",
+   "day": "2026-11-23",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-23T05:00:00.000Z"
+  },
+  {
+   "student_id": "12bd4ace-faec-bd38-9be4-bcfc49b64a08",
+   "day": "2026-11-25",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-25T05:00:00.000Z"
+  },
+  {
+   "student_id": "12bd4ace-faec-bd38-9be4-bcfc49b64a08",
+   "day": "2026-11-28",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-28T05:00:00.000Z"
+  },
+  {
+   "student_id": "12bd4ace-faec-bd38-9be4-bcfc49b64a08",
+   "day": "2026-12-02",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-02T05:00:00.000Z"
+  },
+  {
+   "student_id": "12bd4ace-faec-bd38-9be4-bcfc49b64a08",
+   "day": "2026-12-07",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-07T05:00:00.000Z"
+  },
+  {
+   "student_id": "12bd4ace-faec-bd38-9be4-bcfc49b64a08",
+   "day": "2026-12-09",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-09T05:00:00.000Z"
+  },
+  {
+   "student_id": "12bd4ace-faec-bd38-9be4-bcfc49b64a08",
+   "day": "2026-12-12",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-12T05:00:00.000Z"
+  },
+  {
+   "student_id": "12bd4ace-faec-bd38-9be4-bcfc49b64a08",
+   "day": "2026-12-14",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-14T05:00:00.000Z"
+  },
+  {
+   "student_id": "0a097c97-6bf4-6c69-7d2c-af82eeeacbe2",
+   "day": "2026-11-04",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-04T05:00:00.000Z"
+  },
+  {
+   "student_id": "0a097c97-6bf4-6c69-7d2c-af82eeeacbe2",
+   "day": "2026-11-07",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-07T05:00:00.000Z"
+  },
+  {
+   "student_id": "0a097c97-6bf4-6c69-7d2c-af82eeeacbe2",
+   "day": "2026-11-11",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-11T05:00:00.000Z"
+  },
+  {
+   "student_id": "0a097c97-6bf4-6c69-7d2c-af82eeeacbe2",
+   "day": "2026-11-14",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-14T05:00:00.000Z"
+  },
+  {
+   "student_id": "0a097c97-6bf4-6c69-7d2c-af82eeeacbe2",
+   "day": "2026-11-18",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-18T05:00:00.000Z"
+  },
+  {
+   "student_id": "0a097c97-6bf4-6c69-7d2c-af82eeeacbe2",
+   "day": "2026-11-21",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-21T05:00:00.000Z"
+  },
+  {
+   "student_id": "0a097c97-6bf4-6c69-7d2c-af82eeeacbe2",
+   "day": "2026-11-23",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-23T05:00:00.000Z"
+  },
+  {
+   "student_id": "0a097c97-6bf4-6c69-7d2c-af82eeeacbe2",
+   "day": "2026-11-25",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-25T05:00:00.000Z"
+  },
+  {
+   "student_id": "0a097c97-6bf4-6c69-7d2c-af82eeeacbe2",
+   "day": "2026-11-30",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-30T05:00:00.000Z"
+  },
+  {
+   "student_id": "0a097c97-6bf4-6c69-7d2c-af82eeeacbe2",
+   "day": "2026-12-02",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-02T05:00:00.000Z"
+  },
+  {
+   "student_id": "0a097c97-6bf4-6c69-7d2c-af82eeeacbe2",
+   "day": "2026-12-05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-05T05:00:00.000Z"
+  },
+  {
+   "student_id": "0a097c97-6bf4-6c69-7d2c-af82eeeacbe2",
+   "day": "2026-12-07",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-07T05:00:00.000Z"
+  },
+  {
+   "student_id": "0a097c97-6bf4-6c69-7d2c-af82eeeacbe2",
+   "day": "2026-12-12",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-12T05:00:00.000Z"
+  },
+  {
+   "student_id": "0a097c97-6bf4-6c69-7d2c-af82eeeacbe2",
+   "day": "2026-12-14",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-14T05:00:00.000Z"
+  },
+  {
+   "student_id": "7f26144b-9828-9fcd-59a5-4a7bb1fee08f",
+   "day": "2026-11-07",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-07T05:00:00.000Z"
+  },
+  {
+   "student_id": "7f26144b-9828-9fcd-59a5-4a7bb1fee08f",
+   "day": "2026-11-09",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-09T05:00:00.000Z"
+  },
+  {
+   "student_id": "7f26144b-9828-9fcd-59a5-4a7bb1fee08f",
+   "day": "2026-11-11",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-11T05:00:00.000Z"
+  },
+  {
+   "student_id": "7f26144b-9828-9fcd-59a5-4a7bb1fee08f",
+   "day": "2026-11-14",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-14T05:00:00.000Z"
+  },
+  {
+   "student_id": "7f26144b-9828-9fcd-59a5-4a7bb1fee08f",
+   "day": "2026-11-16",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-16T05:00:00.000Z"
+  },
+  {
+   "student_id": "7f26144b-9828-9fcd-59a5-4a7bb1fee08f",
+   "day": "2026-11-18",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-18T05:00:00.000Z"
+  },
+  {
+   "student_id": "7f26144b-9828-9fcd-59a5-4a7bb1fee08f",
+   "day": "2026-11-21",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-21T05:00:00.000Z"
+  },
+  {
+   "student_id": "7f26144b-9828-9fcd-59a5-4a7bb1fee08f",
+   "day": "2026-11-23",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-23T05:00:00.000Z"
+  },
+  {
+   "student_id": "7f26144b-9828-9fcd-59a5-4a7bb1fee08f",
+   "day": "2026-11-28",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-28T05:00:00.000Z"
+  },
+  {
+   "student_id": "7f26144b-9828-9fcd-59a5-4a7bb1fee08f",
+   "day": "2026-12-05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-05T05:00:00.000Z"
+  },
+  {
+   "student_id": "7f26144b-9828-9fcd-59a5-4a7bb1fee08f",
+   "day": "2026-12-07",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-07T05:00:00.000Z"
+  },
+  {
+   "student_id": "7f26144b-9828-9fcd-59a5-4a7bb1fee08f",
+   "day": "2026-12-14",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-14T05:00:00.000Z"
+  },
+  {
+   "student_id": "0f88080b-10a3-d6b2-aa05-e11ab2715945",
+   "day": "2026-11-04",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-04T05:00:00.000Z"
+  },
+  {
+   "student_id": "0f88080b-10a3-d6b2-aa05-e11ab2715945",
+   "day": "2026-11-07",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-07T05:00:00.000Z"
+  },
+  {
+   "student_id": "0f88080b-10a3-d6b2-aa05-e11ab2715945",
+   "day": "2026-11-09",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-09T05:00:00.000Z"
+  },
+  {
+   "student_id": "0f88080b-10a3-d6b2-aa05-e11ab2715945",
+   "day": "2026-11-11",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-11T05:00:00.000Z"
+  },
+  {
+   "student_id": "0f88080b-10a3-d6b2-aa05-e11ab2715945",
+   "day": "2026-11-14",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-14T05:00:00.000Z"
+  },
+  {
+   "student_id": "0f88080b-10a3-d6b2-aa05-e11ab2715945",
+   "day": "2026-11-21",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-21T05:00:00.000Z"
+  },
+  {
+   "student_id": "ab2cd31e-e315-1288-62c3-3a4fb774eb52",
+   "day": "2026-11-04",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-04T05:00:00.000Z"
+  },
+  {
+   "student_id": "ab2cd31e-e315-1288-62c3-3a4fb774eb52",
+   "day": "2026-11-07",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-07T05:00:00.000Z"
+  },
+  {
+   "student_id": "ab2cd31e-e315-1288-62c3-3a4fb774eb52",
+   "day": "2026-11-09",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-09T05:00:00.000Z"
+  },
+  {
+   "student_id": "ab2cd31e-e315-1288-62c3-3a4fb774eb52",
+   "day": "2026-11-11",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-11T05:00:00.000Z"
+  },
+  {
+   "student_id": "ab2cd31e-e315-1288-62c3-3a4fb774eb52",
+   "day": "2026-11-14",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-14T05:00:00.000Z"
+  },
+  {
+   "student_id": "ab2cd31e-e315-1288-62c3-3a4fb774eb52",
+   "day": "2026-11-16",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-16T05:00:00.000Z"
+  },
+  {
+   "student_id": "ab2cd31e-e315-1288-62c3-3a4fb774eb52",
+   "day": "2026-11-21",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-21T05:00:00.000Z"
+  },
+  {
+   "student_id": "ab2cd31e-e315-1288-62c3-3a4fb774eb52",
+   "day": "2026-11-23",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-23T05:00:00.000Z"
+  },
+  {
+   "student_id": "ab2cd31e-e315-1288-62c3-3a4fb774eb52",
+   "day": "2026-11-25",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-25T05:00:00.000Z"
+  },
+  {
+   "student_id": "ab2cd31e-e315-1288-62c3-3a4fb774eb52",
+   "day": "2026-11-28",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-28T05:00:00.000Z"
+  },
+  {
+   "student_id": "ab2cd31e-e315-1288-62c3-3a4fb774eb52",
+   "day": "2026-11-30",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-30T05:00:00.000Z"
+  },
+  {
+   "student_id": "ab2cd31e-e315-1288-62c3-3a4fb774eb52",
+   "day": "2026-12-02",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-02T05:00:00.000Z"
+  },
+  {
+   "student_id": "ab2cd31e-e315-1288-62c3-3a4fb774eb52",
+   "day": "2026-12-05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-05T05:00:00.000Z"
+  },
+  {
+   "student_id": "ab2cd31e-e315-1288-62c3-3a4fb774eb52",
+   "day": "2026-12-07",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-07T05:00:00.000Z"
+  },
+  {
+   "student_id": "37dc76fb-0f17-a300-7e62-aa0a1df9fd78",
+   "day": "2026-11-04",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-04T05:00:00.000Z"
+  },
+  {
+   "student_id": "37dc76fb-0f17-a300-7e62-aa0a1df9fd78",
+   "day": "2026-11-07",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-07T05:00:00.000Z"
+  },
+  {
+   "student_id": "37dc76fb-0f17-a300-7e62-aa0a1df9fd78",
+   "day": "2026-11-11",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-11T05:00:00.000Z"
+  },
+  {
+   "student_id": "37dc76fb-0f17-a300-7e62-aa0a1df9fd78",
+   "day": "2026-11-14",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-14T05:00:00.000Z"
+  },
+  {
+   "student_id": "37dc76fb-0f17-a300-7e62-aa0a1df9fd78",
+   "day": "2026-11-16",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-16T05:00:00.000Z"
+  },
+  {
+   "student_id": "37dc76fb-0f17-a300-7e62-aa0a1df9fd78",
+   "day": "2026-11-23",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-23T05:00:00.000Z"
+  },
+  {
+   "student_id": "37dc76fb-0f17-a300-7e62-aa0a1df9fd78",
+   "day": "2026-11-25",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-25T05:00:00.000Z"
+  },
+  {
+   "student_id": "37dc76fb-0f17-a300-7e62-aa0a1df9fd78",
+   "day": "2026-11-30",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-11-30T05:00:00.000Z"
+  },
+  {
+   "student_id": "37dc76fb-0f17-a300-7e62-aa0a1df9fd78",
+   "day": "2026-12-05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-05T05:00:00.000Z"
+  },
+  {
+   "student_id": "37dc76fb-0f17-a300-7e62-aa0a1df9fd78",
+   "day": "2026-12-07",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-07T05:00:00.000Z"
+  },
+  {
+   "student_id": "37dc76fb-0f17-a300-7e62-aa0a1df9fd78",
+   "day": "2026-12-09",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-09T05:00:00.000Z"
+  },
+  {
+   "student_id": "37dc76fb-0f17-a300-7e62-aa0a1df9fd78",
+   "day": "2026-12-12",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-12T05:00:00.000Z"
+  },
+  {
+   "student_id": "37dc76fb-0f17-a300-7e62-aa0a1df9fd78",
+   "day": "2026-12-14",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-14T05:00:00.000Z"
+  },
+  {
+   "student_id": "33a71568-2e5f-950c-0ce5-af69430b91ed",
+   "day": "2026-12-01",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-01T05:00:00.000Z"
+  },
+  {
+   "student_id": "33a71568-2e5f-950c-0ce5-af69430b91ed",
+   "day": "2026-12-03",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-03T05:00:00.000Z"
+  },
+  {
+   "student_id": "72723b9c-ef44-c0d5-3ee4-da5a7989e9d0",
+   "day": "2026-12-09",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-09T05:00:00.000Z"
+  },
+  {
+   "student_id": "72723b9c-ef44-c0d5-3ee4-da5a7989e9d0",
+   "day": "2026-12-11",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-11T05:00:00.000Z"
+  },
+  {
+   "student_id": "3b996870-a132-0b9d-4de2-f8ad4cb59aa7",
+   "day": "2026-12-14",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "at": "2026-12-14T05:30:00.000Z"
+  }
+ ],
+ "os_followups": [
+  {
+   "id": "42b38755-cd37-880e-16ac-4191a26aa0ae",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "0f88080b-10a3-d6b2-aa05-e11ab2715945",
+   "kind": "absent",
+   "outcome": "message",
+   "note": "Left a voicemail",
+   "by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "at": "2026-12-13T23:00:00.000Z"
+  },
+  {
+   "id": "f637a468-5d38-5e06-4363-e5d900ed6b02",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "student_id": "0b94af3a-4b05-e1ae-b153-d69c3e01aaa6",
+   "kind": "trial",
+   "outcome": "no_answer",
+   "note": null,
+   "by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "at": "2026-12-14T06:00:00.000Z"
   }
  ]
 }

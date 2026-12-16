@@ -1,0 +1,98 @@
+// The Mentor Brain: Claude helpers for MAM staff.
+// act "call_summary": reads one coaching call (notes, the school, its open actions, its last 8 weeks of numbers) and suggests
+// a summary for the school, new actions, and changes to open actions. It saves nothing: the coach ticks what to keep.
+// The key is the Supabase secret ANTHROPIC_API_KEY; callers must be signed-in MAM staff, and RLS applies to every read.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+import Anthropic from "npm:@anthropic-ai/sdk@1";
+
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
+type Row = Record<string, unknown>;
+
+const SYSTEM = `You help a Martial Arts Mentors (MAM) business coach after a coaching call with a martial arts school owner.
+Write in plain, warm, direct Australian English. Short sentences. No emoji. No jargon the owner wouldn't use.
+Use only what is in the call notes, the open actions and the numbers you are given. Never invent figures, names, dates or promises.
+- summary: 3 to 6 short lines the school owner will read: what was covered, what was decided, what happens next. Speak to the owner as "you".
+- new_actions: each clear next step from the notes that is not already an open action. side "school" if the school does it, "mam" if MAM does it.
+  due_in_days: a sensible number of days from the call date (7 if the notes don't say).
+- action_updates: only for open actions the notes clearly say are done or no longer needed (use the action id you were given).
+If the notes are thin, return a short summary and few or no actions rather than guessing.`;
+
+const SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["summary", "new_actions", "action_updates"],
+  properties: {
+    summary: { type: "string" },
+    new_actions: {
+      type: "array",
+      items: {
+        type: "object", additionalProperties: false, required: ["title", "side", "due_in_days"],
+        properties: { title: { type: "string" }, side: { type: "string", enum: ["school", "mam"] }, due_in_days: { type: "integer" } },
+      },
+    },
+    action_updates: {
+      type: "array",
+      items: {
+        type: "object", additionalProperties: false, required: ["id", "status", "why"],
+        properties: { id: { type: "string" }, status: { type: "string", enum: ["done", "dropped"] }, why: { type: "string" } },
+      },
+    },
+  },
+};
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  const url = Deno.env.get("SUPABASE_URL")!, anon = Deno.env.get("SUPABASE_ANON_KEY")!;
+  const db = createClient(url, anon, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+  const { data: mam } = await db.rpc("is_mam");
+  if (!mam) return json({ ok: false, error: "MAM staff only." }, 403);
+  if (!Deno.env.get("ANTHROPIC_API_KEY")) return json({ ok: false, error: "No Claude key yet. Add ANTHROPIC_API_KEY in Supabase: Edge Functions, Secrets." });
+
+  const body = (await req.json().catch(() => ({}))) as { act?: string; call_id?: string };
+  if (body.act !== "call_summary" || !body.call_id) return json({ ok: false, error: "Unknown action." }, 400);
+
+  const { data: call } = await db.from("calls").select("*").eq("id", body.call_id).maybeSingle();
+  if (!call) return json({ ok: false, error: "Call not found." }, 404);
+  if (!String(call.notes || "").trim()) return json({ ok: false, error: "Add some notes first." });
+  const [{ data: school }, { data: acts }, { data: kpis }] = await Promise.all([
+    db.from("schools").select("name, city, plan, bm_week, notes").eq("id", call.school_id).maybeSingle(),
+    db.from("actions").select("id, title, side, due, status").eq("school_id", call.school_id).eq("status", "open"),
+    db.from("kpi_weekly").select("week_start, active_students, trials_booked, trials_shown, joined, cancels, holds, absent_2w, note")
+      .eq("school_id", call.school_id).order("week_start", { ascending: false }).limit(8),
+  ]);
+
+  const input = [
+    `Call date: ${call.call_date}`,
+    `School: ${JSON.stringify(school)}`,
+    `Business Mastery week before the call: ${call.bm_week_before ?? "not set"}; after: ${call.bm_week_after ?? "not set"}`,
+    `Open actions (id, title, side, due): ${JSON.stringify(acts ?? [])}`,
+    `Weekly numbers, newest first: ${JSON.stringify(kpis ?? [])}`,
+    `Coach's notes from the call:\n${call.notes}`,
+  ].join("\n\n");
+
+  const client = new Anthropic();
+  try {
+    const msg = await client.beta.messages.create({
+      model: "claude-opus-5-5",
+      max_tokens: 16000,
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      output_config: { effort: "medium", format: { type: "json_schema", schema: SCHEMA } },
+      system: SYSTEM,
+      messages: [{ role: "user", content: input }],
+    });
+    if (msg.stop_reason === "refusal") return json({ ok: false, error: "Claude declined to summarise these notes." });
+    if (msg.stop_reason === "max_tokens") return json({ ok: false, error: "The summary was cut off. Try again." });
+    const text = msg.content.filter((b) => b.type === "text").map((b) => (b as { text: string }).text).join("");
+    const out = JSON.parse(text) as Row;
+    const openIds = new Set((acts ?? []).map((a) => String(a.id)));
+    out.action_updates = ((out.action_updates as Row[]) ?? []).filter((u) => openIds.has(String(u.id)));
+    return json({ ok: true, ...out });
+  } catch (e) {
+    if (e instanceof Anthropic.RateLimitError) return json({ ok: false, error: "Claude is busy. Try again in a minute." });
+    if (e instanceof Anthropic.APIError) return json({ ok: false, error: `Claude answered ${e.status}: ${e.message}`.slice(0, 300) });
+    if (e instanceof SyntaxError) return json({ ok: false, error: "Claude's answer couldn't be read. Try again." });
+    throw e;
+  }
+});

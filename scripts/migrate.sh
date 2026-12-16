@@ -9,5 +9,5 @@ for f in $(ls supabase/migrations/*.sql | sort); do
   done_already=$(psql -tA -c "select 1 from mb_admin.schema_migrations where name = '$name'")
   if [ "$done_already" = "1" ]; then echo "skip  $name"; continue; fi
   echo "apply $name"
-  psql -v ON_ERROR_STOP=1 -q --single-transaction -f "$f" -c "insert into mb_admin.schema_migrations (name) values ('$name');"
+  psql -v ON_ERROR_STOP=1 -q --single-transaction -f "$f" -c "insert into mb_admin.schema_migrations (name) values ('$name') on conflict do nothing;"
 done

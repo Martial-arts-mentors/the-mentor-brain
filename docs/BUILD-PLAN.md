@@ -127,7 +127,7 @@ Each phase ends with something Mark can use. Screens are previewed on Mark's log
 - MAM's GHL: Connections screen and a read-only connection check (section 4a).
 - **Done when:** Mark signs in and sees an empty Mentor Brain, and `?demo=1` shows sample schools.
 
-### Phase 1: the coach's view (about 1 week)
+### Phase 1: the coach's view (about 1 week) — built 16 Dec 2026 (numbers typed in; `kpi_weekly` built now rather than in Phase 2)
 - **Clients:** a list of schools, each with plan, start date, the Business Mastery week they are on, the last call, open actions and a health score.
 - **Coaching call page** (from `exec.js` and `meeting.js`): agenda drawn from the school's numbers and open actions, notes taken during the call, an AI summary, and actions with an owner and due date.
 - **Actions:** everything due, across all schools; overdue items go to the top.

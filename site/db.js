@@ -53,7 +53,7 @@
     let D = null;
     const save = () => localStorage.setItem(KEY, JSON.stringify(D));
     const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(16).slice(2) + Date.now());
-    const PK = { school_people: ['school_id', 'person_id'], programs: ['key'], settings: ['key'] };
+    const PK = { school_people: ['school_id', 'person_id'], programs: ['key'], settings: ['key'], kpi_weekly: ['school_id', 'week_start'] };
     const same = (x, m) => Object.entries(m).every(([k, v]) => x[k] === v);
     async function ready() {
       if (D) return;
@@ -61,6 +61,14 @@
       if (s) { D = JSON.parse(s); return; }
       const base = document.querySelector('script[src$="db.js"]').src.replace(/db\.js.*$/, '');
       D = await (await fetch(base + 'demo/seed.json')).json();
+      // Move the sample dates up to this week, in whole weeks so Mondays stay Mondays.
+      const p2 = n => String(n).padStart(2, '0'), d0 = new Date(), now = `${d0.getFullYear()}-${p2(d0.getMonth() + 1)}-${p2(d0.getDate())}`;
+      const days = Math.round((Date.parse(now) - Date.parse(D.base)) / 864e5 / 7) * 7;
+      if (days) {
+        const shift = v => v.replace(/^(\d{4}-\d{2}-\d{2})/, d => new Date(Date.parse(d) + days * 864e5).toISOString().slice(0, 10));
+        const walk = o => { for (const k in o) { const v = o[k]; if (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v)) o[k] = shift(v); else if (v && typeof v === 'object') walk(v); } };
+        walk(D);
+      }
       save();
     }
     function defaults(t, r) {
@@ -89,8 +97,17 @@
         if (n === 'link_me') { const as = localStorage.getItem(AS) || 'mam'; return D.people.find(p => p.id === (as === 'owner' ? D.demo_owner : D.demo_mam)) || null; }
         throw new Error('unknown rpc ' + n);
       },
-      async fn(name) {
-        if (name === 'mb-ghl') return { ok: false, connected: false, error: 'GHL is only checked in the live Mentor Brain, not the demo.' };
+      async fn(name, body) {
+        if (name === 'mb-ghl') return { ok: false, connected: false, error: 'GHL is only reached from the live Mentor Brain, not the demo.' };
+        if (name === 'mb-ai') {
+          // Demo only: no Claude call. Turns note lines that start with "-" into suggested actions, so the review step can be tried.
+          await ready();
+          const c = D.calls.find(x => x.id === body.call_id); if (!c || !c.notes.trim()) return { ok: false, error: 'Add some notes first.' };
+          const lines = c.notes.split('\n').map(s => s.trim()), acts = lines.filter(s => /^[-*]/.test(s)).map(s => s.replace(/^[-*]\s*/, ''));
+          const text = lines.filter(s => s && !/^[-*]/.test(s)).slice(0, 4).join(' ');
+          return { ok: true, demo: true, summary: (text || 'We went through your numbers and open actions.') + (acts.length ? '\n\nNext steps:\n' + acts.map(a => '- ' + a).join('\n') : ''),
+            new_actions: acts.map(a => ({ title: a, side: /\bMAM\b|\bwe'll\b|coach/i.test(a) ? 'mam' : 'school', due_in_days: 7 })), action_updates: [] };
+        }
         throw new Error('Not available in the demo.');
       },
       viewAs(v) { localStorage.setItem(AS, v); },

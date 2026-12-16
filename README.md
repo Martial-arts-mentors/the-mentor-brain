@@ -7,14 +7,20 @@ progress, courses, Sales Lab practice and a School OS for client schools. It is 
 **Try it without signing in:** open the site with `?demo=1` (sample schools and people, stored only in that browser,
 nothing is sent). Use "View as" in the demo bar to see it as a MAM owner or as a school owner.
 
-## What is built (Phase 0)
+## What is built (Phases 0 and 1)
 | Screen | Who | What it's for |
 |---|---|---|
-| Clients | MAM staff | Every client school: plan, status, coach, Business Mastery week, connected system, team |
+| Clients | MAM staff | Every client school, worst health first: plan, coach, Business Mastery week, last call, open and overdue actions, health and why |
+| School page | MAM staff | One school: health reasons, open actions, last 8 weeks of numbers, calls, team, its GHL contact; start a call |
+| Coaching call | MAM staff | Agenda from the school's open actions and last 4 weeks of numbers; notes (saved as you type); quick-add actions; Claude suggests a summary and actions that the coach ticks before anything is saved; finish sets the Business Mastery week |
+| Actions | MAM staff | Everything open across all schools, overdue first; mine, MAM's, done in the last 14 days |
 | People | MAM staff (owners/admins change) | MAM staff and school people; MAM role; who can sign in |
 | Programs | MAM staff | MAM's programs (Platinum, Business Mastery, the courses, the Pack Builder) |
 | Connections | MAM staff (owners/admins change) | MAM's GoHighLevel: location ID and a read-only connection check |
-| My school | School people | Their school, plan, coach, Business Mastery week and team |
+| My school | School people | Their school and team, the actions they've agreed to (they tick them off), finished call summaries, and a 2-minute weekly numbers form (owners/admins) |
+
+**Health** (on Clients and the school page) is worked out from: days since the last call, overdue actions, missing
+numbers, active students falling over 4 weeks, and fewer than half of trials joining.
 
 ## How it is built
 - `site/`: the whole app, plain HTML/CSS/JS, no build step. Served by Cloudflare Pages (`wrangler.jsonc`).
@@ -23,7 +29,9 @@ nothing is sent). Use "View as" in the demo bar to see it as a MAM owner or as a
 - `supabase/migrations/`: the database. Applied once each by `scripts/migrate.sh` from the "Supabase" workflow.
   - MAM staff (`people.mam_role`) see every school; a school's people see only their own school and its team.
   - Only MAM owners/admins add people, change roles or change settings. Nothing is readable signed out.
-- `supabase/functions/mb-ghl/`: bridge to MAM's GHL (read-only check for now). The token is the Supabase secret `GHL_TOKEN`.
+- `supabase/functions/mb-ghl/`: bridge to MAM's GHL, read only: a connection check and a copy of the contacts (to link a school to its GHL contact). The token is the Supabase secret `GHL_TOKEN`.
+- `supabase/functions/mb-ai/`: Claude call summaries (`claude-opus-5-5`, falls back to another Claude model if a request is declined). Suggests only; the coach ticks what to keep. The key is the Supabase secret `ANTHROPIC_API_KEY`.
+  - A school's people see only finished calls and their school's actions, and can only tick actions open or done.
 - `.github/workflows/`: `supabase.yml` deploys migrations and `mb-*` functions on a push to `main`; `secret-scan.yml` blocks keys.
 
 ## Rules (carried over from AMA OS and ADA Hub)
@@ -33,12 +41,14 @@ nothing is sent). Use "View as" in the demo bar to see it as a MAM owner or as a
 
 ## Set-up checklist
 1. **Supabase:** done. Project "Martial Arts mentors" (`cicdhquuwkxwmkshtkzg`, Sydney); its URL and publishable key are in
-   `site/config.js`. Migrations 0001 and 0002 were applied on 16 Dec 2026 and recorded in `mb_admin.schema_migrations`.
+   `site/config.js`. Migrations 0001 to 0003 were applied on 16 Dec 2026, and `mb-ghl` and `mb-ai` deployed, and recorded in `mb_admin.schema_migrations`.
 2. **GitHub → Settings → Secrets and variables → Actions:** variable `SUPABASE_PROJECT_REF` = `cicdhquuwkxwmkshtkzg`; secrets `SUPABASE_DB_PASSWORD`
-   and `SUPABASE_ACCESS_TOKEN`. Then merge to `main` (or run the "Supabase" workflow) to apply the migrations and deploy `mb-ghl`.
+   and `SUPABASE_ACCESS_TOKEN`. Then merge to `main` (or run the "Supabase" workflow) to apply the migrations and deploy the `mb-*` functions.
 3. **First owner:** in the Supabase SQL editor run
    `insert into public.people (email, name, mam_role) values ('<owner email>', '<owner name>', 'owner');` (kept out of this repo).
 4. **Cloudflare Pages:** framework None, build command empty, output directory `site`.
 5. **Supabase → Authentication → URL configuration:** Site URL = the Pages address, and add it to Redirect URLs.
 6. **MAM's GHL:** make a private integration (View Contacts, Edit Contacts, View Opportunities), add the token as the Supabase
    secret `GHL_TOKEN`, then Connections → enter the location ID → Check connection.
+7. **Claude call summaries:** add an Anthropic API key as the Supabase secret `ANTHROPIC_API_KEY` (Edge Functions → Secrets).
+   Until then everything else on the call page works; "Suggest summary and actions" just says the key is missing.

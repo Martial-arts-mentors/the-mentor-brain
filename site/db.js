@@ -1,5 +1,5 @@
 // Data layer: the same small API over Supabase (live) or this browser's storage (demo, ?demo=1 or no Supabase URL yet).
-// Taken from ADA Hub's db.js and trimmed to what The Mentor Brain uses.
+// Taken from ADA Hub's db.js and trimmed to what MAM Hub uses.
 (function () {
   const cfg = window.MB_CONFIG || {};
   const demo = new URLSearchParams(location.search).has('demo') || !cfg.supabaseUrl;
@@ -218,8 +218,8 @@
         throw new Error('unknown rpc ' + n);
       },
       async fn(name, body) {
-        if (name === 'mb-billing') return body.act === 'status' ? { ok: true, stripe: false, stripe_hook: false, ghl_hook: false, hook_url: null } : { ok: false, error: 'Stripe is only reached from the live Mentor Brain, not the demo.' };
-        if (name === 'mb-ghl') return { ok: false, connected: false, error: 'GHL is only reached from the live Mentor Brain, not the demo.' };
+        if (name === 'mb-billing') return body.act === 'status' ? { ok: true, stripe: false, stripe_hook: false, ghl_hook: false, hook_url: null } : { ok: false, error: 'Stripe is only reached from the live MAM Hub, not the demo.' };
+        if (name === 'mb-ghl') return { ok: false, connected: false, error: 'GHL is only reached from the live MAM Hub, not the demo.' };
         if (name === 'mb-practice') {
           // Demo only: no Claude call. The parent gives stock answers and the score is worked out from the checklist words used.
           await ready(); const me = meId(), now = new Date().toISOString();

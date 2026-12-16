@@ -3,32 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>The Mentor Brain</title>
-<meta name="theme-color" content="#0b0d13">
+<title>MAM Hub</title>
+<meta name="theme-color" content="#0a0a0a">
 <meta name="robots" content="noindex">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="app.css">
 <style>
-#splash{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#eceef3;
-  background:radial-gradient(60vmax 60vmax at 50% 42%,#1b1f2b 0%,#0b0d13 55%,#06070a 100%);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:opacity .5s ease}
+#splash{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#f2f2ee;
+  background:radial-gradient(60vmax 60vmax at 50% 42%,#171a0c 0%,#0a0a0a 55%,#050505 100%);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:opacity .5s ease}
 #splash.done{opacity:0;pointer-events:none}#splash.done .sp-stage{transform:scale(1.12);transition:transform .5s ease}
 .sp-stage{position:relative;width:min(70vw,380px);aspect-ratio:200/170;margin-bottom:18px}
 .sp-brain{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform-origin:50% 52%;animation:sp-beat 1.4s ease-in-out infinite;
-  filter:drop-shadow(0 0 6px rgba(224,165,38,.45))}
-.sp-folds path,.sp-mid{fill:none;stroke:#e0a526;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;opacity:.78}
-.sp-sig path{fill:none;stroke:#fff3cf;stroke-width:3.4;stroke-linecap:round;stroke-dasharray:9 91;animation:sp-sig 2.1s linear infinite;filter:drop-shadow(0 0 3px #ffd36b)}
+  filter:drop-shadow(0 0 6px rgba(212,245,60,.45))}
+.sp-folds path,.sp-mid{fill:none;stroke:#d4f53c;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;opacity:.78}
+.sp-sig path{fill:none;stroke:#f6ffd0;stroke-width:3.4;stroke-linecap:round;stroke-dasharray:9 91;animation:sp-sig 2.1s linear infinite;filter:drop-shadow(0 0 3px #e8ff7a)}
 .sp-sig path:nth-child(2){animation-delay:-.4s}.sp-sig path:nth-child(3){animation-delay:-1.1s}.sp-sig path:nth-child(4){animation-delay:-1.6s}
 .sp-sig path:nth-child(5){animation-delay:-.8s;animation-duration:1.6s}.sp-sig path:nth-child(6){animation-delay:-1.3s}.sp-sig path:nth-child(7){animation-delay:-.2s;animation-duration:1.8s}.sp-sig path:nth-child(8){animation-delay:-1.9s}
 .sp-r .sp-sig path{animation-direction:reverse}
 .sp-l{animation:sp-left 1.4s ease-in-out infinite}.sp-r{animation:sp-right 1.4s ease-in-out infinite}
 .sp-core{animation:sp-core 1.4s ease-in-out infinite}
-.sp-sparks circle{fill:#ffe39a;opacity:0;animation:sp-spark 2.8s ease-in-out infinite;filter:drop-shadow(0 0 4px #ffd36b)}
+.sp-sparks circle{fill:#eeffa0;opacity:0;animation:sp-spark 2.8s ease-in-out infinite;filter:drop-shadow(0 0 4px #e8ff7a)}
 .sp-sparks circle:nth-child(2){animation-delay:.5s}.sp-sparks circle:nth-child(3){animation-delay:1.1s}.sp-sparks circle:nth-child(4){animation-delay:1.7s}.sp-sparks circle:nth-child(5){animation-delay:2.2s}.sp-sparks circle:nth-child(6){animation-delay:.8s}
-.sp-mark circle{fill:#0b0d13;stroke:#e0a526;stroke-width:2.5}.sp-mark path{fill:none;stroke:#e0a526;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
-.sp-ring{position:absolute;left:50%;top:52%;width:46%;aspect-ratio:1;border-radius:50%;border:2px solid rgba(224,165,38,.55);transform:translate(-50%,-50%) scale(.6);opacity:0;animation:sp-ring 1.4s ease-out infinite}
-.sp-ring.r2{animation-delay:.28s;border-color:rgba(224,165,38,.3)}
-.sp-name{font-size:22px;font-weight:700;letter-spacing:.01em}
-.sp-by{font-size:13px;color:#e0a526}
+.sp-mark circle{fill:#0a0a0a;stroke:#d4f53c;stroke-width:2.5}.sp-mark path{fill:none;stroke:#d4f53c;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+.sp-ring{position:absolute;left:50%;top:52%;width:46%;aspect-ratio:1;border-radius:50%;border:2px solid rgba(212,245,60,.55);transform:translate(-50%,-50%) scale(.6);opacity:0;animation:sp-ring 1.4s ease-out infinite}
+.sp-ring.r2{animation-delay:.28s;border-color:rgba(212,245,60,.3)}
+@font-face{font-family:"Anton";src:url(fonts/anton-latin.woff2) format("woff2");font-display:swap}
+.sp-name{font:400 40px/1 "Anton",Impact,sans-serif;letter-spacing:.02em;text-transform:uppercase}
+.sp-by{font-size:13px;color:#d4f53c}
 .sp-msg{margin-top:14px;font-size:13px;color:#8f98ad}.sp-msg span{animation:sp-dot 1.4s infinite}.sp-msg span:nth-child(2){animation-delay:.2s}.sp-msg span:nth-child(3){animation-delay:.4s}
 @keyframes sp-beat{0%,100%{transform:scale(1)}12%{transform:scale(1.07)}22%{transform:scale(.985)}32%{transform:scale(1.04)}48%{transform:scale(1)}}
 @keyframes sp-left{0%,100%{transform:translateX(0)}12%{transform:translateX(-2px)}32%{transform:translateX(-1px)}48%{transform:translateX(0)}}
@@ -43,11 +44,11 @@
 </head>
 <body>
 <div id="app"></div>
-<div id="splash" role="status" aria-label="Loading The Mentor Brain">
+<div id="splash" role="status" aria-label="Loading MAM Hub">
   <div class="sp-stage">
     <span class="sp-ring"></span><span class="sp-ring r2"></span>
     <svg class="sp-brain" viewBox="0 0 200 170" aria-hidden="true">
-      <defs><radialGradient id="spcore" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#e0a526" stop-opacity=".35"/><stop offset="1" stop-color="#e0a526" stop-opacity="0"/></radialGradient></defs>
+      <defs><radialGradient id="spcore" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#d4f53c" stop-opacity=".35"/><stop offset="1" stop-color="#d4f53c" stop-opacity="0"/></radialGradient></defs>
       <ellipse cx="100" cy="88" rx="92" ry="80" fill="url(#spcore)" class="sp-core"/>
       <g class="sp-lobes">
         <g class="sp-l"><g class="sp-folds"><path d="M98 22C72 12 42 20 32 42C16 52 12 78 22 94C12 114 26 140 50 144C62 160 88 160 98 150" pathLength="100"/><path d="M92 32C80 28 66 34 62 44C56 40 46 44 46 52" pathLength="100"/><path d="M40 62C50 58 60 64 58 74C66 70 78 74 78 84" pathLength="100"/><path d="M30 90C40 86 46 94 42 102C52 100 60 108 56 116" pathLength="100"/><path d="M88 50C78 56 76 66 84 72" pathLength="100"/><path d="M66 130C74 121 86 124 88 136" pathLength="100"/><path d="M34 118C44 122 48 132 58 134" pathLength="100"/><path d="M70 98C78 92 88 96 86 106" pathLength="100"/></g><g class="sp-sig"><path d="M98 22C72 12 42 20 32 42C16 52 12 78 22 94C12 114 26 140 50 144C62 160 88 160 98 150" pathLength="100"/><path d="M92 32C80 28 66 34 62 44C56 40 46 44 46 52" pathLength="100"/><path d="M40 62C50 58 60 64 58 74C66 70 78 74 78 84" pathLength="100"/><path d="M30 90C40 86 46 94 42 102C52 100 60 108 56 116" pathLength="100"/><path d="M88 50C78 56 76 66 84 72" pathLength="100"/><path d="M66 130C74 121 86 124 88 136" pathLength="100"/><path d="M34 118C44 122 48 132 58 134" pathLength="100"/><path d="M70 98C78 92 88 96 86 106" pathLength="100"/></g></g>
@@ -58,8 +59,8 @@
       <g class="sp-mark"><circle cx="100" cy="88" r="25"/><path d="M14 46V20l18 15 18-15v26" transform="translate(100 88) scale(.95) translate(-32 -33)"/></g>
     </svg>
   </div>
-  <div class="sp-name">The Mentor Brain</div>
-  <div class="sp-by">Martial Arts Mentors</div>
+  <div class="sp-name">MAM Hub</div>
+  <div class="sp-by">One brain. Every system your school runs.</div>
   <div class="sp-msg">Waking up the brain<span>.</span><span>.</span><span>.</span></div>
 </div>
 <script src="config.js"></script>

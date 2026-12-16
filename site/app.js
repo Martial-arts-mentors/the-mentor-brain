@@ -1,4 +1,4 @@
-// The Mentor Brain: one file, no build step.
+// MAM Hub: one file, no build step.
 // Phase 0: sign-in, people and roles, client schools, programs, GHL connection, demo mode.
 // Phase 1: school pages with a health check, coaching calls (notes, Claude summary, actions), the actions list, weekly numbers.
 // Phase 3: Business Mastery weeks and the owner portal. Phase 4: courses (modules, lessons, quizzes, access, certificates).
@@ -186,7 +186,7 @@ function shell(inner) {
   const badge = k => k === 'actions' && overdue ? overdue : k === 'courses' && asking ? asking : 0;
   const SHORT = { bm: 'Mastery', connections: 'Connect' };
   const tabs = nav.slice(0, 4), rest = nav.slice(4), restBadge = rest.some(([k]) => badge(k));
-  const here = (nav.find(([k]) => k === on) || [, 'The Mentor Brain'])[1];
+  const here = (nav.find(([k]) => k === on) || [, 'MAM Hub'])[1];
   const mobile = `<header class="mtop"><img src="img/icon.svg" alt=""><b>${esc(here)}</b></header>
     <nav class="mbar" aria-label="Main">${tabs.map(([k, t]) => `<a href="#${k}" class="${on === k ? 'on' : ''}"${on === k ? ' aria-current="page"' : ''}>${icon(k)}<span>${esc(SHORT[k] || t)}</span>${badge(k) ? `<b class="count">${badge(k)}</b>` : ''}</a>`).join('')}
       <button type="button" data-act="more" class="${rest.some(([k]) => k === on) ? 'on' : ''}" aria-expanded="false" aria-controls="msheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>More</span>${restBadge ? '<b class="count dot"></b>' : ''}</button></nav>
@@ -198,7 +198,7 @@ function shell(inner) {
         ${DB.demo ? '' : '<button class="btn" data-act="sign-out">Sign out</button>'}</div>
     </div>`;
   return `<div class="shell">${mobile}<nav class="side" aria-label="Main">
-    <div class="logo"><img src="img/icon.svg" alt=""><div><b>The Mentor Brain</b><div class="tiny muted">Martial Arts Mentors</div></div></div>
+    <div class="logo"><img src="img/icon.svg" alt=""><div><b>MAM Hub</b><div class="tiny">Martial Arts Mentors</div></div></div>
     <div class="nav">${nav.map(([k, t]) => `<a href="#${k}" class="${on === k ? 'on' : ''}">${icon(k)}<span>${t}</span>${k === 'actions' && overdue ? `<b class="count" title="Overdue">${overdue}</b>` : ''}${k === 'courses' && asking ? `<b class="count" title="Asking for access">${asking}</b>` : ''}</a>`).join('')}</div>
     <div class="me"><div class="b">${esc(S.me.name)}</div><div class="muted tiny">${esc(MAMROLE[S.me.mam_role] || 'School team')}</div>
       ${DB.demo ? '' : '<button class="link" data-act="sign-out">Sign out</button>'}</div>
@@ -831,9 +831,9 @@ function vConnections() {
   const g = setting('ghl'), st = S.ghl;
   const status = !st ? '<span class="muted">Not checked yet.</span>' : st.ok ? `<span class="ok">Connected. ${Number(st.contacts || 0).toLocaleString()} contacts in MAM’s GHL.</span>` : `<span class="err">${esc(st.error || 'Not connected.')}</span>`;
   const linked = S.schools.filter(s => s.ghl_contact_id).length;
-  return head('Connections', 'The systems The Mentor Brain reads from.') +
+  return head('Connections', 'The systems MAM Hub reads from.') +
     `<div class="card stack"><div class="row between"><h2>GoHighLevel (MAM’s account)</h2>${st && st.ok ? pill('Connected', 'ok') : pill('Not checked')}</div>
-      <p class="muted small">Read only: The Mentor Brain reads MAM’s GHL contacts. It writes nothing to GHL and sends nothing.
+      <p class="muted small">Read only: MAM Hub reads MAM’s GHL contacts. It writes nothing to GHL and sends nothing.
       The key is never typed here: it is the Supabase secret <code>GHL_TOKEN</code> (Edge Functions, Secrets).</p>
       <form data-form="ghl" class="row"><label class="grow">Location ID<input name="location_id" value="${esc(g.location_id || '')}" ${isMamAdmin() ? '' : 'readonly'} placeholder="From GHL: Settings, Business Profile"></label>
         ${isMamAdmin() ? '<button class="btn" type="submit">Save</button>' : ''}</form>
@@ -888,7 +888,7 @@ function billingConnections() {
   const prods = (S.billProducts || []).slice().sort((a, b) => a.provider.localeCompare(b.provider) || a.label.localeCompare(b.label));
   const evs = (S.billEvents || []).slice(0, 15);
   return `<div class="card stack gap-top"><div class="row between"><h2>Billing: Stripe and GHL orders</h2><button class="btn sm" data-act="bill-status">Check</button></div>
-      <p class="muted small">Money only moves on Stripe’s or GHL’s own pages. No card details come to The Mentor Brain. Keys are Supabase secrets, never typed here.</p>
+      <p class="muted small">Money only moves on Stripe’s or GHL’s own pages. No card details come to MAM Hub. Keys are Supabase secrets, never typed here.</p>
       ${st ? `<dl class="facts"><div><dt>STRIPE_SECRET_KEY</dt><dd>${on(st.stripe)}</dd></div><div><dt>STRIPE_WEBHOOK_SECRET</dt><dd>${on(st.stripe_hook)}</dd></div><div><dt>GHL_WEBHOOK_SECRET</dt><dd>${on(st.ghl_hook)}</dd></div></dl>` : '<p class="muted small">Press Check to see which keys are set.</p>'}
       <details><summary>How to connect them</summary><ol class="small">
         <li>Stripe → Developers → Webhooks → Add endpoint: <code>${esc(hook)}?source=stripe</code>, with the events checkout.session.completed, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted and invoice.payment_failed. Put its signing secret in the Supabase secret <code>STRIPE_WEBHOOK_SECRET</code>, and a restricted Stripe key in <code>STRIPE_SECRET_KEY</code>.</li>
@@ -1146,7 +1146,7 @@ const fill = (t, sid) => String(t || '').replace(/\{(\w+)\}/g, (m, k) => {
 const smsParts = t => { const n = (t || '').length; return n <= 160 ? 1 : Math.ceil(n / 153); };
 const installsOf = sid => S.installs.filter(i => i.school_id === sid && !i.archived);
 const tplStatus = i => i.switched_on ? ['On (sends once sending is connected)', 'ok'] : i.approved_at ? ['Approved, switched off', ''] : ['Wording not approved yet', 'warn'];
-const NOSEND = '<p class="nudge">Nothing is sent from The Mentor Brain yet. Sending through your school’s own GHL is the next step; until then this is where you get the wording right and approved.</p>';
+const NOSEND = '<p class="nudge">Nothing is sent from MAM Hub yet. Sending through your school’s own GHL is the next step; until then this is where you get the wording right and approved.</p>';
 
 function vTemplates() {
   const list = S.templates.slice().sort((a, b) => a.sort - b.sort || a.title.localeCompare(b.title));
@@ -1774,7 +1774,7 @@ window.addEventListener('beforeunload', e => { if ((saveTimer || bmTimer) && $('
 // ---------- sign-in ----------
 function authScreen(msg = '') {
   $('#app').innerHTML = `<div class="auth"><div class="card stack auth-card">
-    <div class="logo"><img src="img/icon.svg" alt=""><div><b>The Mentor Brain</b><div class="tiny muted">Martial Arts Mentors</div></div></div>
+    <div class="logo"><img src="img/icon.svg" alt=""><div><b>MAM Hub</b><div class="tiny">Martial Arts Mentors</div></div></div>
     ${msg ? `<p class="note">${msg}</p>` : ''}
     <form data-form="signin" class="stack"><label>Your email<input type="email" name="email" required autocomplete="email"></label>
       <button class="btn pri" type="submit">Email me a sign-in link</button></form>
@@ -1798,7 +1798,7 @@ async function boot() {
     S.me = await DB.rpc('link_me');
     if (!S.me) {
       await DB.auth.out();
-      return authScreen(`${esc(session.user.email)} isn’t set up in The Mentor Brain. Ask Martial Arts Mentors to add you, then sign in again.`);
+      return authScreen(`${esc(session.user.email)} isn’t set up in MAM Hub. Ask Martial Arts Mentors to add you, then sign in again.`);
     }
     await load(); draw();
   } catch (e) { $('#app').innerHTML = `<div class="auth"><div class="card"><p class="err">Something went wrong: ${esc(e.message)}</p><button class="btn" onclick="location.reload()">Try again</button></div></div>`; }

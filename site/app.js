@@ -182,7 +182,22 @@ function shell(inner) {
   const demoBar = DB.demo ? `<div class="demo">Demo: sample schools and people, stored in this browser only. Nothing is sent.
     <label>View as <select data-act="view-as">${opts({ mam: 'MAM owner', owner: 'School owner' }, DB.viewingAs())}</select></label>
     <button data-act="demo-reset">Reset demo</button></div>` : '';
-  return `<div class="shell"><nav class="side" aria-label="Main">
+  // Phones: a top bar with the page name, a tab bar with the main pages, and "More" for the rest and the account.
+  const badge = k => k === 'actions' && overdue ? overdue : k === 'courses' && asking ? asking : 0;
+  const SHORT = { bm: 'Mastery', connections: 'Connect' };
+  const tabs = nav.slice(0, 4), rest = nav.slice(4), restBadge = rest.some(([k]) => badge(k));
+  const here = (nav.find(([k]) => k === on) || [, 'The Mentor Brain'])[1];
+  const mobile = `<header class="mtop"><img src="img/icon.svg" alt=""><b>${esc(here)}</b></header>
+    <nav class="mbar" aria-label="Main">${tabs.map(([k, t]) => `<a href="#${k}" class="${on === k ? 'on' : ''}"${on === k ? ' aria-current="page"' : ''}>${icon(k)}<span>${esc(SHORT[k] || t)}</span>${badge(k) ? `<b class="count">${badge(k)}</b>` : ''}</a>`).join('')}
+      <button type="button" data-act="more" class="${rest.some(([k]) => k === on) ? 'on' : ''}" aria-expanded="false" aria-controls="msheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>More</span>${restBadge ? '<b class="count dot"></b>' : ''}</button></nav>
+    <div class="mshade" data-act="more"></div>
+    <div class="msheet" id="msheet" role="dialog" aria-label="More">
+      <div class="grab"></div>
+      ${rest.length ? `<div class="mlist">${rest.map(([k, t]) => `<a href="#${k}" class="${on === k ? 'on' : ''}">${icon(k)}<span>${esc(t)}</span>${badge(k) ? `<b class="count">${badge(k)}</b>` : ''}</a>`).join('')}</div>` : ''}
+      <div class="mme"><div><div class="b">${esc(S.me.name)}</div><div class="muted tiny">${esc(MAMROLE[S.me.mam_role] || 'School team')}</div></div>
+        ${DB.demo ? '' : '<button class="btn" data-act="sign-out">Sign out</button>'}</div>
+    </div>`;
+  return `<div class="shell">${mobile}<nav class="side" aria-label="Main">
     <div class="logo"><img src="img/icon.svg" alt=""><div><b>The Mentor Brain</b><div class="tiny muted">Martial Arts Mentors</div></div></div>
     <div class="nav">${nav.map(([k, t]) => `<a href="#${k}" class="${on === k ? 'on' : ''}">${icon(k)}<span>${t}</span>${k === 'actions' && overdue ? `<b class="count" title="Overdue">${overdue}</b>` : ''}${k === 'courses' && asking ? `<b class="count" title="Asking for access">${asking}</b>` : ''}</a>`).join('')}</div>
     <div class="me"><div class="b">${esc(S.me.name)}</div><div class="muted tiny">${esc(MAMROLE[S.me.mam_role] || 'School team')}</div>
@@ -1275,6 +1290,7 @@ async function refresh() { await load(); draw(); }
 // ---------- actions ----------
 const ACT = {
   close,
+  more: () => { const sh = $('.shell'); const open = sh.classList.toggle('more-open'); const b = $('.mbar [data-act=more]'); if (b) b.setAttribute('aria-expanded', open); },
   'sign-out': async () => { await DB.auth.out(); location.hash = ''; location.reload(); },
   'demo-reset': async () => { DB.reset(); await boot(); toast('Demo reset'); },
   filter: el => { S.filter = el.dataset.v; draw(); },
@@ -1745,7 +1761,7 @@ document.addEventListener('submit', async e => {
   await busy(btn, () => FORMS[f.dataset.form](f, formData(f)));
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') close();
+  if (e.key === 'Escape') { close(); const sh = $('.shell.more-open'); if (sh) ACT.more(); }
   if (e.key === 'Enter' && !e.shiftKey && e.target.matches('form[data-form=p-say] textarea')) { e.preventDefault(); e.target.form.requestSubmit(); }
 });
 window.addEventListener('hashchange', () => {

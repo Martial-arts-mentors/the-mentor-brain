@@ -4,6 +4,8 @@ The system Martial Arts Mentors runs its coaching business on: client schools, c
 progress, courses, Sales Lab practice and a School OS for client schools. It is built from the same parts as AMA OS
 (`australian-martial-arts/ama-os`) and ADA Hub (`ADA-hub-better/hub`). The plan: [`docs/BUILD-PLAN.md`](docs/BUILD-PLAN.md).
 
+The site: https://the-mentor-brain.pages.dev/ (Cloudflare Pages, deploys from `main`).
+
 **Try it without signing in:** open the site with `?demo=1` (sample schools and people, stored only in that browser,
 nothing is sent). Use "View as" in the demo bar to see it as a MAM owner or as a school owner.
 
@@ -46,8 +48,8 @@ numbers, active students falling over 4 weeks, and fewer than half of trials joi
    and `SUPABASE_ACCESS_TOKEN`. Then merge to `main` (or run the "Supabase" workflow) to apply the migrations and deploy the `mb-*` functions.
 3. **First owner:** in the Supabase SQL editor run
    `insert into public.people (email, name, mam_role) values ('<owner email>', '<owner name>', 'owner');` (kept out of this repo).
-4. **Cloudflare Pages:** framework None, build command empty, output directory `site`.
-5. **Supabase → Authentication → URL configuration:** Site URL = the Pages address, and add it to Redirect URLs.
+4. **Cloudflare Pages:** done (https://the-mentor-brain.pages.dev/). Framework None, build command empty, output directory `site`.
+5. **Supabase → Authentication → URL configuration:** done. Site URL = the Pages address, and add it to Redirect URLs.
 6. **MAM's GHL:** make a private integration (View Contacts, Edit Contacts, View Opportunities), add the token as the Supabase
    secret `GHL_TOKEN`, then Connections → enter the location ID → Check connection.
 7. **Claude call summaries:** add an Anthropic API key as the Supabase secret `ANTHROPIC_API_KEY` (Edge Functions → Secrets).

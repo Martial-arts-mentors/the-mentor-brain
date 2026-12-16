@@ -1768,6 +1768,13 @@ async function signIn(f) {
   const btn = f.querySelector('button');
   await busy(btn, async () => { await DB.auth.link(formData(f).email.toLowerCase()); authScreen('Check your email for the sign-in link. You can close this tab.'); });
 }
+// The loading screen in index.html: shown for at least one full beat, then faded out.
+const splashFrom = performance.now();
+function hideSplash() {
+  const el = document.getElementById('splash');
+  if (!el || el.classList.contains('done')) return;
+  setTimeout(() => { el.classList.add('done'); setTimeout(() => el.remove(), 550); }, Math.max(0, 1500 - (performance.now() - splashFrom)));
+}
 async function boot() {
   try {
     const session = await DB.auth.session();
@@ -1779,6 +1786,7 @@ async function boot() {
     }
     await load(); draw();
   } catch (e) { $('#app').innerHTML = `<div class="auth"><div class="card"><p class="err">Something went wrong: ${esc(e.message)}</p><button class="btn" onclick="location.reload()">Try again</button></div></div>`; }
+  finally { hideSplash(); }
 }
 DB.auth.on(ev => { if (ev === 'SIGNED_IN' && !S.me) boot(); });
 boot();

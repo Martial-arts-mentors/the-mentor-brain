@@ -1,0 +1,182 @@
+# The Mentor Brain: build plan
+
+Written 16 Dec 2026. The plan for the system Martial Arts Mentors (MAM) runs its coaching business on. It reuses what was
+built for AMA (AMA OS) and Ascendance Academy (ADA Hub).
+
+**Status: draft for Mark.** Nothing is built yet. The decisions under "Decisions for Mark" come first.
+
+**What this is based on.** martialartsmentors.com and MAM's Skool pages could not be loaded from the build sandbox, so this
+plan comes from two other sources:
+- how AMA OS and the AMA hub already use MAM: program access requests, the Pack Builder, prep-session payment links, and the
+  holiday camp built on Business Mastery week 34
+- public search results about the Skool communities
+
+Check the program list, prices and site pages against the real site before Phase 1 starts.
+
+---
+
+## 1. What MAM sells (as far as we can see)
+| Offer | What we know | Where it shows up today |
+|---|---|---|
+| Business Mastery | A week-by-week curriculum for school owners (week 34 = School Holiday Program Systems) | AMA holiday camp (`ama-os/apps-script/Code.gs`, HOLIDAY CAMP) |
+| Platinum | Coaching for studio owners, listed at $7,800/year on Skool | Skool group "Martial Arts Mentors Platinum" |
+| Instructor Academy | An instructor development course | AMA staff can ask for free access (`TRAINREQ`) |
+| Sales Lab | A sales training course | Same as above |
+| Little Dragons Curriculum and Instructor Resources | A curriculum for the 3 to 5 age group | Same as above |
+| Staff Onboarding | An onboarding course, child safety included | Same as above; AMA is rebuilding it natively |
+| Employment Pack Builder | A web tool at `martialartsmentors.com/epb-builder` | Hooked into the AMA hub (`epbToken_`, `epbUpload_`) |
+| Paid events and workshops | Taken through MAM payment links (GHL), with order webhooks | Colour Belt Prep sessions (`PREP`, `prepbook`) |
+| Free community | Skool group "Martial Arts Mentors" (about 74 members), focused on instructor development | Skool |
+
+Courses and payments sit in MAM's GHL account today. GHL's API cannot read courses (checked 9 Dec 2026, see
+`ama-os/docs/instructor-courses-plan.md`).
+
+## 2. Who uses The Mentor Brain
+| Who | What they come for |
+|---|---|
+| **Mark and MAM coaches** | Every client school in one place: numbers, coaching notes, actions, progress through the program |
+| **Client school owners** | Their week in Business Mastery, their numbers, their actions, the tools to switch on |
+| **Client school staff** | Courses (Instructor Academy, Sales Lab, Little Dragons, Onboarding) and sales call practice |
+| **Client school families** | Never see The Mentor Brain or MAM. They only see their own school's brand |
+
+## 3. What we reuse
+| Built for | Piece | Reused as |
+|---|---|---|
+| ADA Hub | The whole app: plain HTML/JS, Supabase with RLS, demo mode, parent signing, automations with wording approval, EFC and GHL bridges | **The base for the School OS.** It was already reworked once from AMA to a different business, so it is the general version |
+| AMA OS | Management dashboard (`site/mgmt.js`), staff scorecards (`site/kpi.js`) | Coach dashboard and school scorecards |
+| AMA OS | Executive meeting page with AI notes (`site/exec.js`, `site/meeting.js`) | Coaching call page |
+| AMA OS | Call practice with an AI parent (`site/roleplay.js`) | Sales Lab practice |
+| AMA OS | Trials, close the sale, recommendation tool, absent follow-up, holds and cancels | School OS modules |
+| AMA OS | Holiday camp, Parents' Night Out, prep sessions, birthday booking | Installable event modules |
+| AMA OS | AI receptionist (`docs/ai-receptionist.md`, `amaos-voice`) | A template set up for each school |
+| AMA OS | Staff onboarding scenes, Playbook-based training modules (`_shared/paths.ts`) | Course player and course builder |
+
+AMA OS itself stays AMA's. Most of its code is tied to the AMA hub (mirror, outbox, Apps Script routes), so we take its
+screens and ideas, not its back end.
+
+## 4. How it is built
+Same stack as AMA OS and ADA Hub, so one person can run all three:
+- **Pages:** Cloudflare Pages, plain HTML/CSS/JS, no build step (like ADA Hub).
+- **Back end:** Supabase (Postgres with RLS, edge functions, pg_cron for timed jobs).
+- **Sign-in:** Supabase email link, with passkeys later.
+- **Payments:** Stripe for MAM's own subscriptions. Each school uses its own GHL or Stripe for its families.
+- **AI:** Claude through an edge function, for call practice, coaching notes and course help. The key stays in Supabase secrets.
+
+### Two parts
+1. **Mentor Brain (MAM's side).** One Supabase project that holds MAM's clients, programs, courses, coaching notes and the
+   numbers each school reports.
+2. **School OS (each client school's side).** The ADA Hub code, set up for each school.
+
+The recommended way to set up the School OS is **one Supabase project with a `school_id` on every row**, with RLS limiting
+each person to their own school. One deploy updates every school, and adding a school is a row, not a project. ADA Hub's
+tables gain a `school_id` column and its helpers (`is_staff()`, `is_admin()`) check the school as well (decision D1).
+
+AMA OS and ADA Hub keep running as they are. They join as **connected schools**: a nightly job sends their numbers to the
+Mentor Brain (section 6, Phase 2).
+
+### Standing rules (carried over from AMA OS and ADA Hub)
+- A school's families only ever see that school's name. No MAM branding reaches families.
+- One owner per message: until a flow is switched to Send, the system only records what it would send.
+- The wording of every message is approved before it goes to families; changing the wording clears the approval. No emoji in texts.
+- Nothing that matters is deleted: records are archived or withdrawn.
+- No secrets in this repository. Keys live in Supabase secrets.
+- No card details are stored, and money is never moved by the app (no refunds, no charges outside Stripe Checkout).
+- Every number on a coach screen links to the list it came from.
+
+## 5. Data (first cut)
+Mentor Brain:
+- `schools`: name, owner, city, plan (Platinum or a program), started, status, connection type (`native`, `ama_os`, `ada_hub`)
+- `people`: one row per person, with their role at each school (owner, admin, coach, instructor, desk); MAM staff are marked `mam_role`
+- `programs`: Business Mastery, Instructor Academy, Sales Lab, Little Dragons and others
+- `enrolments`: a person or school in a program, with dates and where the access came from (Stripe, given by Mark, included with Platinum)
+- `bm_weeks`: Business Mastery weeks (number, title, video, worksheet, the module it switches on)
+- `bm_progress`: per school and week: watched, implemented, notes, the date it was checked
+- `courses`, `lessons`, `lesson_progress`, `quiz_results`, `certificates`
+- `kpi_weekly`: per school and week: active students, trials booked, trials shown, joined, cancels, holds, absent 2+ weeks, income band
+- `calls`: coaching calls (school, date, coach, notes, AI summary)
+- `actions`: what each call decided (owner, due date, done)
+- `access_requests`: a staff member asks for a course; a coach approves it (from AMA's `TRAINREQ`)
+- `templates`: message flows and event modules that can be installed into a school
+- `subscriptions`: the Stripe customer, price and status (no card data)
+
+School OS: the ADA Hub tables plus `school_id`. A school's numbers are rolled up into `kpi_weekly` every night by pg_cron.
+
+## 6. Build phases
+Each phase ends with something Mark can use. Screens are previewed on Mark's login first.
+
+### Phase 0: set-up (about 2 days)
+- This repo: `site/`, `supabase/migrations/`, `supabase/functions/`, deploy workflows like AMA OS's.
+- A Supabase project ("MENTOR BRAIN") and a Cloudflare Pages site.
+- Sign-in, `people` and roles, an empty home screen, and a demo mode with sample schools (like ADA's `?demo=1`).
+- **Done when:** Mark signs in and sees an empty Mentor Brain, and `?demo=1` shows sample schools.
+
+### Phase 1: the coach's view (about 1 week)
+- **Clients:** a list of schools, each with plan, start date, the Business Mastery week they are on, the last call, open actions and a health score.
+- **Coaching call page** (from `exec.js` and `meeting.js`): agenda drawn from the school's numbers and open actions, notes taken during the call, an AI summary, and actions with an owner and due date.
+- **Actions:** everything due, across all schools; overdue items go to the top.
+- Numbers are typed in by hand for now (a weekly form for the school owner, about 2 minutes).
+- **Done when:** Mark runs a real coaching call from the page and the actions show up on the school's page.
+
+### Phase 2: numbers from the schools (about 1 week)
+- `kpi_weekly`, and a dashboard that compares schools (from `mgmt.js`): trials to joined, cancels, students absent 2+ weeks, growth.
+- **Connected schools:** AMA OS and ADA Hub each send their weekly numbers through one edge function `mb-ingest`, with a key for each school. Only counts are sent, never family names.
+- An owner's scorecard: their week against targets (from `kpi.js`).
+- **Done when:** AMA's and Ascendance's real numbers show up each Monday without anyone typing them.
+
+### Phase 3: Business Mastery and the owner portal (about 1 to 2 weeks)
+- An owner sees their week: the lesson, the worksheet, "what to do this week", and **Mark implemented**, with a note.
+- Coaches see where every school is up to, and who is stuck.
+- Each week can name a School OS module it switches on (for example, week 34 offers the holiday camp module).
+- **Done when:** one client school works through a real week in the portal and Mark sees it on the coach view.
+
+### Phase 4: courses (about 2 weeks)
+- A course player: video, notes, a quiz per module, progress, and a certificate. Videos carry the viewer's name as a watermark and every view is logged (from the AMA instructor courses plan).
+- Instructor Academy, Sales Lab, Little Dragons Curriculum and Resources, and Staff Onboarding are moved out of GHL. The GHL API can't export courses, so the lessons are copied from the course pages or exported by Mark.
+- Access comes from enrolments: Stripe, Platinum, or a coach approving a request (the AMA `TRAINREQ` flow, but the access is given automatically once approved).
+- An owner sees each staff member's progress.
+- **Done when:** a client school's instructor finishes an Instructor Academy module and the owner sees it.
+
+### Phase 5: Sales Lab practice (about 1 week)
+- Call practice from `roleplay.js`: Claude plays the parent, the staff member talks or types, and the call is scored against a checklist.
+- Checklists are written for any school: trial booking, after-trial sale, cancel save, absent call. A school can add its own Playbook wording.
+- Coaches see practice counts and scores per school.
+- **Done when:** a client school's front-desk staff member does 5 practice calls and the owner sees the scores.
+
+### Phase 6: School OS for client schools (about 3 to 4 weeks)
+- Turn ADA Hub into the School OS: `school_id` on every row, the school's own name, logo and colours, and a settings screen for programs, terms or rolling start, and plans.
+- Modules can be switched on or off per school: trials and close the sale, holds and cancels with signing, absent follow-up, check-in kiosk, progress and gradings, messages and automations.
+- Connectors: GHL (contacts, texts) and EFC Aquila (members). Families pay through the school's own provider.
+- A new school is set up in about an hour: intake form, connect GHL, import members, approve message wording.
+- **Done when:** one client school (not AMA or Ascendance) runs its trials and absent follow-up in the School OS for 2 weeks.
+
+### Phase 7: the template library (ongoing)
+- Event modules to install: holiday camp (week 34), Parents' Night Out, prep or grading sessions, birthday parties. Each comes with its booking page, roster and messages.
+- Message flows to install: trial texts, after-trial follow-up, absent, cancel save, win-back. Every one installs **switched off**, and the school approves the wording before it sends.
+- An AI receptionist template (from AMA's) filled in from the school's settings. It stays in test mode until the owner approves the script.
+- The Employment Pack Builder is moved into the School OS so each school keeps its packs in one place (it uses the same token idea as the AMA hub's `epbToken_`).
+
+### Phase 8: MAM's own billing (about 1 week)
+- Stripe Checkout and the customer portal for Platinum and each program; a webhook updates `subscriptions` and `enrolments`, so access starts and stops by itself.
+- The coach view shows billing status next to each client (paid, past due, cancelled).
+- Moving existing MAM payments out of GHL is decision D4.
+
+**Not built:** a replacement for the Skool community. Skool stays, and Mentor Brain links to it.
+
+## 7. Decisions for Mark
+- **D1. One shared School OS or one per school?** Recommended: one shared project with `school_id` (one deploy, cheap, quick to add a school). The other way: a copy per school, as ADA Hub is today (fully separate, but every update is deployed once per school).
+- **D2. Which clients use the School OS?** Platinum only, or any client who pays for it as an add-on?
+- **D3. Which numbers count?** Is the Phase 2 list right, and what makes a school "healthy"?
+- **D4. Payments.** Keep MAM's sales in GHL payments, or move subscriptions to Stripe (Phase 8)?
+- **D5. Courses.** Move all of them out of GHL, or start with Instructor Academy?
+- **D6. Names.** "The Mentor Brain" for MAM's side, and what name school owners see for the School OS.
+- **D7. Pilot schools.** Which 1 or 2 client schools try Phases 3 to 6 first?
+
+## 8. Not checked yet
+- The program list, prices and pages on martialartsmentors.com (blocked from the build sandbox).
+- How many client schools MAM has, and which management software each one uses (EFC, Spark, other).
+- Whether Business Mastery has a fixed number of weeks and where its videos live today.
+
+## 9. Suggested first two weeks
+1. Mark answers D1, D3 and D7.
+2. Phase 0, then Phase 1 with typed-in numbers. Mark uses the call page on his real calls in week 2.
+3. Start Phase 2 with AMA OS as the first connected school (it already has the numbers in `mgmt` and `kpi`).

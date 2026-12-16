@@ -52,7 +52,7 @@
 
   // ---------------- demo (this browser only) ----------------
   function local() {
-    const KEY = 'mentor-brain-demo-v6', AS = 'mentor-brain-demo-as';
+    const KEY = 'mentor-brain-demo-v7', AS = 'mentor-brain-demo-as';
     let D = null;
     const save = () => localStorage.setItem(KEY, JSON.stringify(D));
     const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(16).slice(2) + Date.now());
@@ -218,6 +218,7 @@
         throw new Error('unknown rpc ' + n);
       },
       async fn(name, body) {
+        if (name === 'mb-billing') return body.act === 'status' ? { ok: true, stripe: false, stripe_hook: false, ghl_hook: false, hook_url: null } : { ok: false, error: 'Stripe is only reached from the live Mentor Brain, not the demo.' };
         if (name === 'mb-ghl') return { ok: false, connected: false, error: 'GHL is only reached from the live Mentor Brain, not the demo.' };
         if (name === 'mb-practice') {
           // Demo only: no Claude call. The parent gives stock answers and the score is worked out from the checklist words used.

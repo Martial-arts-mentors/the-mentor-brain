@@ -177,7 +177,8 @@ Each phase ends with something Mark can use. Screens are previewed on Mark's log
 - An AI receptionist template (from AMA's) filled in from the school's settings. It stays in test mode until the owner approves the script.
 - The Employment Pack Builder is moved into the School OS so each school keeps its packs in one place (it uses the same token idea as the AMA hub's `epbToken_`).
 
-### Phase 8: MAM's own billing (about 1 week)
+### Phase 8: MAM's own billing (about 1 week) — built 16 Dec 2026 (waits for Stripe keys and webhooks, so not yet tried with real payments; D4 still open)
+- As built: `subscriptions` per school (Stripe, GHL or kept by hand), Stripe Checkout and the portal through `mb-billing`, and `mb-billing-hook` for Stripe events and GHL orders. A GHL order for a set-up product gives the buyer that course; Stripe payments update the school's billing status (Platinum course access still follows the school's plan).
 - Stripe Checkout and the customer portal for Platinum and each program; a webhook updates `subscriptions` and `enrolments`, so access starts and stops by itself.
 - The coach view shows billing status next to each client (paid, past due, cancelled).
 - Moving existing MAM payments out of GHL is decision D4.

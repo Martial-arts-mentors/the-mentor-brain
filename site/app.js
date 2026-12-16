@@ -5,6 +5,7 @@
 // Phase 5: Sales Lab call practice (Claude plays the parent, the call is scored against a checklist).
 // Phase 6: the School OS for client schools (trials, absent follow-up, class roll, members; numbers flow to MAM).
 // Phase 7: the template library (message flows and event kits a school installs switched off and approves).
+// Phase 8: MAM's own billing (Stripe Checkout and portal, Stripe and GHL webhooks, billing status next to each client).
 (() => {
 'use strict';
 // ---------- helpers ----------
@@ -85,6 +86,9 @@ async function loadOS() {
   const own = r => mine.has(r.school_id);
   const [tp, ins] = await Promise.all([DB.all('tpl_templates'), DB.all('tpl_installs')]);
   S.templates = isMam() ? tp : tp.filter(t => t.published); S.installs = isMam() ? ins : ins.filter(own);
+  const lead = new Set(S.sp.filter(x => x.person_id === S.me.id && ['owner', 'admin'].includes(x.role)).map(x => x.school_id));
+  S.subs = (await DB.all('subscriptions')).filter(x => isMam() || lead.has(x.school_id));
+  [S.billProducts, S.billEvents] = isMam() ? await Promise.all([DB.all('billing_products'), DB.all('billing_events', { order: 'received_at.desc', gte: { received_at: addDays(today(), -90) } })]) : [[], []];
   S.osStudents = st.filter(own); S.osSettings = set.filter(r => own(r) || isMam()); S.osEvents = ev.filter(own); S.osCheck = ck.filter(own); S.osFollow = fu.filter(own);
 }
 async function refreshOS() { await Promise.all([loadOS(), DB.all('kpi_weekly').then(k => { S.kpis = k.sort((a, b) => b.week_start.localeCompare(a.week_start)); })]); draw(); }
@@ -141,6 +145,8 @@ function health(sid) {
     const shown = last4.reduce((n, x) => n + (x.trials_shown || 0), 0), joined = last4.reduce((n, x) => n + (x.joined || 0), 0);
     if (shown >= 4 && joined / shown < 0.5) add('watch', `${joined} of ${shown} trials joined in the last 4 weeks`);
   }
+  const bill = billOf(sid);
+  if (bill && ['past_due', 'unpaid'].includes(bill.status)) add('risk', `${progName(bill.program_key)} payment ${bill.status === 'past_due' ? 'past due' : 'unpaid'}`);
   const bm = bmInfo(sid);
   if (bm && bm.stuck) add('watch', bm.since === null ? `Hasn’t started Business Mastery week ${bm.week} in the portal` : `No Business Mastery progress for ${bm.since} days`);
   const level = R.some(r => r.level === 'risk') ? 'risk' : R.some(r => r.level === 'watch') ? 'watch' : 'good';
@@ -207,7 +213,7 @@ function vClients() {
         ${h.reasons.length ? `<span class="s why">${esc(h.reasons.map(r => r.text).join(' · '))}</span>` : ''}</span>
       <span class="cols"><span><small>Last call</small>${lc ? esc(ago(lc.call_date)) : '–'}</span>
         <span><small>Open actions</small>${open.length}${od ? ` <em class="err">(${od} late)</em>` : ''}</span></span>
-      <span class="row">${s.bm_week ? pill('Week ' + s.bm_week) : ''}${pill(PLAN[s.plan], s.plan)}${s.status !== 'active' ? pill(STATUS[s.status], 'warn') : ''}</span>
+      <span class="row">${(b => (b ? pill((BSTAT[b.status] || [b.status])[0], (BSTAT[b.status] || [])[1]) : ''))(billOf(s.id))}${s.bm_week ? pill('Week ' + s.bm_week) : ''}${pill(PLAN[s.plan], s.plan)}${s.status !== 'active' ? pill(STATUS[s.status], 'warn') : ''}</span>
     </a>`;
   }).join('');
   return head('Clients', 'Every client school, its health, its last call and its open actions. Schools that need attention come first.', '<button class="btn pri" data-act="school-new">Add a school</button>') +
@@ -216,7 +222,7 @@ function vClients() {
       <div class="seg" role="group" aria-label="Show">${Object.entries({ active: 'Active', paused: 'Paused', ended: 'Ended', all: 'All' }).map(([k, t]) => `<button data-act="filter" data-v="${k}" class="${S.filter === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <input type="search" placeholder="Search schools, owners, cities" value="${esc(S.q)}" data-act="search" aria-label="Search">
     </div><div class="list">${rows || '<div class="empty">No schools here yet.</div>'}</div></div>
-    <p class="muted small">Health uses simple rules: days since the last call, overdue school actions, weeks without numbers, active students over 4 weeks, and trials that joined. The reasons show under each school.</p>`;
+    <p class="muted small">Health uses simple rules: days since the last call, overdue school actions, weeks without numbers, active students over 4 weeks, trials that joined, Business Mastery progress, and payments past due. The reasons show under each school.</p>`;
 }
 
 // ---------- one school ----------
@@ -259,6 +265,7 @@ function vSchool(id) {
     <div class="card stack gap-top"><div class="row between"><h2>Weekly numbers</h2>${s.connection === 'native' ? '<span class="muted small">Filled in by the School OS</span>' : `<button class="btn sm" data-act="kpi-new" data-id="${id}">Add a week</button>`}</div>${numbersTable(id)}</div>
     ${s.connection === 'native' ? osMamCard(id) : ''}
     <div class="grid two gap-top">${bmCard(id)}${trainingCard(id)}</div>
+    <div class="gap-top">${billingCard(id, true)}</div>
     <div class="grid two gap-top">
       <div class="card stack"><h2>Coaching calls</h2><div class="list">${callsOf(id).map(cl => `<a class="item tap" href="#call/${cl.id}">
           <span class="grow"><span class="t">${esc(fmtD(cl.call_date))}</span><span class="s">${esc((S._p[cl.coach_id] || {}).name || '')}${cl.summary ? ' · ' + esc(cl.summary.split('\n')[0]).slice(0, 110) : ''}</span></span>
@@ -818,10 +825,77 @@ function vConnections() {
       <div class="row"><button class="btn" data-act="ghl-check">Check connection</button><span>${status}</span></div>
       <div class="row"><button class="btn pri" data-act="ghl-pull" ${isMamAdmin() ? '' : 'disabled'}>Pull contacts</button>
         <span class="muted small">${S.ghlContacts.length.toLocaleString()} contacts copied${g.last_pull ? ', last pull ' + esc(ago(g.last_pull)) : ''}. ${linked} of ${S.schools.length} schools linked to a contact (link one on the school’s page).</span></div>
-      <p class="muted small">Next: orders and payments in GHL start enrolments and course access (see the build plan).</p></div>
+      <p class="muted small">Orders in GHL can give course access: see Billing below.</p></div>
+    ${billingConnections()}
     <div class="card stack gap-top"><h2>Claude (call summaries)</h2>
       <p class="muted small">“Suggest summary and actions” on a call sends that call’s notes, the school’s open actions and its last 8 weeks of numbers to Claude,
       and shows what it suggests. Nothing is saved until the coach ticks it. The key is the Supabase secret <code>ANTHROPIC_API_KEY</code>.</p></div>`;
+}
+
+// ---------- billing (Phase 8): what each client school pays MAM, from Stripe, GHL or typed in ----------
+const BSTAT = { active: ['Paid', 'ok'], trialing: ['Trial', ''], past_due: ['Past due', 'warn'], unpaid: ['Unpaid', 'warn'], cancelled: ['Cancelled', ''], incomplete: ['Not finished', 'warn'] };
+const PROV = { stripe: 'Stripe', ghl: 'GHL', manual: 'Typed in' };
+const IVL = { week: 'a week', month: 'a month', year: 'a year', once: 'once' };
+const subsOf = sid => (S.subs || []).filter(x => x.school_id === sid).sort((a, b) => (a.status === 'cancelled') - (b.status === 'cancelled') || String(b.updated_at).localeCompare(String(a.updated_at)));
+const progName = k => ((S.programs || []).find(p => p.key === k) || {}).name || k || 'Not set';
+const money = x => x.amount_cents == null ? '' : `$${(x.amount_cents / 100).toLocaleString(undefined, { minimumFractionDigits: x.amount_cents % 100 ? 2 : 0 })}${x.billing_interval ? ' ' + IVL[x.billing_interval] : ''}`;
+// The billing state that matters most for a school: a problem first, then paid, then cancelled.
+function billOf(sid) {
+  const l = subsOf(sid); if (!l.length) return null;
+  return l.find(x => ['past_due', 'unpaid', 'incomplete'].includes(x.status)) || l.find(x => ['active', 'trialing'].includes(x.status)) || l[0];
+}
+function billingCard(sid, mam) {
+  const l = subsOf(sid), stripeCustomer = l.some(x => x.provider === 'stripe' && x.customer_ref), prices = (S.billProducts || []).filter(p => p.provider === 'stripe' && p.active);
+  return `<div class="card stack"><div class="row between"><h2>Billing</h2>${mam && isMamAdmin() ? `<button class="btn sm" data-act="bill-new" data-id="${sid}">Add by hand</button>` : ''}</div>
+    <div class="list">${l.map(x => { const [t, k] = BSTAT[x.status] || [x.status, '']; return `<div class="item"><span class="grow"><span class="t">${esc(progName(x.program_key))} ${x.amount_cents != null ? '· ' + esc(money(x)) : ''}</span>
+      <span class="s">${esc(PROV[x.provider])}${x.current_period_end ? ` · ${x.cancel_at_period_end ? 'ends' : 'renews'} ${esc(fmtD(x.current_period_end))}` : ''}${x.note ? ' · ' + esc(x.note) : ''}</span></span>
+      ${pill(t, k)}${mam && isMamAdmin() ? `<button class="link" data-act="bill-edit" data-id="${x.id}">Edit</button>` : ''}</div>`; }).join('') || '<div class="empty">Nothing recorded yet.</div>'}</div>
+    <div class="row">${mam && isMamAdmin() && prices.length ? `<button class="btn sm" data-act="bill-link" data-id="${sid}">Make a payment link</button>` : ''}
+      ${stripeCustomer ? `<button class="btn sm" data-act="bill-portal" data-id="${sid}">${mam ? 'Open their billing portal' : 'Manage billing'}</button>` : ''}</div>
+    ${mam ? '<p class="muted small">Stripe and GHL rows update themselves from their webhooks; change those in Stripe or GHL. Typed-in rows are for clients who pay another way.</p>' : '<p class="muted small">Card details and invoices are on Stripe’s own pages.</p>'}</div>`;
+}
+function billForm(x) {
+  const manual = !x.id || x.provider === 'manual';
+  modal(x.id ? 'Edit billing' : 'Add billing by hand', `<form data-form="bill" data-id="${x.id || ''}" data-school="${x.school_id || ''}" class="stack">
+    ${manual ? `<div class="grid two"><label>For<select name="program_key">${(S.programs || []).map(p => `<option value="${p.key}"${p.key === x.program_key ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+      <label>Status<select name="status">${opts(Object.fromEntries(Object.entries(BSTAT).map(([k, [t]]) => [k, t])), x.status || 'active')}</select></label></div>
+      <div class="grid two"><label>Amount (dollars)<input name="amount" type="number" min="0" step="0.01" value="${x.amount_cents != null ? x.amount_cents / 100 : ''}"></label>
+        <label>How often<select name="billing_interval">${opts(IVL, x.billing_interval || 'month')}</select></label></div>
+      <label>Paid up to (optional)<input name="current_period_end" type="date" value="${esc((x.current_period_end || '').slice(0, 10))}"></label>`
+    : `<p>${esc(progName(x.program_key))} from ${esc(PROV[x.provider])}: ${esc((BSTAT[x.status] || [x.status])[0])}. Change it in ${esc(PROV[x.provider])}.</p>`}
+    <label>School<select name="school_id"><option value="">Not linked</option>${S.schools.map(s => `<option value="${s.id}"${s.id === x.school_id ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
+    <label>Note (optional)<input name="note" value="${esc(x.note || '')}"></label>
+    <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
+}
+function billingConnections() {
+  const st = S.billStatus, on = v => (v ? pill('Set', 'ok') : pill('Not set', 'warn'));
+  const hook = st && st.hook_url ? st.hook_url : (window.MB_CONFIG && MB_CONFIG.supabaseUrl ? MB_CONFIG.supabaseUrl + '/functions/v1/mb-billing-hook' : '(the Supabase project address)/functions/v1/mb-billing-hook');
+  const prods = (S.billProducts || []).slice().sort((a, b) => a.provider.localeCompare(b.provider) || a.label.localeCompare(b.label));
+  const evs = (S.billEvents || []).slice(0, 15);
+  return `<div class="card stack gap-top"><div class="row between"><h2>Billing: Stripe and GHL orders</h2><button class="btn sm" data-act="bill-status">Check</button></div>
+      <p class="muted small">Money only moves on Stripe’s or GHL’s own pages. No card details come to The Mentor Brain. Keys are Supabase secrets, never typed here.</p>
+      ${st ? `<dl class="facts"><div><dt>STRIPE_SECRET_KEY</dt><dd>${on(st.stripe)}</dd></div><div><dt>STRIPE_WEBHOOK_SECRET</dt><dd>${on(st.stripe_hook)}</dd></div><div><dt>GHL_WEBHOOK_SECRET</dt><dd>${on(st.ghl_hook)}</dd></div></dl>` : '<p class="muted small">Press Check to see which keys are set.</p>'}
+      <details><summary>How to connect them</summary><ol class="small">
+        <li>Stripe → Developers → Webhooks → Add endpoint: <code>${esc(hook)}?source=stripe</code>, with the events checkout.session.completed, customer.subscription.created, customer.subscription.updated, customer.subscription.deleted and invoice.payment_failed. Put its signing secret in the Supabase secret <code>STRIPE_WEBHOOK_SECRET</code>, and a restricted Stripe key in <code>STRIPE_SECRET_KEY</code>.</li>
+        <li>GHL → Automation → a workflow on “Order submitted” → Webhook to <code>${esc(hook)}?source=ghl&amp;key=…</code>, where … is a long random password you also put in the Supabase secret <code>GHL_WEBHOOK_SECRET</code>. Add custom data <code>email</code> and <code>product</code> (the product name).</li>
+        <li>Below, say what each Stripe price or GHL product is: which program it pays for, and which course a buyer gets.</li></ol></details>
+      <h3>Prices and products</h3>
+      <div class="list">${prods.map(p => `<div class="item"><span class="grow"><span class="t">${esc(p.label)}</span><span class="s">${esc(PROV[p.provider])} · <code>${esc(p.ref)}</code>${p.program_key ? ' · pays for ' + esc(progName(p.program_key)) : ''}${p.course_id && S._c[p.course_id] ? ' · gives ' + esc(S._c[p.course_id].title) : ''}</span></span>
+        ${p.active ? '' : pill('Off')}${isMamAdmin() ? `<button class="link" data-act="bprod-edit" data-id="${p.id}">Edit</button>` : ''}</div>`).join('') || '<div class="empty">None yet.</div>'}</div>
+      ${isMamAdmin() ? '<div><button class="btn sm" data-act="bprod-new">Add a price or product</button></div>' : ''}
+      <h3>Last webhooks</h3>
+      <div class="list">${evs.map(e => `<div class="item"><span class="grow"><span class="t">${esc(PROV[e.provider])}: ${esc(e.summary || e.type)}</span><span class="s">${esc(fmtWhen(e.received_at))}${e.school_id && S._s[e.school_id] ? ' · ' + esc(S._s[e.school_id].name) : ''}${e.error ? ` · <span class="err">${esc(e.error)}</span>` : ''}</span></span>
+        ${e.handled ? pill('Done', 'ok') : pill(e.error ? 'Needs a look' : 'Waiting', 'warn')}</div>`).join('') || '<div class="empty">None received yet.</div>'}</div></div>`;
+}
+function bprodForm(p) {
+  modal(p.id ? 'Edit price or product' : 'Add a price or product', `<form data-form="bprod" data-id="${p.id || ''}" class="stack">
+    <div class="grid two"><label>From<select name="provider">${opts({ stripe: 'Stripe price', ghl: 'GHL product' }, p.provider || 'stripe')}</select></label>
+      <label>Stripe price id, or the GHL product name<input name="ref" required value="${esc(p.ref || '')}" placeholder="price_... or Instructor Academy"></label></div>
+    <label>Name here<input name="label" required value="${esc(p.label || '')}" placeholder="Platinum, yearly"></label>
+    <div class="grid two"><label>Pays for (program)<select name="program_key"><option value="">–</option>${(S.programs || []).map(x => `<option value="${x.key}"${x.key === p.program_key ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
+      <label>Gives the buyer this course<select name="course_id"><option value="">–</option>${S.courses.map(c => `<option value="${c.id}"${c.id === p.course_id ? ' selected' : ''}>${esc(c.title)}</option>`).join('')}</select></label></div>
+    <label class="check"><input type="checkbox" name="active"${p.active !== false ? ' checked' : ''}> <span>In use</span></label>
+    <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
 }
 
 // ---------- School OS (Phase 6): the school's own trials, absent follow-up, class roll and members ----------
@@ -1171,6 +1245,7 @@ function vMySchool() {
         </div>
         <div class="card stack gap-top"><div class="row between"><h2>Weekly numbers</h2>${native ? '<span class="muted small">From the School OS</span>' : canNums ? `<button class="btn sm" data-act="kpi-new" data-id="${s.id}">Add a week</button>` : ''}</div>${numbersTable(s.id)}</div>
         ${canNums ? `<div class="gap-top">${trainingCard(s.id)}</div>` : ''}
+        ${canNums && subsOf(s.id).length ? `<div class="gap-top">${billingCard(s.id, false)}</div>` : ''}
         <div class="card stack gap-top"><h2>Team</h2><div class="list">${teamOf(s.id).map(x => `<div class="item"><span class="grow t">${esc(x.p.name)}</span>${pill(SROLE[x.role])}</div>`).join('')}</div></div>
       </div>`;
     }).join('');
@@ -1294,6 +1369,21 @@ const ACT = {
   'quiz-again': () => { S.quizShown = null; draw(); window.scrollTo(0, 0); },
   'cert-claim': async el => busy(el, async () => { const c = await DB.rpc('claim_certificate', { p_course: el.dataset.id }); await load(); go('cert/' + c.id); }),
   print: () => window.print(),
+  'bill-new': el => billForm({ school_id: el.dataset.id, provider: 'manual' }),
+  'bill-edit': el => billForm(S.subs.find(x => x.id === el.dataset.id)),
+  'bill-status': async el => busy(el, async () => { S.billStatus = await DB.fn('mb-billing', { act: 'status' }); if (S.billStatus.ok === false) throw new Error(S.billStatus.error); draw(); }),
+  'bill-link': el => {
+    const prices = S.billProducts.filter(p => p.provider === 'stripe' && p.active);
+    modal('Make a payment link', `<form data-form="bill-link" data-id="${el.dataset.id}" class="stack"><label>What for<select name="price_ref">${prices.map(p => `<option value="${esc(p.ref)}">${esc(p.label)}</option>`).join('')}</select></label>
+      <p class="muted small">Opens a Stripe Checkout page for ${esc(S._s[el.dataset.id].name)}. Copy the link and send it to the owner. When they pay, their billing shows up here by itself.</p>
+      <div class="row"><button class="btn pri" type="submit">Make the link</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
+  },
+  'bill-portal': async el => busy(el, async () => {
+    const r = await DB.fn('mb-billing', { act: 'portal', school_id: el.dataset.id, return_url: location.origin + location.pathname });
+    if (!r.ok) throw new Error(r.error); location.href = r.url;
+  }),
+  'bprod-new': () => bprodForm({ provider: 'stripe', active: true }),
+  'bprod-edit': el => bprodForm(S.billProducts.find(p => p.id === el.dataset.id)),
   'tpl-new': el => { S.tplDraft = { kind: el.dataset.kind, title: '', summary: '', trigger: '', details: '', steps: [{ when: 'Straight away', days: 0, channel: 'sms', subject: '', body: '' }], tasks: [], published: false }; tplForm(); },
   'tpl-edit': el => { S.tplDraft = JSON.parse(JSON.stringify(S.templates.find(t => t.id === el.dataset.id))); tplForm(); },
   'tpl-step-add': () => { tplRead($('form[data-form=tpl]')).steps.push({ when: '', days: 0, channel: 'sms', subject: '', body: '' }); tplForm(); },
@@ -1483,6 +1573,23 @@ const FORMS = {
       c.turns.push({ r: 'parent', t: r.ok ? r.parent : '(' + (r.error || 'The line dropped out. Say it again.') + ')' });
       if (r.ok) sayAloud(r.parent);
     } finally { S.pBusy = false; draw(); const t = $('form[data-form=p-say] textarea'); if (t) t.focus(); }
+  },
+  async bill(f, d) {
+    const x = f.dataset.id ? S.subs.find(y => y.id === f.dataset.id) : { provider: 'manual' };
+    const row = { school_id: d.school_id || null, note: d.note || null };
+    if (x.provider === 'manual') Object.assign(row, { program_key: d.program_key, status: d.status, amount_cents: d.amount ? Math.round(Number(d.amount) * 100) : null, billing_interval: d.billing_interval, current_period_end: d.current_period_end || null });
+    if (x.id) await DB.update('subscriptions', { id: x.id }, row); else await DB.insert('subscriptions', { ...row, provider: 'manual' });
+    close(); await refresh(); toast('Saved');
+  },
+  async 'bill-link'(f, d) {
+    const r = await DB.fn('mb-billing', { act: 'checkout', school_id: f.dataset.id, price_ref: d.price_ref, return_url: location.origin + location.pathname });
+    if (!r.ok) throw new Error(r.error);
+    modal('Payment link', `<div class="stack"><p>Send this to the owner. It opens Stripe’s own payment page.</p><input readonly value="${esc(r.url)}" onfocus="this.select()"><div class="row"><button class="btn" data-act="close">Done</button></div></div>`);
+  },
+  async bprod(f, d) {
+    const row = { provider: d.provider, ref: d.ref, label: d.label, program_key: d.program_key || null, course_id: d.course_id || null, active: !!d.active };
+    if (f.dataset.id) await DB.update('billing_products', { id: f.dataset.id }, row); else await DB.insert('billing_products', row);
+    close(); await refresh(); toast('Saved');
   },
   async tpl(f) {
     const d = tplRead(f), row = { kind: d.kind, title: d.title, summary: d.summary, trigger: d.trigger, details: d.details || '', steps: d.steps, tasks: d.tasks || [], bm_week: d.bm_week, published: d.published };

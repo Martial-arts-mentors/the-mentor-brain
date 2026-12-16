@@ -9,7 +9,7 @@ The site: https://the-mentor-brain.pages.dev/ (Cloudflare Pages, deploys from `m
 **Try it without signing in:** open the site with `?demo=1` (sample schools and people, stored only in that browser,
 nothing is sent). Use "View as" in the demo bar to see it as a MAM owner or as a school owner.
 
-## What is built (Phases 0, 1, 3, 4, 5, and the first parts of 6 and 7)
+## What is built (Phases 0, 1, 3, 4, 5, 8, and the first parts of 6 and 7)
 | Screen | Who | What it's for |
 |---|---|---|
 | Clients | MAM staff | Every client school, worst health first: plan, coach, Business Mastery week, last call, open and overdue actions, health and why |
@@ -26,7 +26,8 @@ nothing is sent). Use "View as" in the demo bar to see it as a MAM owner or as a
 | School OS → Templates | A school's owner/admin | Install a copy (it starts switched off), change the wording with a live preview and text count, approve it, then switch it on; event kits get a date and a run sheet to tick. Changing approved wording takes the approval away. No emoji. **Nothing is sent yet**: sending through the school's GHL is the next step |
 | People | MAM staff (owners/admins change) | MAM staff and school people; MAM role; who can sign in |
 | Programs | MAM staff | MAM's programs (Platinum, Business Mastery, the courses, the Pack Builder) |
-| Connections | MAM staff (owners/admins change) | MAM's GoHighLevel: location ID and a read-only connection check |
+| Billing | MAM staff (owners/admins change) | Which plan each school pays for, through Stripe, GHL or by hand, with its status (active, past due, cancelled) and next payment; past due counts against a school's health. Stripe sends changes in itself; only notes and hand-kept rows can be changed here. A school's owner sees its own billing and can open Stripe's own pages to pay or change their card. A GHL order for a set-up product gives the buyer that course |
+| Connections | MAM staff (owners/admins change) | MAM's GoHighLevel: location ID and a read-only connection check; billing: whether Stripe and the webhooks are set up, the products, and the last 90 days of billing events |
 | My school | School people | This week in Business Mastery, their team's training (owners/admins), their school and team, the actions they've agreed to (they tick them off), finished call summaries, and a 2-minute weekly numbers form (owners/admins) |
 
 **Health** (on Clients and the school page) is worked out from: days since the last call, overdue actions, missing
@@ -42,6 +43,8 @@ numbers, active students falling over 4 weeks, fewer than half of trials joining
   - School OS family details (`os_*` tables) have no MAM policy at all: only people on that school's team read them. Note that a MAM owner/admin can add people to a school's team, and the school sees who is on its team.
 - `supabase/functions/mb-ghl/`: bridge to MAM's GHL, read only: a connection check and a copy of the contacts (to link a school to its GHL contact). The token is the Supabase secret `GHL_TOKEN`.
 - `supabase/functions/mb-ai/`: Claude call summaries (`claude-opus-5-5`, falls back to another Claude model if a request is declined). Suggests only; the coach ticks what to keep. The key is the Supabase secret `ANTHROPIC_API_KEY`.
+- `supabase/functions/mb-billing/`: opens Stripe Checkout or the customer portal for a school (MAM, or that school's owner/admin). Key: Supabase secret `STRIPE_SECRET_KEY`. No card details pass through it.
+- `supabase/functions/mb-billing-hook/`: webhooks from Stripe (signature checked with `STRIPE_WEBHOOK_SECRET`) and GHL orders (`?source=ghl&key=` checked against `GHL_WEBHOOK_SECRET`). Deployed without sign-in, as webhooks have none; each event is handled once.
 - `supabase/functions/mb-practice/`: Sales Lab practice calls with Claude as the parent, and the score at the end. Scores are written only here, so nobody can change their own; 20 practice calls a day each. Same `ANTHROPIC_API_KEY`.
   - A school's people see only finished calls and their school's actions, and can only tick actions open or done.
 - `.github/workflows/`: `supabase.yml` deploys migrations and `mb-*` functions on a push to `main`; `secret-scan.yml` blocks keys.
@@ -53,7 +56,7 @@ numbers, active students falling over 4 weeks, fewer than half of trials joining
 
 ## Set-up checklist
 1. **Supabase:** done. Project "Martial Arts mentors" (`cicdhquuwkxwmkshtkzg`, Sydney); its URL and publishable key are in
-   `site/config.js`. Migrations 0001 to 0008 were applied on 16 Dec 2026, and `mb-ghl`, `mb-ai` and `mb-practice` deployed, and recorded in `mb_admin.schema_migrations`.
+   `site/config.js`. Migrations 0001 to 0009 were applied on 16 Dec 2026, and `mb-ghl`, `mb-ai`, `mb-practice`, `mb-billing` and `mb-billing-hook` deployed, and recorded in `mb_admin.schema_migrations`.
 2. **GitHub → Settings → Secrets and variables → Actions:** variable `SUPABASE_PROJECT_REF` = `cicdhquuwkxwmkshtkzg`; secrets `SUPABASE_DB_PASSWORD`
    and `SUPABASE_ACCESS_TOKEN`. Then merge to `main` (or run the "Supabase" workflow) to apply the migrations and deploy the `mb-*` functions.
 3. **First owner:** in the Supabase SQL editor run
@@ -64,3 +67,10 @@ numbers, active students falling over 4 weeks, fewer than half of trials joining
    secret `GHL_TOKEN`, then Connections → enter the location ID → Check connection.
 7. **Claude call summaries:** add an Anthropic API key as the Supabase secret `ANTHROPIC_API_KEY` (Edge Functions → Secrets).
    Until then everything else on the call page works; "Suggest summary and actions" and Practice just say the key is missing.
+8. **Stripe billing:** add the Stripe secret key as the Supabase secret `STRIPE_SECRET_KEY`. In Stripe → Developers → Webhooks add
+   `https://cicdhquuwkxwmkshtkzg.supabase.co/functions/v1/mb-billing-hook?source=stripe` with the events `checkout.session.completed`,
+   `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted` and `invoice.payment_failed`,
+   and save its signing secret as `STRIPE_WEBHOOK_SECRET`. Then Connections → Billing → add each Stripe price (its `price_...` ID) and the plan it is for.
+9. **GHL orders (optional):** make up a long random key, save it as the Supabase secret `GHL_WEBHOOK_SECRET`, and in a GHL workflow on
+   "Order submitted" add a webhook to `https://cicdhquuwkxwmkshtkzg.supabase.co/functions/v1/mb-billing-hook?source=ghl&key=<that key>`.
+   Then add each GHL product (its ID or exact name) in Connections → Billing with the course or plan it gives.

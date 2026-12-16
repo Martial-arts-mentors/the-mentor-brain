@@ -4556,5 +4556,149 @@
    "updated_at": "2026-12-10T03:00:00.000Z",
    "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
   }
+ ],
+ "subscriptions": [
+  {
+   "id": "5b000000-0000-4000-8000-000000000001",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "program_key": "platinum",
+   "provider": "stripe",
+   "customer_ref": "cus_sample1",
+   "subscription_ref": "sub_sample1",
+   "price_ref": null,
+   "status": "active",
+   "amount_cents": 780000,
+   "currency": "aud",
+   "billing_interval": "year",
+   "current_period_end": "2027-06-30T00:00:00.000Z",
+   "cancel_at_period_end": false,
+   "note": null,
+   "created_at": "2026-12-01T00:00:00.000Z",
+   "updated_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "5b000000-0000-4000-8000-000000000002",
+   "school_id": "1d226ae3-2f8d-4ba4-853a-c810b937b829",
+   "program_key": "platinum",
+   "provider": "stripe",
+   "customer_ref": "cus_sample2",
+   "subscription_ref": "sub_sample2",
+   "price_ref": null,
+   "status": "past_due",
+   "amount_cents": 65000,
+   "currency": "aud",
+   "billing_interval": "month",
+   "current_period_end": "2026-12-12T00:00:00.000Z",
+   "cancel_at_period_end": false,
+   "note": null,
+   "created_at": "2026-12-01T00:00:00.000Z",
+   "updated_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "5b000000-0000-4000-8000-000000000003",
+   "school_id": "70da3cf4-0b16-4a6a-9743-f28376af0450",
+   "program_key": "business_mastery",
+   "provider": "manual",
+   "customer_ref": null,
+   "subscription_ref": null,
+   "price_ref": null,
+   "status": "active",
+   "amount_cents": 29700,
+   "currency": "aud",
+   "billing_interval": "month",
+   "current_period_end": "2027-01-01T00:00:00.000Z",
+   "cancel_at_period_end": false,
+   "note": "Pays by bank transfer (sample)",
+   "created_at": "2026-12-01T00:00:00.000Z",
+   "updated_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "5b000000-0000-4000-8000-000000000004",
+   "school_id": "5372a9f9-7e3b-428f-a982-e5caf0a982b9",
+   "program_key": "business_mastery",
+   "provider": "ghl",
+   "customer_ref": "ghl_c4",
+   "subscription_ref": "ord_sample4",
+   "price_ref": null,
+   "status": "cancelled",
+   "amount_cents": 29700,
+   "currency": "aud",
+   "billing_interval": "month",
+   "current_period_end": null,
+   "cancel_at_period_end": false,
+   "note": null,
+   "created_at": "2026-12-01T00:00:00.000Z",
+   "updated_at": "2026-12-01T00:00:00.000Z"
+  }
+ ],
+ "billing_products": [
+  {
+   "id": "5c000000-0000-4000-8000-000000000001",
+   "provider": "stripe",
+   "ref": "price_platinum_year_sample",
+   "label": "Platinum, yearly (sample)",
+   "program_key": "platinum",
+   "course_id": null,
+   "active": true,
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "5c000000-0000-4000-8000-000000000002",
+   "provider": "stripe",
+   "ref": "price_platinum_month_sample",
+   "label": "Platinum, monthly (sample)",
+   "program_key": "platinum",
+   "course_id": null,
+   "active": true,
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "5c000000-0000-4000-8000-000000000003",
+   "provider": "ghl",
+   "ref": "Instructor Academy",
+   "label": "Instructor Academy in GHL (sample)",
+   "program_key": "instructor_academy",
+   "course_id": "c0000000-0000-4000-8000-000000000001",
+   "active": true,
+   "created_at": "2026-12-01T00:00:00.000Z"
+  }
+ ],
+ "billing_events": [
+  {
+   "id": 3,
+   "provider": "stripe",
+   "event_id": "evt_s3",
+   "type": "invoice.payment_failed",
+   "school_id": "1d226ae3-2f8d-4ba4-853a-c810b937b829",
+   "summary": "A payment failed (Stripe will retry; the subscription shows past due)",
+   "handled": true,
+   "error": null,
+   "payload": null,
+   "received_at": "2026-12-12T21:04:00.000Z"
+  },
+  {
+   "id": 2,
+   "provider": "ghl",
+   "event_id": "ord_s2",
+   "type": "order",
+   "school_id": null,
+   "summary": "Jordan Lee (jordan@example.com): Instructor Academy in GHL (sample)",
+   "handled": true,
+   "error": null,
+   "payload": null,
+   "received_at": "2026-12-10T02:30:00.000Z"
+  },
+  {
+   "id": 1,
+   "provider": "ghl",
+   "event_id": "ord_s1",
+   "type": "order",
+   "school_id": null,
+   "summary": "Order for Colour Belt Prep",
+   "handled": false,
+   "error": "No product set up for this in Connections",
+   "payload": null,
+   "received_at": "2026-12-08T05:10:00.000Z"
+  }
  ]
 }

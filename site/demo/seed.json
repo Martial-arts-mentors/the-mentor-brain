@@ -1035,5 +1035,247 @@
    "added_at": "2026-06-01T00:00:00Z",
    "pulled_at": "2026-12-16T00:00:00Z"
   }
+ ],
+ "bm_weeks": [
+  {
+   "week": 1,
+   "title": "Know your numbers (sample)",
+   "video_url": null,
+   "lesson": "Sample lesson. Before changing anything, get a clear picture of where the school is: how many active students, how many trials come in each week, and how many of them join.",
+   "worksheet": [
+    "How many active students do you have today?",
+    "How many trials did you run in the last 4 weeks, and how many joined?",
+    "What is the one number you most want to move in the next 90 days?"
+   ],
+   "todo": [
+    "Count your active students",
+    "Pull your trial and join numbers for the last 4 weeks",
+    "Enter last week’s numbers in The Mentor Brain"
+   ],
+   "module": null,
+   "published": true,
+   "updated_at": "2026-11-26T09:00:00Z",
+   "updated_by": null
+  },
+  {
+   "week": 11,
+   "title": "Following up absent students (sample)",
+   "video_url": null,
+   "lesson": "Sample lesson. Students who miss two weeks in a row are the most likely to cancel. A simple, friendly check-in from the instructor keeps most of them.",
+   "worksheet": [
+    "Who checks the absent list each week?"
+   ],
+   "todo": [
+    "Set a weekly time to check who has been away 2+ weeks",
+    "Agree the wording of the check-in message"
+   ],
+   "module": null,
+   "published": true,
+   "updated_at": "2026-11-26T09:00:00Z",
+   "updated_by": null
+  },
+  {
+   "week": 12,
+   "title": "The trial class experience (sample)",
+   "video_url": null,
+   "lesson": "Sample lesson. Map the trial class from the first enquiry to the end of the class, and decide who does what at each step.",
+   "worksheet": [
+    "Walk through your trial from the parent’s side. Where does it feel rushed?",
+    "Who on your team runs the end-of-class conversation?"
+   ],
+   "todo": [
+    "Write down your trial steps",
+    "Practise the end-of-class conversation with one instructor",
+    "Watch one trial class this week and take notes"
+   ],
+   "module": null,
+   "published": true,
+   "updated_at": "2026-11-26T09:00:00Z",
+   "updated_by": null
+  },
+  {
+   "week": 21,
+   "title": "Pricing and plans (sample)",
+   "video_url": null,
+   "lesson": "Sample lesson. Review your membership plans: what each costs, what is included, and which plan most families choose.",
+   "worksheet": [
+    "Which plan do most new families pick, and why?"
+   ],
+   "todo": [
+    "List every plan you currently offer",
+    "Retire any plan nobody has joined this year"
+   ],
+   "module": null,
+   "published": true,
+   "updated_at": "2026-11-26T09:00:00Z",
+   "updated_by": null
+  },
+  {
+   "week": 22,
+   "title": "Holds and cancellations (sample)",
+   "video_url": null,
+   "lesson": "Sample lesson. Make holds and cancels a conversation, not a form. Decide the questions you ask and the options you offer before a family leaves.",
+   "worksheet": [
+    "What are the top 3 reasons families gave for cancelling this year?",
+    "What could you offer instead of a cancel?"
+   ],
+   "todo": [
+    "Write your cancel conversation",
+    "Offer a hold to the next family who asks to cancel",
+    "Review every cancel from the last 3 months"
+   ],
+   "module": null,
+   "published": true,
+   "updated_at": "2026-11-26T09:00:00Z",
+   "updated_by": null
+  },
+  {
+   "week": 33,
+   "title": "Planning the term ahead (sample)",
+   "video_url": null,
+   "lesson": "Sample lesson. Put the next term on one page: grading dates, events, holidays and staff leave.",
+   "worksheet": [
+    "What are the three dates that matter most next term?"
+   ],
+   "todo": [
+    "Book your grading dates",
+    "Share the term plan with your team"
+   ],
+   "module": null,
+   "published": true,
+   "updated_at": "2026-11-26T09:00:00Z",
+   "updated_by": null
+  },
+  {
+   "week": 34,
+   "title": "School holiday program systems (sample)",
+   "video_url": null,
+   "lesson": "Sample lesson. Plan a holiday program that runs itself: dates, staffing, pricing, bookings and the day plan.",
+   "worksheet": [
+    "How many days will your first holiday program run, and what will you charge?",
+    "Who will run it on the day?",
+    "How will families book and pay?"
+   ],
+   "todo": [
+    "Pick your holiday program dates",
+    "Book 3 staff for week 1",
+    "Write the daily timetable",
+    "Open bookings to current families first"
+   ],
+   "module": "holiday_camp",
+   "published": true,
+   "updated_at": "2026-11-26T09:00:00Z",
+   "updated_by": null
+  },
+  {
+   "week": 35,
+   "title": "Running the holiday program (sample)",
+   "video_url": null,
+   "lesson": "Sample draft. Not yet published.",
+   "worksheet": [
+    "What went well?"
+   ],
+   "todo": [
+    "Hold a team debrief"
+   ],
+   "module": null,
+   "published": false,
+   "updated_at": "2026-11-26T09:00:00Z",
+   "updated_by": null
+  }
+ ],
+ "bm_progress": [
+  {
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "week": 33,
+   "status": "implemented",
+   "answers": {
+    "What are the three dates that matter most next term?": "Grading 14 Feb, open day 28 Feb, Easter camp."
+   },
+   "todo_done": [
+    "Book your grading dates",
+    "Share the term plan with your team"
+   ],
+   "note": "Term plan is on the office wall and the team has it.",
+   "implemented_at": "2026-12-07T09:00:00Z",
+   "implemented_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "coach_note": "Great work. Bring the open day plan to our next call.",
+   "coach_note_at": "2026-12-08T09:00:00Z",
+   "created_at": "2026-11-30T09:00:00Z",
+   "updated_at": "2026-12-07T09:00:00Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "week": 34,
+   "status": "started",
+   "answers": {
+    "How many days will your first holiday program run, and what will you charge?": "4 days in the January holidays, $65 a day or $240 for all four."
+   },
+   "todo_done": [
+    "Pick your holiday program dates"
+   ],
+   "note": null,
+   "implemented_at": null,
+   "implemented_by": null,
+   "coach_note": null,
+   "coach_note_at": null,
+   "created_at": "2026-12-07T09:00:00Z",
+   "updated_at": "2026-12-14T09:00:00Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "school_id": "1d226ae3-2f8d-4ba4-853a-c810b937b829",
+   "week": 21,
+   "status": "implemented",
+   "answers": {},
+   "todo_done": [
+    "List every plan you currently offer"
+   ],
+   "note": null,
+   "implemented_at": "2026-11-16T09:00:00Z",
+   "implemented_by": "6d1faf58-dd55-4dda-b658-cbc5fd13f41e",
+   "coach_note": null,
+   "coach_note_at": null,
+   "created_at": "2026-11-09T09:00:00Z",
+   "updated_at": "2026-11-16T09:00:00Z",
+   "updated_by": "6d1faf58-dd55-4dda-b658-cbc5fd13f41e"
+  },
+  {
+   "school_id": "1d226ae3-2f8d-4ba4-853a-c810b937b829",
+   "week": 22,
+   "status": "started",
+   "answers": {
+    "What are the top 3 reasons families gave for cancelling this year?": "Cost, moving away, sport clash on Saturdays."
+   },
+   "todo_done": [],
+   "note": null,
+   "implemented_at": null,
+   "implemented_by": null,
+   "coach_note": null,
+   "coach_note_at": null,
+   "created_at": "2026-11-14T09:00:00Z",
+   "updated_at": "2026-11-21T09:00:00Z",
+   "updated_by": "6d1faf58-dd55-4dda-b658-cbc5fd13f41e"
+  },
+  {
+   "school_id": "70da3cf4-0b16-4a6a-9743-f28376af0450",
+   "week": 11,
+   "status": "implemented",
+   "answers": {
+    "Who checks the absent list each week?": "Me, Monday mornings."
+   },
+   "todo_done": [
+    "Set a weekly time to check who has been away 2+ weeks"
+   ],
+   "note": "Doing it every Monday now. Already got two kids back.",
+   "implemented_at": "2026-12-06T09:00:00Z",
+   "implemented_by": "811d0007-7edc-4b9e-8b57-0d161a9648bd",
+   "coach_note": null,
+   "coach_note_at": null,
+   "created_at": "2026-11-29T09:00:00Z",
+   "updated_at": "2026-12-06T09:00:00Z",
+   "updated_by": "811d0007-7edc-4b9e-8b57-0d161a9648bd"
+  }
  ]
 }

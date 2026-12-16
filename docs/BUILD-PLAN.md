@@ -141,7 +141,7 @@ Each phase ends with something Mark can use. Screens are previewed on Mark's log
 - No feed from AMA OS or ADA Hub (decided 16 Dec 2026).
 - **Done when:** Mark can see which schools are growing and which are slipping, and owners see their week against target.
 
-### Phase 3: Business Mastery and the owner portal (about 1 to 2 weeks)
+### Phase 3: Business Mastery and the owner portal (about 1 to 2 weeks) — built 16 Dec 2026 (before Phase 2; the weeks' content is still to be added by MAM)
 - An owner sees their week: the lesson, the worksheet, "what to do this week", and **Mark implemented**, with a note.
 - Coaches see where every school is up to, and who is stuck.
 - Each week can name a School OS module it switches on (for example, week 34 offers the holiday camp module).

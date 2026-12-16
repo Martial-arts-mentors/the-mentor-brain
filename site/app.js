@@ -32,18 +32,23 @@ const ICON = {
   people: '<circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.4"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14.5 20c0-2.6 1.1-4.7 3.5-4.7S21 17.4 21 20"/>',
   programs: '<path d="M4 5h7v14H4zM13 5h7v14h-7z"/><path d="M6.5 9h2M15.5 9h2"/>',
   connections: '<path d="M9 15l6-6"/><path d="M11 6l1.5-1.5a4 4 0 0 1 5.7 5.7L16.7 11.7M13 18l-1.5 1.5a4 4 0 0 1-5.7-5.7L7.3 12.3"/>',
-  school: '<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/>'
+  school: '<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/>',
+  bm: '<path d="M4 5.5C6.5 4.3 9.5 4.3 12 6c2.5-1.7 5.5-1.7 8-.5V19c-2.5-1.2-5.5-1.2-8 .5-2.5-1.7-5.5-1.7-8-.5z"/><path d="M12 6v13.5"/>'
 };
+const BMSTATUS = { none: 'Not started', started: 'Working on it', implemented: 'Implemented' };
 const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k] || ''}</svg>`;
 
 // ---------- state ----------
-const S = { me: null, view: '', arg: '', filter: 'active', q: '', ghl: null, actFilter: 'open', ghlQ: '' };
+const S = { me: null, view: '', arg: '', filter: 'active', q: '', ghl: null, actFilter: 'open', ghlQ: '', bmTab: 'schools' };
 const isMam = () => !!(S.me && S.me.mam_role);
 const isMamAdmin = () => isMam() && ['owner', 'admin'].includes(S.me.mam_role);
 async function load() {
-  const base = ['people', 'schools', 'school_people', 'programs', 'calls', 'actions', 'kpi_weekly'];
+  const base = ['people', 'schools', 'school_people', 'programs', 'calls', 'actions', 'kpi_weekly', 'bm_weeks', 'bm_progress'];
   const got = await Promise.all(base.map(t => DB.all(t)));
-  [S.people, S.schools, S.sp, S.programs, S.calls, S.actions, S.kpis] = got;
+  [S.people, S.schools, S.sp, S.programs, S.calls, S.actions, S.kpis, S.bmWeeks, S.bmProg] = got;
+  if (!isMam()) S.bmWeeks = S.bmWeeks.filter(w => w.published); // the database already does this; the demo doesn't
+  S.bmWeeks.sort((a, b) => a.week - b.week);
+  S._w = Object.fromEntries(S.bmWeeks.map(w => [w.week, w]));
   [S.settings, S.ghlContacts] = isMam() ? await Promise.all([DB.all('settings'), DB.all('ghl_contacts')]) : [[], []];
   S._p = Object.fromEntries(S.people.map(p => [p.id, p]));
   S._s = Object.fromEntries(S.schools.map(s => [s.id, s]));
@@ -66,6 +71,20 @@ const kpisOf = sid => S.kpis.filter(k => k.school_id === sid);
 const isOverdue = a => a.status === 'open' && a.due && a.due < today();
 const sortActions = list => list.slice().sort((a, b) => (isOverdue(b) - isOverdue(a)) || String(a.due || '9999').localeCompare(String(b.due || '9999')) || a.title.localeCompare(b.title));
 const actionsOf = (sid, status = 'open') => sortActions(S.actions.filter(a => a.school_id === sid && a.status === status));
+const bmProg = (sid, week) => S.bmProg.find(p => p.school_id === sid && p.week === Number(week));
+const bmOf = sid => S.bmProg.filter(p => p.school_id === sid).sort((a, b) => b.week - a.week);
+// Where a school is in Business Mastery: its week, that week's content and work, and how long since it last did anything there.
+function bmInfo(sid) {
+  const s = S._s[sid]; if (!s || !s.bm_week) return null;
+  const w = S._w[s.bm_week], p = bmProg(sid, s.bm_week), mine = bmOf(sid);
+  const last = mine.reduce((m, x) => (x.updated_at > m ? x.updated_at : m), '');
+  const since = last ? daysBetween(last.slice(0, 10), today()) : null;
+  const status = p ? p.status : 'none';
+  const stuck = s.status === 'active' && !!(w && w.published) && status !== 'implemented' && (since === null || since > 14);
+  return { week: s.bm_week, w, p, status, last, since, stuck };
+}
+const canWorkOn = sid => isMam() || ['owner', 'admin'].includes(schoolRole(sid));
+const schoolRole = sid => (S.sp.find(x => x.school_id === sid && x.person_id === S.me.id) || {}).role;
 
 // Health: plain rules, every reason shown. The worst reason sets the colour.
 function health(sid) {
@@ -93,6 +112,8 @@ function health(sid) {
     const shown = last4.reduce((n, x) => n + (x.trials_shown || 0), 0), joined = last4.reduce((n, x) => n + (x.joined || 0), 0);
     if (shown >= 4 && joined / shown < 0.5) add('watch', `${joined} of ${shown} trials joined in the last 4 weeks`);
   }
+  const bm = bmInfo(sid);
+  if (bm && bm.stuck) add('watch', bm.since === null ? `Hasn’t started Business Mastery week ${bm.week} in the portal` : `No Business Mastery progress for ${bm.since} days`);
   const level = R.some(r => r.level === 'risk') ? 'risk' : R.some(r => r.level === 'watch') ? 'watch' : 'good';
   return { level, reasons: R };
 }
@@ -116,8 +137,8 @@ const busy = async (btn, fn) => { if (btn) btn.disabled = true; try { await fn()
 const go = h => { if (location.hash === '#' + h) draw(); else location.hash = h; };
 
 // ---------- shell ----------
-const NAV_MAM = [['clients', 'Clients'], ['actions', 'Actions'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
-const PARENT = { school: 'clients', call: 'clients' };
+const NAV_MAM = [['clients', 'Clients'], ['actions', 'Actions'], ['bm', 'Business Mastery'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
+const PARENT = { school: 'clients', call: 'clients', week: 'bm' };
 function shell(inner) {
   const nav = isMam() ? NAV_MAM : [['school', 'My school']];
   const on = isMam() ? (PARENT[S.view] || S.view) : 'school';
@@ -206,6 +227,7 @@ function vSchool(id) {
         ${done.length ? `<details><summary class="muted small">Recently done</summary><div class="list">${done.map(a => actionRow(a)).join('')}</div></details>` : ''}</div>
     </div>
     <div class="card stack gap-top"><div class="row between"><h2>Weekly numbers</h2><button class="btn sm" data-act="kpi-new" data-id="${id}">Add a week</button></div>${numbersTable(id)}</div>
+    <div class="gap-top">${bmCard(id)}</div>
     <div class="grid two gap-top">
       <div class="card stack"><h2>Coaching calls</h2><div class="list">${callsOf(id).map(cl => `<a class="item tap" href="#call/${cl.id}">
           <span class="grow"><span class="t">${esc(fmtD(cl.call_date))}</span><span class="s">${esc((S._p[cl.coach_id] || {}).name || '')}${cl.summary ? ' · ' + esc(cl.summary.split('\n')[0]).slice(0, 110) : ''}</span></span>
@@ -238,7 +260,8 @@ function vCall(id) {
         <div class="card stack"><h2>2. Numbers</h2>${numbersTable(s.id, 4)}<div><button class="btn sm" data-act="kpi-new" data-id="${s.id}">Add a week</button></div></div>
         <div class="card stack"><h2>3. Business Mastery</h2>
           <label class="inline">Week after this call <input type="number" min="1" value="${esc(cl.bm_week_after ?? s.bm_week ?? '')}" data-act="bm-week" data-id="${id}" ${open ? '' : 'disabled'}></label>
-          <p class="muted small">Was week ${esc(cl.bm_week_before ?? '–')} when the call started.</p></div>
+          <p class="muted small">Was week ${esc(cl.bm_week_before ?? '–')} when the call started.${(() => { const b = bmInfo(s.id); if (!b) return ''; return ` In the portal: ${esc(weekTitle(b.week))}, ${esc(BMSTATUS[b.status].toLowerCase())}${b.last ? ', last activity ' + esc(ago(b.last)) : ''}. <a href="#week/${s.id}/${b.week}">Open it</a>`; })()}</p>
+          ${(() => { const b = bmInfo(s.id), p = b && (b.p && b.p.note ? b.p : bmOf(s.id).find(x => x.note)); return p ? `<p class="note small"><b>Owner’s note on week ${p.week}:</b> ${esc(p.note)}</p>` : ''; })()}</div>
         ${lc && lc.summary ? `<div class="card stack"><h2>Last call (${esc(fmtShort(lc.call_date))})</h2><p class="pre">${esc(lc.summary)}</p></div>` : ''}
       </div>
       <div class="stack">
@@ -350,6 +373,104 @@ function ghlLinkForm(sid) {
       <span class="s">${esc([c.email, c.phone].filter(Boolean).join(' · '))}</span></span>${c.tags.slice(0, 3).map(t => pill(t)).join('')}</button>`).join('') || '<div class="empty">No contact matches.</div>'}</div></div>`);
 }
 
+// ---------- Business Mastery ----------
+const bmPill = st => pill(BMSTATUS[st], st === 'implemented' ? 'ok' : st === 'started' ? 'platinum' : '');
+const weekTitle = n => { const w = S._w[n]; return `Week ${n}${w ? ': ' + w.title : ''}`; };
+function vBM() {
+  const tab = S.bmTab;
+  const seg = `<div class="seg" role="group" aria-label="Show">${Object.entries({ schools: 'Schools', weeks: 'The weeks' }).map(([k, t]) => `<button data-act="bm-tab" data-v="${k}" class="${tab === k ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+  if (tab === 'weeks') {
+    const on = n => S.schools.filter(s => s.status === 'active' && s.bm_week === n).length;
+    return head('Business Mastery', 'The weeks school owners work through. Owners see a week only once it’s published.', isMamAdmin() ? '<button class="btn pri" data-act="bmw-new">Add a week</button>' : '') +
+      `<div class="card"><div class="row between filters">${seg}<span class="muted small">${S.bmWeeks.length} weeks, ${S.bmWeeks.filter(w => w.published).length} published</span></div>
+      <div class="list">${S.bmWeeks.map(w => `<button class="item tap" data-act="bmw-edit" data-id="${w.week}"><span class="wk">${w.week}</span>
+        <span class="grow"><span class="t">${esc(w.title)}</span><span class="s">${esc([w.video_url ? 'Video' : 'No video', `${w.worksheet.length} worksheet question${w.worksheet.length === 1 ? '' : 's'}`, `${w.todo.length} to-do`, w.module && 'Switches on: ' + w.module].filter(Boolean).join(' · '))}</span></span>
+        ${on(w.week) ? `<span class="muted small">${on(w.week)} school${on(w.week) === 1 ? '' : 's'} on it</span>` : ''}${w.published ? pill('Published', 'ok') : pill('Draft', 'warn')}</button>`).join('') || `<div class="empty">No weeks yet. ${isMamAdmin() ? 'Add the first one.' : 'A MAM owner or admin adds them.'}</div>`}</div></div>`;
+  }
+  const act = S.schools.filter(s => s.status === 'active' && s.bm_week).map(s => ({ s, b: bmInfo(s.id) }));
+  act.sort((x, y) => (y.b.stuck - x.b.stuck) || ((y.b.since ?? 999) - (x.b.since ?? 999)) || x.s.name.localeCompare(y.s.name));
+  const recent = S.bmProg.filter(p => p.status === 'implemented' && p.implemented_at && daysBetween(p.implemented_at.slice(0, 10), today()) <= 14 && S._s[p.school_id])
+    .sort((a, b) => b.implemented_at.localeCompare(a.implemented_at));
+  const kpis = [[act.length, 'Schools in Business Mastery'], [recent.length, 'Weeks implemented (14 days)'], [act.filter(x => x.b.stuck).length, 'Stuck (no progress 14+ days)'], [recent.filter(p => !p.coach_note).length, 'Waiting for a coach’s note']];
+  return head('Business Mastery', 'Where every school is up to, who is stuck, and what owners have implemented.') +
+    `<div class="kpis">${kpis.map(([n, t]) => `<div class="kpi"><b>${n}</b><span>${t}</span></div>`).join('')}</div>
+    <div class="card"><div class="row between filters">${seg}</div>
+    <div class="list">${act.map(({ s, b }) => `<a class="item tap" href="#week/${s.id}/${b.week}">${dot(b.stuck ? 'watch' : b.status === 'implemented' ? 'good' : 'na')}
+      <span class="grow"><span class="t">${esc(s.name)}</span><span class="s">${esc(weekTitle(b.week))}${b.w && !b.w.published ? ' (not published yet)' : ''}</span>
+        ${b.stuck ? `<span class="s why">${b.since === null ? 'Hasn’t started in the portal' : `No progress for ${b.since} days`}</span>` : ''}</span>
+      <span class="cols"><span><small>Last activity</small>${b.last ? esc(ago(b.last)) : '–'}</span></span>${bmPill(b.status)}</a>`).join('') || '<div class="empty">No active school has a Business Mastery week set. Set it on the school (Edit school).</div>'}</div></div>
+    <div class="card stack gap-top"><h2>Implemented in the last 14 days</h2><div class="list">${recent.map(p => `<a class="item tap" href="#week/${p.school_id}/${p.week}">
+      <span class="grow"><span class="t">${esc(S._s[p.school_id].name)}: ${esc(weekTitle(p.week))}</span><span class="s">${esc(ago(p.implemented_at))}${p.note ? ' · “' + esc(p.note) + '”' : ''}</span></span>
+      ${p.coach_note ? pill('Coach replied', 'ok') : pill('Needs a coach’s note', 'warn')}</a>`).join('') || '<div class="empty">Nothing yet.</div>'}</div></div>`;
+}
+function videoEmbed(url) {
+  if (!url) return '';
+  let m, src = null;
+  if ((m = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/))) src = 'https://www.youtube-nocookie.com/embed/' + m[1];
+  else if ((m = url.match(/vimeo\.com\/(?:video\/)?(\d+)/))) src = 'https://player.vimeo.com/video/' + m[1];
+  else if ((m = url.match(/loom\.com\/(?:share|embed)\/(\w+)/))) src = 'https://www.loom.com/embed/' + m[1];
+  if (src) return `<div class="video"><iframe src="${esc(src)}" title="Lesson video" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
+  return /^https:\/\//.test(url) ? `<p><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Watch the lesson</a></p>` : '';
+}
+function vWeek(sid, n) {
+  n = Number(n); const s = S._s[sid];
+  const back = isMam() ? ['school/' + sid, s ? s.name : 'School'] : ['school', 'My school'];
+  if (!s || !n) return head('Week not found', '', '', back);
+  const w = S._w[n], p = bmProg(sid, n) || {}, edit = canWorkOn(sid) && !isMam(), st = p.status || 'none';
+  const answers = p.answers || {}, done = new Set(p.todo_done || []);
+  const prev = S.bmWeeks.filter(x => x.week < n).pop(), next = S.bmWeeks.find(x => x.week > n && (isMam() || x.week <= (s.bm_week || 0)));
+  const nav = `<div class="row">${prev ? `<a class="btn sm" href="#week/${sid}/${prev.week}">← Week ${prev.week}</a>` : ''}${next ? `<a class="btn sm" href="#week/${sid}/${next.week}">Week ${next.week} →</a>` : ''}</div>`;
+  const sub = esc(s.name) + (n === s.bm_week ? (isMam() ? ' · the week they’re on' : ' · the week you’re on') : '');
+  const by = x => (S._p[x] || {}).name;
+  return head(weekTitle(n), sub, `${bmPill(st)}${nav}`, back) +
+    (!w ? `<div class="card"><p class="muted">${isMam() ? 'This week has no content yet. Add it under Business Mastery, The weeks.' : 'Your coach hasn’t added this week yet.'}</p></div>` :
+    `<div class="weekgrid"><div class="stack">
+      ${isMam() && !w.published ? '<p class="note small">Draft: school owners can’t see this week yet.</p>' : ''}
+      <div class="card stack">${videoEmbed(w.video_url)}<h2>The lesson</h2>${w.lesson ? `<p class="pre">${esc(w.lesson)}</p>` : '<p class="muted">No lesson notes for this week.</p>'}
+        ${w.module ? `<p class="muted small">This week goes with the <b>${esc(w.module)}</b> module in the School OS (coming later).</p>` : ''}</div>
+      ${w.worksheet.length ? `<div class="card stack"><div class="row between"><h2>Worksheet</h2><span class="muted tiny" id="saved"></span></div>
+        ${w.worksheet.map((q, i) => `<label>${esc(q)}<textarea rows="3" data-act="bm-answer" data-school="${sid}" data-week="${n}" data-q="${i}" ${edit ? '' : 'readonly'} placeholder="${edit ? 'Your answer' : ''}">${esc(answers[q] || '')}</textarea></label>`).join('')}
+        ${edit ? '<p class="muted small">Saved as you type. Your coach can read your answers.</p>' : ''}</div>` : ''}
+    </div><div class="stack">
+      <div class="card stack"><h2>What to do this week</h2>${w.todo.length ? `<div class="list">${w.todo.map((t, i) => `<label class="item check todo${done.has(t) ? ' done' : ''}"><input type="checkbox" data-act="bm-todo" data-school="${sid}" data-week="${n}" data-i="${i}" ${done.has(t) ? 'checked' : ''} ${edit ? '' : 'disabled'}><span>${esc(t)}</span></label>`).join('')}</div>` : '<p class="muted">Nothing listed.</p>'}</div>
+      <div class="card stack"><h2>Implemented</h2>
+        ${st === 'implemented' ? `<p class="ok b">Implemented ${esc(ago(p.implemented_at || p.updated_at))}${by(p.implemented_by) ? ' by ' + esc(by(p.implemented_by)) : ''}.</p>${p.note ? `<p class="note">${esc(p.note)}</p>` : ''}
+            ${edit ? `<button class="link" data-act="bm-reopen" data-school="${sid}" data-week="${n}">Not done after all? Reopen this week</button>` : ''}`
+          : edit ? `<form data-form="bm-done" data-school="${sid}" data-week="${n}" class="stack"><label>How did it go? (optional)<textarea name="note" rows="3" placeholder="What you put in place, what you'd change, anything for your coach"></textarea></label>
+            <button class="btn pri" type="submit">Mark implemented</button><p class="muted small">Your coach sees this${n === s.bm_week ? ', and you move on to the next week' : ''}.</p></form>`
+          : `<p class="muted">${isMam() ? 'Not implemented yet.' : 'Not implemented yet. The school’s owner marks it implemented.'}</p>`}</div>
+      <div class="card stack"><h2>Coach’s note</h2>
+        ${isMam() ? `<form data-form="bm-coach" data-school="${sid}" data-week="${n}" class="stack"><textarea name="coach_note" rows="4" placeholder="What the owner sees from you about this week">${esc(p.coach_note || '')}</textarea>
+            <div class="row"><button class="btn" type="submit">Save note</button>${p.coach_note_at ? `<span class="muted small">Saved ${esc(ago(p.coach_note_at))}</span>` : ''}</div><p class="muted small">The school’s owner sees this on this week. Nothing is sent to them.</p></form>`
+          : p.coach_note ? `<p class="pre">${esc(p.coach_note)}</p>` : '<p class="muted">Nothing yet.</p>'}</div>
+    </div></div>`);
+}
+function bmWeekForm(w = {}) {
+  const lines = a => (a || []).join('\n');
+  modal(w.week ? 'Week ' + w.week : 'Add a week', `<form data-form="bmw" data-id="${w.week || ''}" class="stack">
+    <div class="two"><label>Week number<input type="number" min="1" name="week" required value="${esc(w.week || ((S.bmWeeks.at(-1) || {}).week || 0) + 1)}" ${w.week ? 'readonly' : ''}></label>
+      <label>Title<input name="title" required value="${esc(w.title)}"></label></div>
+    <label>Video link (YouTube, Vimeo or Loom; optional)<input name="video_url" value="${esc(w.video_url || '')}" placeholder="https://"></label>
+    <label>The lesson<textarea name="lesson" rows="6">${esc(w.lesson || '')}</textarea></label>
+    <label>Worksheet questions (one per line)<textarea name="worksheet" rows="4">${esc(lines(w.worksheet))}</textarea></label>
+    <label>What to do this week (one per line)<textarea name="todo" rows="4">${esc(lines(w.todo))}</textarea></label>
+    <label>School OS module it goes with (optional)<input name="module" value="${esc(w.module || '')}" placeholder="for example holiday_camp"></label>
+    <label class="check"><input type="checkbox" name="published" ${w.published ? 'checked' : ''}> Published: school owners can see it</label>
+    <p class="muted small">Changing a worksheet question’s wording hides answers already given to the old wording.</p>
+    <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`, true);
+}
+function bmCard(sid, { title = 'Business Mastery', open = true } = {}) {
+  const b = bmInfo(sid), past = bmOf(sid).filter(p => !b || p.week !== b.week).slice(0, 6);
+  if (!b) return `<div class="card stack"><h2>${title}</h2><p class="muted">${isMam() ? 'No week set. Set it with Edit school.' : 'Not started yet.'}</p></div>`;
+  return `<div class="card stack"><div class="row between"><h2>${title}</h2>${bmPill(b.status)}</div>
+    <div class="row between"><span class="grow"><span class="b">${esc(weekTitle(b.week))}</span>${b.w && b.w.published ? '' : `<br><span class="muted small">${isMam() ? 'This week isn’t published yet.' : 'Your coach is still adding this week.'}</span>`}
+      ${isMam() && b.stuck ? `<br><span class="why small">${b.since === null ? 'Hasn’t started in the portal' : `No progress for ${b.since} days`}</span>` : ''}</span>
+      ${open ? `<a class="btn pri" href="#week/${sid}/${b.week}">Open week ${b.week}</a>` : ''}</div>
+    ${b.p && b.p.coach_note && !isMam() ? `<p class="note small"><b>From your coach:</b> ${esc(b.p.coach_note)}</p>` : ''}
+    ${past.length ? `<div class="list">${past.map(p => `<a class="item tap" href="#week/${sid}/${p.week}"><span class="grow"><span class="t">${esc(weekTitle(p.week))}</span>
+      <span class="s">${p.status === 'implemented' ? 'Implemented ' + esc(ago(p.implemented_at || p.updated_at)) : 'Last worked on ' + esc(ago(p.updated_at))}${p.coach_note ? ' · coach replied' : ''}</span></span>${bmPill(p.status)}</a>`).join('')}</div>` : ''}</div>`;
+}
+
 // ---------- People, Programs, Connections ----------
 function vPeople() {
   const rows = S.people.map(p => {
@@ -407,6 +528,7 @@ function vMySchool() {
       return `<div class="schoolblock"><div class="row between"><h2 class="big">${esc(s.name)}</h2>${pill(SROLE[role])}</div>
         <dl class="facts"><div><dt>Plan</dt><dd>${esc(PLAN[s.plan])}</dd></div><div><dt>Your coach</dt><dd>${esc(c ? c.name : 'Not set yet')}</dd></div>
           <div><dt>Business Mastery</dt><dd>${s.bm_week ? 'Week ' + s.bm_week : '–'}</dd></div><div><dt>With MAM since</dt><dd>${esc(fmtD(s.started) || '–')}</dd></div></dl>
+        <div class="gap-top">${bmCard(s.id, { title: 'This week in Business Mastery' })}</div>
         ${canNums && !haveLast ? `<div class="nudge row between"><span>Last week’s numbers aren’t in yet (week of ${esc(fmtShort(lastWk))}). About 2 minutes.</span><button class="btn pri" data-act="kpi-new" data-id="${s.id}">Add last week’s numbers</button></div>` : ''}
         <div class="grid two">
           <div class="card stack"><h2>Your actions</h2><div class="list">${acts.map(a => actionRow(a)).join('') || '<div class="empty">Nothing open. Nice.</div>'}</div>
@@ -421,13 +543,14 @@ function vMySchool() {
 
 // ---------- draw ----------
 function draw() {
-  const [want, arg] = location.hash.slice(1).split('/');
-  const views = isMam() ? { clients: vClients, actions: vActions, people: vPeople, programs: vPrograms, connections: vConnections, school: () => vSchool(arg), call: () => vCall(arg) } : { school: vMySchool };
-  S.view = views[want] && (want !== 'school' || !isMam() || arg) ? want : Object.keys(views)[0];
+  const [want, arg, arg2] = location.hash.slice(1).split('/');
+  const views = isMam() ? { clients: vClients, actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2) }
+    : { school: vMySchool, week: () => vWeek(arg, arg2) };
+  S.view = views[want] && (want !== 'school' || !isMam() || arg) && (want !== 'week' || (arg && arg2)) ? want : Object.keys(views)[0];
   const scroll = window.scrollY;
   $('#app').innerHTML = shell(views[S.view]());
-  if (S.view === S._lastView && S.arg === arg) window.scrollTo(0, scroll);
-  S._lastView = S.view; S.arg = arg;
+  if (S.view === S._lastView && S.arg === arg + '/' + arg2) window.scrollTo(0, scroll);
+  S._lastView = S.view; S.arg = arg + '/' + arg2;
 }
 async function refresh() { await load(); draw(); }
 
@@ -498,8 +621,33 @@ const ACT = {
     if (!confirm(`Drop “${a.title}”? It stays on record as dropped.`)) return;
     await busy(el, async () => { await DB.update('actions', { id: a.id }, { status: 'dropped' }); close(); await refresh(); });
   },
-  'kpi-new': el => kpiForm(el.dataset.id)
+  'kpi-new': el => kpiForm(el.dataset.id),
+  'bm-tab': el => { S.bmTab = el.dataset.v; draw(); },
+  'bmw-new': () => bmWeekForm(),
+  'bmw-edit': el => { if (isMamAdmin()) bmWeekForm(S._w[el.dataset.id]); else go(`week/${(S.schools.find(s => s.bm_week === Number(el.dataset.id)) || {}).id}/${el.dataset.id}`); },
+  'bm-reopen': async el => {
+    if (!confirm('Reopen this week? It goes back to “working on it”.')) return;
+    await busy(el, async () => { await bmSave(el.dataset.school, el.dataset.week, { status: 'started' }); await refresh(); });
+  }
 };
+// Saves part of a school's work on a week (creates the row the first time).
+async function bmSave(sid, week, patch) {
+  week = Number(week);
+  const r = (await DB.upsert('bm_progress', { school_id: sid, week, ...patch }, 'school_id,week'))[0];
+  const i = S.bmProg.findIndex(p => p.school_id === sid && p.week === week);
+  if (r) { if (i >= 0) S.bmProg[i] = r; else S.bmProg.push(r); }
+  return r;
+}
+let bmTimer = null;
+// Saves every worksheet answer on the page (keeps answers to questions that have since been reworded).
+async function bmFlush(sid, week) {
+  clearTimeout(bmTimer); bmTimer = null;
+  const w = S._w[week], boxes = document.querySelectorAll(`textarea[data-act=bm-answer][data-school="${sid}"][data-week="${week}"]`);
+  if (!w || !boxes.length) return;
+  const answers = { ...((bmProg(sid, week) || {}).answers || {}) };
+  boxes.forEach(b => { answers[w.worksheet[Number(b.dataset.q)]] = b.value; });
+  await bmSave(sid, week, { answers });
+}
 const FORMS = {
   async school(f, d) {
     const row = { name: d.name, city: d.city || null, started: d.started || null, plan: d.plan, status: d.status, coach_id: d.coach_id || null,
@@ -547,6 +695,22 @@ const FORMS = {
     await DB.upsert('kpi_weekly', row, 'school_id,week_start');
     close(); await refresh(); toast('Numbers saved for the week of ' + fmtShort(wk));
   },
+  async bmw(f, d) {
+    const week = Number(d.week), split = t => t.split('\n').map(x => x.trim()).filter(Boolean);
+    if (!f.dataset.id && S._w[week]) throw new Error('Week ' + week + ' already exists.');
+    await DB.upsert('bm_weeks', { week, title: d.title, video_url: d.video_url || null, lesson: d.lesson || '', worksheet: split(d.worksheet || ''), todo: split(d.todo || ''), module: d.module || null, published: !!d.published }, 'week');
+    close(); await refresh(); toast('Week ' + week + ' saved');
+  },
+  async 'bm-done'(f, d) {
+    const s = S._s[f.dataset.school], wk = Number(f.dataset.week), moving = s.bm_week === wk;
+    if (bmTimer) await bmFlush(s.id, wk);
+    await bmSave(s.id, wk, { status: 'implemented', note: d.note || null });
+    await refresh(); toast(moving ? `Week ${wk} implemented. On to week ${wk + 1}.` : `Week ${wk} implemented.`);
+  },
+  async 'bm-coach'(f, d) {
+    await bmSave(f.dataset.school, f.dataset.week, { coach_note: d.coach_note || null });
+    await refresh(); toast('Note saved. The owner sees it on this week.');
+  },
   async 'ai-apply'(f, d) {
     const cl = S.calls.find(c => c.id === f.dataset.id), r = S.aiResult || {};
     const adds = (r.new_actions || []).filter((_, i) => d['n' + i]), ups = (r.action_updates || []).filter((_, i) => d['u' + i]);
@@ -572,6 +736,11 @@ document.addEventListener('change', async e => {
       await refresh(); toast(el.checked ? 'Done' : 'Back to open');
     });
   }
+  if (el.dataset.act === 'bm-todo') {
+    const w = S._w[el.dataset.week], p = bmProg(el.dataset.school, el.dataset.week) || {}, t = w.todo[Number(el.dataset.i)];
+    const set = new Set(p.todo_done || []); if (el.checked) set.add(t); else set.delete(t);
+    await busy(el, async () => { await bmSave(el.dataset.school, el.dataset.week, { todo_done: w.todo.filter(x => set.has(x)) }); el.closest('.todo').classList.toggle('done', el.checked); });
+  }
   if (el.dataset.act === 'bm-week') saveField(el.dataset.id, 'bm_week_after', el.value ? Number(el.value) : null);
   if (el.dataset.act === 'kpi-week') {
     const f = el.form, cur = kpisOf(f.dataset.id).find(k => k.week_start === monday(el.value)) || {};
@@ -583,6 +752,12 @@ document.addEventListener('input', e => {
   if (el.dataset.act === 'search') { S.q = el.value; const pos = el.selectionStart; draw(); const s = $('[data-act=search]'); s.focus(); s.setSelectionRange(pos, pos); }
   if (el.dataset.act === 'notes') saveField(el.dataset.id, 'notes', el.value);
   if (el.dataset.act === 'summary') saveField(el.dataset.id, 'summary', el.value);
+  if (el.dataset.act === 'bm-answer') {
+    const sv = $('#saved'); if (sv) sv.textContent = 'Saving…';
+    clearTimeout(bmTimer);
+    S.bmPending = [el.dataset.school, el.dataset.week];
+    bmTimer = setTimeout(() => bmFlush(el.dataset.school, el.dataset.week).then(() => { const e = $('#saved'); if (e) e.textContent = 'Saved'; }, err => toast('Not saved: ' + err.message)), 700);
+  }
   if (el.dataset.act === 'ghl-search') { S.ghlQ = el.value || ' '; const pos = el.selectionStart; ghlLinkForm(el.dataset.id); const s = $('[data-act=ghl-search]'); s.focus(); s.setSelectionRange(pos, pos); }
 });
 document.addEventListener('submit', async e => {
@@ -593,8 +768,12 @@ document.addEventListener('submit', async e => {
   await busy(btn, () => FORMS[f.dataset.form](f, formData(f)));
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-window.addEventListener('hashchange', () => { if (S.me) { close(); draw(); } });
-window.addEventListener('beforeunload', e => { if (saveTimer && $('#saved') && $('#saved').textContent === 'Saving…') { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('hashchange', () => {
+  if (!S.me) return;
+  if (bmTimer && S.bmPending) bmFlush(...S.bmPending).catch(err => toast('Not saved: ' + err.message)); // reads the answers before the page is redrawn
+  close(); draw();
+});
+window.addEventListener('beforeunload', e => { if ((saveTimer || bmTimer) && $('#saved') && $('#saved').textContent === 'Saving…') { e.preventDefault(); e.returnValue = ''; } });
 
 // ---------- sign-in ----------
 function authScreen(msg = '') {

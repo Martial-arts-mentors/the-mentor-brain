@@ -49,11 +49,23 @@
 
   // ---------------- demo (this browser only) ----------------
   function local() {
-    const KEY = 'mentor-brain-demo-v1', AS = 'mentor-brain-demo-as';
+    const KEY = 'mentor-brain-demo-v2', AS = 'mentor-brain-demo-as';
     let D = null;
     const save = () => localStorage.setItem(KEY, JSON.stringify(D));
     const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(16).slice(2) + Date.now());
-    const PK = { school_people: ['school_id', 'person_id'], programs: ['key'], settings: ['key'], kpi_weekly: ['school_id', 'week_start'] };
+    const PK = { school_people: ['school_id', 'person_id'], programs: ['key'], settings: ['key'], kpi_weekly: ['school_id', 'week_start'], bm_weeks: ['week'], bm_progress: ['school_id', 'week'] };
+    // What the database triggers do on bm_progress (see 0004_business_mastery.sql), for the demo.
+    function stamp(t, r, before) {
+      if (t !== 'bm_progress') return;
+      const now = new Date().toISOString(), me = (D.people.find(p => p.id === (localStorage.getItem(AS) === 'owner' ? D.demo_owner : D.demo_mam)) || {}).id;
+      r.answers = r.answers || {}; r.todo_done = r.todo_done || []; r.status = r.status || 'started';
+      r.updated_at = now; r.updated_by = me; r.created_at = r.created_at || now;
+      if (r.coach_note !== (before || {}).coach_note) r.coach_note_at = r.coach_note ? now : null;
+      if (r.status === 'implemented' && (before || {}).status !== 'implemented') {
+        r.implemented_at = now; r.implemented_by = me;
+        const sc = D.schools.find(x => x.id === r.school_id); if (sc && (!sc.bm_week || sc.bm_week === r.week)) sc.bm_week = r.week + 1;
+      } else if (r.status === 'started') { r.implemented_at = null; r.implemented_by = null; }
+    }
     const same = (x, m) => Object.entries(m).every(([k, v]) => x[k] === v);
     async function ready() {
       if (D) return;
@@ -83,12 +95,12 @@
     return {
       demo: true,
       async all(t, o) { await ready(); return applyOpts(D[t] || [], o); },
-      async insert(t, row) { await ready(); D[t] = D[t] || []; const r = defaults(t, row); D[t].push(r); save(); return r; },
-      async update(t, m, patch) { await ready(); const out = []; (D[t] || []).forEach(x => { if (same(x, m)) { Object.assign(x, patch); out.push(x); } }); save(); return out; },
+      async insert(t, row) { await ready(); D[t] = D[t] || []; const r = defaults(t, row); stamp(t, r, null); D[t].push(r); save(); return r; },
+      async update(t, m, patch) { await ready(); const out = []; (D[t] || []).forEach(x => { if (same(x, m)) { const b = { ...x }; Object.assign(x, patch); stamp(t, x, b); out.push(x); } }); save(); return out; },
       async upsert(t, row, onConflict) {
         await ready(); const cols = (onConflict || (PK[t] || ['id']).join(',')).split(',');
         const ex = (D[t] || []).find(x => cols.every(c => x[c] === row[c]));
-        if (ex) { Object.assign(ex, row); save(); return [ex]; }
+        if (ex) { const b = { ...ex }; Object.assign(ex, row); stamp(t, ex, b); save(); return [ex]; }
         return [await this.insert(t, row)];
       },
       async del(t, m) { await ready(); D[t] = (D[t] || []).filter(x => !same(x, m)); save(); return []; },

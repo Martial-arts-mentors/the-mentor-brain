@@ -120,9 +120,9 @@ School OS: the ADA Hub tables plus `school_id`. A school's numbers are rolled up
 ## 6. Build phases
 Each phase ends with something Mark can use. Screens are previewed on Mark's login first.
 
-### Phase 0: set-up (about 2 days) — built 16 Dec 2026, waiting on the Supabase project
+### Phase 0: set-up (about 2 days) — built 16 Dec 2026; database live on the "Martial Arts mentors" Supabase project
 - This repo: `site/`, `supabase/migrations/`, `supabase/functions/`, deploy workflows like AMA OS's.
-- A Supabase project ("MENTOR BRAIN") and a Cloudflare Pages site.
+- The Supabase project "Martial Arts mentors" and a Cloudflare Pages site.
 - Sign-in, `people` and roles, an empty home screen, and a demo mode with sample schools (like ADA's `?demo=1`).
 - MAM's GHL: Connections screen and a read-only connection check (section 4a).
 - **Done when:** Mark signs in and sees an empty Mentor Brain, and `?demo=1` shows sample schools.

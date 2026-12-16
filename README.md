@@ -5,8 +5,7 @@ progress, courses, Sales Lab practice and a School OS for client schools. It is 
 (`australian-martial-arts/ama-os`) and ADA Hub (`ADA-hub-better/hub`). The plan: [`docs/BUILD-PLAN.md`](docs/BUILD-PLAN.md).
 
 **Try it without signing in:** open the site with `?demo=1` (sample schools and people, stored only in that browser,
-nothing is sent). Use "View as" in the demo bar to see it as a MAM owner or as a school owner. Until `site/config.js` has a
-Supabase URL, the site always opens in demo mode.
+nothing is sent). Use "View as" in the demo bar to see it as a MAM owner or as a school owner.
 
 ## What is built (Phase 0)
 | Screen | Who | What it's for |
@@ -33,8 +32,9 @@ Supabase URL, the site always opens in demo mode.
 - Nothing that matters is deleted: people are turned off, schools are paused or ended.
 
 ## Set-up checklist
-1. **Supabase:** make a project "MENTOR BRAIN" (Sydney region). Put its URL and publishable key in `site/config.js`.
-2. **GitHub → Settings → Secrets and variables → Actions:** variable `SUPABASE_PROJECT_REF`; secrets `SUPABASE_DB_PASSWORD`
+1. **Supabase:** done. Project "Martial Arts mentors" (`cicdhquuwkxwmkshtkzg`, Sydney); its URL and publishable key are in
+   `site/config.js`. Migrations 0001 and 0002 were applied on 16 Dec 2026 and recorded in `mb_admin.schema_migrations`.
+2. **GitHub → Settings → Secrets and variables → Actions:** variable `SUPABASE_PROJECT_REF` = `cicdhquuwkxwmkshtkzg`; secrets `SUPABASE_DB_PASSWORD`
    and `SUPABASE_ACCESS_TOKEN`. Then merge to `main` (or run the "Supabase" workflow) to apply the migrations and deploy `mb-ghl`.
 3. **First owner:** in the Supabase SQL editor run
    `insert into public.people (email, name, mam_role) values ('<owner email>', '<owner name>', 'owner');` (kept out of this repo).

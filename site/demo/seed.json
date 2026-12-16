@@ -1277,5 +1277,330 @@
    "updated_at": "2026-12-06T09:00:00Z",
    "updated_by": "811d0007-7edc-4b9e-8b57-0d161a9648bd"
   }
+ ],
+ "courses": [
+  {
+   "id": "c0000000-0000-4000-8000-000000000001",
+   "program_key": "instructor_academy",
+   "title": "Instructor Academy (sample)",
+   "summary": "Sample course. How to run a class that students want to come back to.",
+   "published": true,
+   "included_platinum": false,
+   "pass_mark": 80,
+   "certificate": true,
+   "sort": 0,
+   "created_at": "2026-10-17T09:00:00Z",
+   "updated_at": "2026-11-26T09:00:00Z"
+  },
+  {
+   "id": "c0000000-0000-4000-8000-000000000011",
+   "program_key": "sales_lab",
+   "title": "Sales Lab (sample)",
+   "summary": "Sample course. Turning trial classes into members, without the pressure.",
+   "published": true,
+   "included_platinum": true,
+   "pass_mark": 80,
+   "certificate": true,
+   "sort": 10,
+   "created_at": "2026-10-17T09:00:00Z",
+   "updated_at": "2026-11-26T09:00:00Z"
+  },
+  {
+   "id": "c0000000-0000-4000-8000-000000000016",
+   "program_key": "ld_curriculum",
+   "title": "Little Dragons Curriculum (sample)",
+   "summary": "Sample draft. For 3 to 5 year olds.",
+   "published": false,
+   "included_platinum": false,
+   "pass_mark": 80,
+   "certificate": true,
+   "sort": 20,
+   "created_at": "2026-10-17T09:00:00Z",
+   "updated_at": "2026-11-26T09:00:00Z"
+  }
+ ],
+ "course_modules": [
+  {
+   "id": "d0000000-0000-4000-8000-000000000002",
+   "course_id": "c0000000-0000-4000-8000-000000000001",
+   "title": "Running a great class",
+   "sort": 10
+  },
+  {
+   "id": "d0000000-0000-4000-8000-000000000007",
+   "course_id": "c0000000-0000-4000-8000-000000000001",
+   "title": "Looking after students",
+   "sort": 20
+  },
+  {
+   "id": "d0000000-0000-4000-8000-000000000012",
+   "course_id": "c0000000-0000-4000-8000-000000000011",
+   "title": "The trial class",
+   "sort": 10
+  },
+  {
+   "id": "d0000000-0000-4000-8000-000000000017",
+   "course_id": "c0000000-0000-4000-8000-000000000016",
+   "title": "Term 1",
+   "sort": 10
+  }
+ ],
+ "lessons": [
+  {
+   "id": "e0000000-0000-4000-8000-000000000003",
+   "course_id": "c0000000-0000-4000-8000-000000000001",
+   "module_id": "d0000000-0000-4000-8000-000000000002",
+   "title": "The first five minutes",
+   "video_url": null,
+   "body": "Sample lesson. Greet every student by name. Start on time. Get them moving within a minute.",
+   "sort": 10
+  },
+  {
+   "id": "e0000000-0000-4000-8000-000000000004",
+   "course_id": "c0000000-0000-4000-8000-000000000001",
+   "module_id": "d0000000-0000-4000-8000-000000000002",
+   "title": "Keeping energy up",
+   "video_url": null,
+   "body": "Sample lesson. Short drills, clear counts, and praise that names exactly what the student did well.",
+   "sort": 20
+  },
+  {
+   "id": "e0000000-0000-4000-8000-000000000008",
+   "course_id": "c0000000-0000-4000-8000-000000000001",
+   "module_id": "d0000000-0000-4000-8000-000000000007",
+   "title": "Spotting a student who is struggling",
+   "video_url": null,
+   "body": "Sample lesson. Watch for students who hang back, avoid partners, or stop coming.",
+   "sort": 10
+  },
+  {
+   "id": "e0000000-0000-4000-8000-000000000009",
+   "course_id": "c0000000-0000-4000-8000-000000000001",
+   "module_id": "d0000000-0000-4000-8000-000000000007",
+   "title": "Talking to parents after class",
+   "video_url": null,
+   "body": "Sample lesson. One specific good thing about their child, every time you can.",
+   "sort": 20
+  },
+  {
+   "id": "e0000000-0000-4000-8000-000000000013",
+   "course_id": "c0000000-0000-4000-8000-000000000011",
+   "module_id": "d0000000-0000-4000-8000-000000000012",
+   "title": "Before the trial",
+   "video_url": null,
+   "body": "Sample lesson. Call the parent the day before. Ask what they hope their child gets from martial arts.",
+   "sort": 10
+  },
+  {
+   "id": "e0000000-0000-4000-8000-000000000014",
+   "course_id": "c0000000-0000-4000-8000-000000000011",
+   "module_id": "d0000000-0000-4000-8000-000000000012",
+   "title": "The end-of-class conversation",
+   "video_url": null,
+   "body": "Sample lesson. Ask how it went for them first. Then recommend the right program for their child.",
+   "sort": 20
+  },
+  {
+   "id": "e0000000-0000-4000-8000-000000000018",
+   "course_id": "c0000000-0000-4000-8000-000000000016",
+   "module_id": "d0000000-0000-4000-8000-000000000017",
+   "title": "Week 1 lesson plan",
+   "video_url": null,
+   "body": "Sample draft.",
+   "sort": 10
+  }
+ ],
+ "quiz_questions": [
+  {
+   "id": "f0000000-0000-4000-8000-000000000005",
+   "course_id": "c0000000-0000-4000-8000-000000000001",
+   "module_id": "d0000000-0000-4000-8000-000000000002",
+   "question": "When should the class start moving?",
+   "options": [
+    "Within a minute of starting",
+    "After a 10 minute talk",
+    "Whenever everyone has arrived"
+   ],
+   "sort": 10
+  },
+  {
+   "id": "f0000000-0000-4000-8000-000000000006",
+   "course_id": "c0000000-0000-4000-8000-000000000001",
+   "module_id": "d0000000-0000-4000-8000-000000000002",
+   "question": "What makes praise work best?",
+   "options": [
+    "Saying \"good job\" often",
+    "Naming exactly what the student did well",
+    "Saving it for gradings"
+   ],
+   "sort": 20
+  },
+  {
+   "id": "f0000000-0000-4000-8000-000000000010",
+   "course_id": "c0000000-0000-4000-8000-000000000001",
+   "module_id": "d0000000-0000-4000-8000-000000000007",
+   "question": "A student has missed two weeks. What do you do?",
+   "options": [
+    "Wait for them to come back",
+    "Check in with the family",
+    "Remove them from the roll"
+   ],
+   "sort": 10
+  },
+  {
+   "id": "f0000000-0000-4000-8000-000000000015",
+   "course_id": "c0000000-0000-4000-8000-000000000011",
+   "module_id": "d0000000-0000-4000-8000-000000000012",
+   "question": "What do you ask first after a trial class?",
+   "options": [
+    "How it went for them",
+    "Which payment plan they want",
+    "Whether they have questions about price"
+   ],
+   "sort": 10
+  }
+ ],
+ "quiz_keys": [
+  {
+   "question_id": "f0000000-0000-4000-8000-000000000005",
+   "answer": 0
+  },
+  {
+   "question_id": "f0000000-0000-4000-8000-000000000006",
+   "answer": 1
+  },
+  {
+   "question_id": "f0000000-0000-4000-8000-000000000010",
+   "answer": 1
+  },
+  {
+   "question_id": "f0000000-0000-4000-8000-000000000015",
+   "answer": 0
+  }
+ ],
+ "enrolments": [
+  {
+   "id": "a1000000-0000-4000-8000-000000000019",
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "course_id": "c0000000-0000-4000-8000-000000000001",
+   "source": "given",
+   "status": "active",
+   "ends": null,
+   "given_by": "37ea5557-fbab-47b3-bdf0-e8943960ac6e",
+   "created_at": "2026-11-25T09:00:00Z"
+  }
+ ],
+ "access_requests": [
+  {
+   "id": "a2000000-0000-4000-8000-000000000020",
+   "person_id": "811d0007-7edc-4b9e-8b57-0d161a9648bd",
+   "course_id": "c0000000-0000-4000-8000-000000000001",
+   "school_id": "70da3cf4-0b16-4a6a-9743-f28376af0450",
+   "note": "For my two new instructors too, if possible.",
+   "status": "pending",
+   "decided_by": null,
+   "decided_at": null,
+   "created_at": "2026-12-14T09:00:00Z"
+  }
+ ],
+ "lesson_progress": [
+  {
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "lesson_id": "e0000000-0000-4000-8000-000000000003",
+   "course_id": "c0000000-0000-4000-8000-000000000001",
+   "first_viewed_at": "2026-12-01T09:00:00Z",
+   "last_viewed_at": "2026-12-04T09:00:00Z",
+   "views": 2,
+   "done_at": "2026-12-04T09:00:00Z"
+  },
+  {
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "lesson_id": "e0000000-0000-4000-8000-000000000004",
+   "course_id": "c0000000-0000-4000-8000-000000000001",
+   "first_viewed_at": "2026-12-02T09:00:00Z",
+   "last_viewed_at": "2026-12-05T09:00:00Z",
+   "views": 1,
+   "done_at": "2026-12-05T09:00:00Z"
+  },
+  {
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "lesson_id": "e0000000-0000-4000-8000-000000000008",
+   "course_id": "c0000000-0000-4000-8000-000000000001",
+   "first_viewed_at": "2026-12-09T09:00:00Z",
+   "last_viewed_at": "2026-12-12T09:00:00Z",
+   "views": 3,
+   "done_at": "2026-12-12T09:00:00Z"
+  },
+  {
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "lesson_id": "e0000000-0000-4000-8000-000000000009",
+   "course_id": "c0000000-0000-4000-8000-000000000001",
+   "first_viewed_at": "2026-12-09T09:00:00Z",
+   "last_viewed_at": "2026-12-12T09:00:00Z",
+   "views": 1,
+   "done_at": null
+  },
+  {
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "lesson_id": "e0000000-0000-4000-8000-000000000013",
+   "course_id": "c0000000-0000-4000-8000-000000000011",
+   "first_viewed_at": "2026-11-13T09:00:00Z",
+   "last_viewed_at": "2026-11-16T09:00:00Z",
+   "views": 1,
+   "done_at": "2026-11-16T09:00:00Z"
+  },
+  {
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "lesson_id": "e0000000-0000-4000-8000-000000000014",
+   "course_id": "c0000000-0000-4000-8000-000000000011",
+   "first_viewed_at": "2026-11-13T09:00:00Z",
+   "last_viewed_at": "2026-11-16T09:00:00Z",
+   "views": 2,
+   "done_at": "2026-11-16T09:00:00Z"
+  }
+ ],
+ "quiz_results": [
+  {
+   "id": "a3000000-0000-4000-8000-000000000021",
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "module_id": "d0000000-0000-4000-8000-000000000002",
+   "course_id": "c0000000-0000-4000-8000-000000000001",
+   "score": 1,
+   "total": 2,
+   "passed": false,
+   "answers": {},
+   "taken_at": "2026-12-05T10:00:00Z"
+  },
+  {
+   "id": "a3000000-0000-4000-8000-000000000022",
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "module_id": "d0000000-0000-4000-8000-000000000002",
+   "course_id": "c0000000-0000-4000-8000-000000000001",
+   "score": 2,
+   "total": 2,
+   "passed": true,
+   "answers": {},
+   "taken_at": "2026-12-05T11:00:00Z"
+  },
+  {
+   "id": "a3000000-0000-4000-8000-000000000023",
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "module_id": "d0000000-0000-4000-8000-000000000012",
+   "course_id": "c0000000-0000-4000-8000-000000000011",
+   "score": 1,
+   "total": 1,
+   "passed": true,
+   "answers": {},
+   "taken_at": "2026-11-16T09:00:00Z"
+  }
+ ],
+ "certificates": [
+  {
+   "id": "a4000000-0000-4000-8000-000000000024",
+   "code": "SAMPLE0001",
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "course_id": "c0000000-0000-4000-8000-000000000011",
+   "issued_at": "2026-11-16T09:00:00Z"
+  }
  ]
 }

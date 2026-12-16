@@ -49,13 +49,22 @@
 
   // ---------------- demo (this browser only) ----------------
   function local() {
-    const KEY = 'mentor-brain-demo-v2', AS = 'mentor-brain-demo-as';
+    const KEY = 'mentor-brain-demo-v3', AS = 'mentor-brain-demo-as';
     let D = null;
     const save = () => localStorage.setItem(KEY, JSON.stringify(D));
     const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(16).slice(2) + Date.now());
-    const PK = { school_people: ['school_id', 'person_id'], programs: ['key'], settings: ['key'], kpi_weekly: ['school_id', 'week_start'], bm_weeks: ['week'], bm_progress: ['school_id', 'week'] };
+    const PK = { school_people: ['school_id', 'person_id'], programs: ['key'], settings: ['key'], kpi_weekly: ['school_id', 'week_start'], bm_weeks: ['week'], bm_progress: ['school_id', 'week'], quiz_keys: ['question_id'], lesson_progress: ['person_id', 'lesson_id'] };
+    const meId = () => (localStorage.getItem(AS) === 'owner' ? D.demo_owner : D.demo_mam);
     // What the database triggers do on bm_progress (see 0004_business_mastery.sql), for the demo.
     function stamp(t, r, before) {
+      if (t === 'access_requests' && r.status !== (before || {}).status && before) {
+        r.decided_by = meId(); r.decided_at = new Date().toISOString();
+        if (r.status === 'approved') {
+          const e = D.enrolments.find(x => x.person_id === r.person_id && x.course_id === r.course_id);
+          if (e) Object.assign(e, { status: 'active', ends: null, source: 'request', given_by: meId() });
+          else D.enrolments.push({ id: uid(), person_id: r.person_id, course_id: r.course_id, source: 'request', status: 'active', ends: null, given_by: meId(), created_at: new Date().toISOString() });
+        }
+      }
       if (t !== 'bm_progress') return;
       const now = new Date().toISOString(), me = (D.people.find(p => p.id === (localStorage.getItem(AS) === 'owner' ? D.demo_owner : D.demo_mam)) || {}).id;
       r.answers = r.answers || {}; r.todo_done = r.todo_done || []; r.status = r.status || 'started';
@@ -104,8 +113,33 @@
         return [await this.insert(t, row)];
       },
       async del(t, m) { await ready(); D[t] = (D[t] || []).filter(x => !same(x, m)); save(); return []; },
-      async rpc(n) {
+      async rpc(n, a = {}) {
         await ready();
+        const now = new Date().toISOString(), me = meId();
+        // What the database functions in 0005_courses.sql do, for the demo (no access checks here: the app hides what you can't open).
+        const progress = (lid, f) => {
+          const l = D.lessons.find(x => x.id === lid); let r = D.lesson_progress.find(x => x.person_id === me && x.lesson_id === lid);
+          if (!r) { r = { person_id: me, lesson_id: lid, course_id: l.course_id, first_viewed_at: now, last_viewed_at: now, views: 0, done_at: null }; D.lesson_progress.push(r); }
+          f(r); save(); return r;
+        };
+        if (n === 'view_lesson') return progress(a.p_lesson, r => { r.views++; r.last_viewed_at = now; });
+        if (n === 'finish_lesson') return progress(a.p_lesson, r => { r.done_at = a.p_done ? (r.done_at || now) : null; });
+        if (n === 'submit_quiz') {
+          const m = D.course_modules.find(x => x.id === a.p_module), c = D.courses.find(x => x.id === m.course_id);
+          const qs = D.quiz_questions.filter(q => q.module_id === m.id), key = q => (D.quiz_keys.find(k => k.question_id === q.id) || {}).answer;
+          const score = qs.filter(q => a.p_answers[q.id] === key(q)).length;
+          const r = { id: uid(), person_id: me, module_id: m.id, course_id: c.id, score, total: qs.length, passed: score * 100 >= qs.length * c.pass_mark, answers: a.p_answers, taken_at: now };
+          D.quiz_results.push(r); save(); return r;
+        }
+        if (n === 'claim_certificate') {
+          const lids = D.lessons.filter(l => l.course_id === a.p_course).map(l => l.id);
+          if (lids.some(id => !D.lesson_progress.some(x => x.person_id === me && x.lesson_id === id && x.done_at))) throw new Error('Finish every lesson first.');
+          const mods = D.course_modules.filter(m => m.course_id === a.p_course && D.quiz_questions.some(q => q.module_id === m.id));
+          if (mods.some(m => !D.quiz_results.some(x => x.person_id === me && x.module_id === m.id && x.passed))) throw new Error('Pass every quiz first.');
+          let c = D.certificates.find(x => x.person_id === me && x.course_id === a.p_course);
+          if (!c) { c = { id: uid(), code: Math.random().toString(16).slice(2, 12).toUpperCase(), person_id: me, course_id: a.p_course, issued_at: now }; D.certificates.push(c); save(); }
+          return c;
+        }
         if (n === 'link_me') { const as = localStorage.getItem(AS) || 'mam'; return D.people.find(p => p.id === (as === 'owner' ? D.demo_owner : D.demo_mam)) || null; }
         throw new Error('unknown rpc ' + n);
       },

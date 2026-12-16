@@ -147,7 +147,7 @@ Each phase ends with something Mark can use. Screens are previewed on Mark's log
 - Each week can name a School OS module it switches on (for example, week 34 offers the holiday camp module).
 - **Done when:** one client school works through a real week in the portal and Mark sees it on the coach view.
 
-### Phase 4: courses (about 2 weeks)
+### Phase 4: courses (about 2 weeks) — built 16 Dec 2026 (course content still to be copied out of GHL; GHL order webhooks moved to Phase 8)
 - A course player: video, notes, a quiz per module, progress, and a certificate. Videos carry the viewer's name as a watermark and every view is logged (from the AMA instructor courses plan).
 - Instructor Academy, Sales Lab, Little Dragons Curriculum and Resources, and Staff Onboarding are moved out of GHL. The GHL API can't export courses, so the lessons are copied from the course pages or exported by Mark.
 - Access comes from enrolments: Stripe, Platinum, or a coach approving a request (the AMA `TRAINREQ` flow, but the access is given automatically once approved).

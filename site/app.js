@@ -1,6 +1,7 @@
 // The Mentor Brain: one file, no build step.
 // Phase 0: sign-in, people and roles, client schools, programs, GHL connection, demo mode.
 // Phase 1: school pages with a health check, coaching calls (notes, Claude summary, actions), the actions list, weekly numbers.
+// Phase 3: Business Mastery weeks and the owner portal. Phase 4: courses (modules, lessons, quizzes, access, certificates).
 (() => {
 'use strict';
 // ---------- helpers ----------
@@ -33,6 +34,8 @@ const ICON = {
   programs: '<path d="M4 5h7v14H4zM13 5h7v14h-7z"/><path d="M6.5 9h2M15.5 9h2"/>',
   connections: '<path d="M9 15l6-6"/><path d="M11 6l1.5-1.5a4 4 0 0 1 5.7 5.7L16.7 11.7M13 18l-1.5 1.5a4 4 0 0 1-5.7-5.7L7.3 12.3"/>',
   school: '<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/>',
+  courses: '<path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/><path d="M21 8v6"/>',
+  learn: '<path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/><path d="M21 8v6"/>',
   bm: '<path d="M4 5.5C6.5 4.3 9.5 4.3 12 6c2.5-1.7 5.5-1.7 8-.5V19c-2.5-1.2-5.5-1.2-8 .5-2.5-1.7-5.5-1.7-8-.5z"/><path d="M12 6v13.5"/>'
 };
 const BMSTATUS = { none: 'Not started', started: 'Working on it', implemented: 'Implemented' };
@@ -43,9 +46,15 @@ const S = { me: null, view: '', arg: '', filter: 'active', q: '', ghl: null, act
 const isMam = () => !!(S.me && S.me.mam_role);
 const isMamAdmin = () => isMam() && ['owner', 'admin'].includes(S.me.mam_role);
 async function load() {
-  const base = ['people', 'schools', 'school_people', 'programs', 'calls', 'actions', 'kpi_weekly', 'bm_weeks', 'bm_progress'];
+  const base = ['people', 'schools', 'school_people', 'programs', 'calls', 'actions', 'kpi_weekly', 'bm_weeks', 'bm_progress',
+    'courses', 'course_modules', 'lessons', 'quiz_questions', 'enrolments', 'access_requests', 'lesson_progress', 'quiz_results', 'certificates'];
   const got = await Promise.all(base.map(t => DB.all(t)));
-  [S.people, S.schools, S.sp, S.programs, S.calls, S.actions, S.kpis, S.bmWeeks, S.bmProg] = got;
+  [S.people, S.schools, S.sp, S.programs, S.calls, S.actions, S.kpis, S.bmWeeks, S.bmProg,
+    S.courses, S.modules, S.lessons, S.questions, S.enrol, S.requests, S.lp, S.qr, S.certs] = got;
+  S.keys = isMam() ? await DB.all('quiz_keys') : [];
+  if (!isMam()) S.courses = S.courses.filter(c => c.published); // the database already does this; the demo doesn't
+  S.courses.sort((a, b) => a.sort - b.sort || a.title.localeCompare(b.title));
+  S._c = Object.fromEntries(S.courses.map(c => [c.id, c]));
   if (!isMam()) S.bmWeeks = S.bmWeeks.filter(w => w.published); // the database already does this; the demo doesn't
   S.bmWeeks.sort((a, b) => a.week - b.week);
   S._w = Object.fromEntries(S.bmWeeks.map(w => [w.week, w]));
@@ -137,18 +146,19 @@ const busy = async (btn, fn) => { if (btn) btn.disabled = true; try { await fn()
 const go = h => { if (location.hash === '#' + h) draw(); else location.hash = h; };
 
 // ---------- shell ----------
-const NAV_MAM = [['clients', 'Clients'], ['actions', 'Actions'], ['bm', 'Business Mastery'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
-const PARENT = { school: 'clients', call: 'clients', week: 'bm' };
+const NAV_MAM = [['clients', 'Clients'], ['actions', 'Actions'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
+const PARENT = { school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses' };
+const PARENT_SCHOOL = { week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn' };
 function shell(inner) {
-  const nav = isMam() ? NAV_MAM : [['school', 'My school']];
-  const on = isMam() ? (PARENT[S.view] || S.view) : 'school';
-  const overdue = isMam() ? S.actions.filter(isOverdue).length : 0;
+  const nav = isMam() ? NAV_MAM : [['school', 'My school'], ['learn', 'Courses']];
+  const on = isMam() ? (PARENT[S.view] || S.view) : (PARENT_SCHOOL[S.view] || S.view);
+  const overdue = isMam() ? S.actions.filter(isOverdue).length : 0, asking = isMam() ? S.requests.filter(r => r.status === 'pending').length : 0;
   const demoBar = DB.demo ? `<div class="demo">Demo: sample schools and people, stored in this browser only. Nothing is sent.
     <label>View as <select data-act="view-as">${opts({ mam: 'MAM owner', owner: 'School owner' }, DB.viewingAs())}</select></label>
     <button data-act="demo-reset">Reset demo</button></div>` : '';
   return `<div class="shell"><nav class="side" aria-label="Main">
     <div class="logo"><img src="img/icon.svg" alt=""><div><b>The Mentor Brain</b><div class="tiny muted">Martial Arts Mentors</div></div></div>
-    <div class="nav">${nav.map(([k, t]) => `<a href="#${k}" class="${on === k ? 'on' : ''}">${icon(k)}<span>${t}</span>${k === 'actions' && overdue ? `<b class="count" title="Overdue">${overdue}</b>` : ''}</a>`).join('')}</div>
+    <div class="nav">${nav.map(([k, t]) => `<a href="#${k}" class="${on === k ? 'on' : ''}">${icon(k)}<span>${t}</span>${k === 'actions' && overdue ? `<b class="count" title="Overdue">${overdue}</b>` : ''}${k === 'courses' && asking ? `<b class="count" title="Asking for access">${asking}</b>` : ''}</a>`).join('')}</div>
     <div class="me"><div class="b">${esc(S.me.name)}</div><div class="muted tiny">${esc(MAMROLE[S.me.mam_role] || 'School team')}</div>
       ${DB.demo ? '' : '<button class="link" data-act="sign-out">Sign out</button>'}</div>
   </nav><main class="main">${demoBar}${inner}</main></div>`;
@@ -227,7 +237,7 @@ function vSchool(id) {
         ${done.length ? `<details><summary class="muted small">Recently done</summary><div class="list">${done.map(a => actionRow(a)).join('')}</div></details>` : ''}</div>
     </div>
     <div class="card stack gap-top"><div class="row between"><h2>Weekly numbers</h2><button class="btn sm" data-act="kpi-new" data-id="${id}">Add a week</button></div>${numbersTable(id)}</div>
-    <div class="gap-top">${bmCard(id)}</div>
+    <div class="grid two gap-top">${bmCard(id)}${trainingCard(id)}</div>
     <div class="grid two gap-top">
       <div class="card stack"><h2>Coaching calls</h2><div class="list">${callsOf(id).map(cl => `<a class="item tap" href="#call/${cl.id}">
           <span class="grow"><span class="t">${esc(fmtD(cl.call_date))}</span><span class="s">${esc((S._p[cl.coach_id] || {}).name || '')}${cl.summary ? ' · ' + esc(cl.summary.split('\n')[0]).slice(0, 110) : ''}</span></span>
@@ -403,13 +413,14 @@ function vBM() {
       <span class="grow"><span class="t">${esc(S._s[p.school_id].name)}: ${esc(weekTitle(p.week))}</span><span class="s">${esc(ago(p.implemented_at))}${p.note ? ' · “' + esc(p.note) + '”' : ''}</span></span>
       ${p.coach_note ? pill('Coach replied', 'ok') : pill('Needs a coach’s note', 'warn')}</a>`).join('') || '<div class="empty">Nothing yet.</div>'}</div></div>`;
 }
-function videoEmbed(url) {
+function videoEmbed(url, mark) {
   if (!url) return '';
   let m, src = null;
   if ((m = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/))) src = 'https://www.youtube-nocookie.com/embed/' + m[1];
   else if ((m = url.match(/vimeo\.com\/(?:video\/)?(\d+)/))) src = 'https://player.vimeo.com/video/' + m[1];
   else if ((m = url.match(/loom\.com\/(?:share|embed)\/(\w+)/))) src = 'https://www.loom.com/embed/' + m[1];
-  if (src) return `<div class="video"><iframe src="${esc(src)}" title="Lesson video" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>`;
+  const wm = mark ? `<div class="wm" aria-hidden="true">${esc(S.me.name)} · ${esc(S.me.email)} · ${esc(fmtD(today()))}</div>` : '';
+  if (src) return `<div class="video"><iframe src="${esc(src)}" title="Lesson video" allow="fullscreen; picture-in-picture" allowfullscreen loading="lazy"></iframe>${wm}</div>`;
   return /^https:\/\//.test(url) ? `<p><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Watch the lesson</a></p>` : '';
 }
 function vWeek(sid, n) {
@@ -469,6 +480,198 @@ function bmCard(sid, { title = 'Business Mastery', open = true } = {}) {
     ${b.p && b.p.coach_note && !isMam() ? `<p class="note small"><b>From your coach:</b> ${esc(b.p.coach_note)}</p>` : ''}
     ${past.length ? `<div class="list">${past.map(p => `<a class="item tap" href="#week/${sid}/${p.week}"><span class="grow"><span class="t">${esc(weekTitle(p.week))}</span>
       <span class="s">${p.status === 'implemented' ? 'Implemented ' + esc(ago(p.implemented_at || p.updated_at)) : 'Last worked on ' + esc(ago(p.updated_at))}${p.coach_note ? ' · coach replied' : ''}</span></span>${bmPill(p.status)}</a>`).join('')}</div>` : ''}</div>`;
+}
+
+// ---------- Courses ----------
+const SOURCE = { given: 'Given by MAM', request: 'Approved request', order: 'Bought', platinum: 'Included with Platinum' };
+const byName = (a, b) => a.name.localeCompare(b.name);
+const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const modulesOf = cid => S.modules.filter(m => m.course_id === cid).sort((a, b) => a.sort - b.sort || a.title.localeCompare(b.title));
+const lessonsIn = mid => S.lessons.filter(l => l.module_id === mid).sort((a, b) => a.sort - b.sort || a.title.localeCompare(b.title));
+const questionsIn = mid => S.questions.filter(q => q.module_id === mid).sort((a, b) => a.sort - b.sort || String(a.id).localeCompare(String(b.id)));
+const lessonsOf = cid => modulesOf(cid).flatMap(m => lessonsIn(m.id));
+const quizModules = cid => modulesOf(cid).filter(m => questionsIn(m.id).length);
+const enrolOf = (pid, cid) => S.enrol.find(e => e.person_id === pid && e.course_id === cid);
+const liveEnrol = e => e && e.status === 'active' && (!e.ends || e.ends >= today());
+const atPlatinum = pid => schoolsOf(pid).some(x => x.s.plan === 'platinum' && x.s.status === 'active');
+// How a person gets a course (null = no access). Mirrors can_take() in the database, which is what really decides.
+function accessOf(pid, cid) {
+  const c = S._c[cid]; if (!c) return null;
+  const p = S._p[pid];
+  if (p && p.mam_role) return 'mam';
+  if (!c.published) return null;
+  const e = enrolOf(pid, cid); if (liveEnrol(e)) return e.source;
+  return c.included_platinum && atPlatinum(pid) ? 'platinum' : null;
+}
+function progressOf(pid, cid) {
+  const ls = lessonsOf(cid), qm = quizModules(cid);
+  const lp = S.lp.filter(x => x.person_id === pid && x.course_id === cid);
+  const done = ls.filter(l => lp.some(x => x.lesson_id === l.id && x.done_at)).length;
+  const passed = qm.filter(m => S.qr.some(r => r.person_id === pid && r.module_id === m.id && r.passed)).length;
+  const steps = ls.length + qm.length, pct = steps ? Math.round(((done + passed) / steps) * 100) : 0;
+  const last = lp.reduce((m, x) => (x.last_viewed_at > m ? x.last_viewed_at : m), '');
+  const cert = S.certs.find(x => x.person_id === pid && x.course_id === cid);
+  return { done, total: ls.length, passed, quizzes: qm.length, pct, started: lp.length > 0, last, views: lp.reduce((n, x) => n + (x.views || 0), 0), cert, complete: steps > 0 && done === ls.length && passed === qm.length };
+}
+const bar = pct => `<span class="bar-wrap" role="img" aria-label="${pct}% done"><span class="bar-fill" style="width:${pct}%"></span></span>`;
+const lessonDone = (lid) => S.lp.some(x => x.person_id === S.me.id && x.lesson_id === lid && x.done_at);
+
+// MAM: the course list and requests
+function vCourses() {
+  const pend = S.requests.filter(r => r.status === 'pending').sort((a, b) => a.created_at.localeCompare(b.created_at));
+  const learners = cid => new Set(S.enrol.filter(e => e.course_id === cid && liveEnrol(e)).map(e => e.person_id)
+    .concat(S._c[cid].included_platinum ? S.people.filter(p => !p.mam_role && atPlatinum(p.id)).map(p => p.id) : [])).size;
+  return head('Courses', 'MAM’s courses for school owners and their staff. Who can take each one, and how far they’ve got.', isMamAdmin() ? '<button class="btn pri" data-act="course-new">Add a course</button>' : '') +
+    (pend.length ? `<div class="card stack"><h2>Asking for access (${pend.length})</h2><div class="list">${pend.map(r => { const p = S._p[r.person_id] || {}, s = S._s[r.school_id]; return `<div class="item">
+      <span class="grow"><span class="t">${esc(p.name)} wants ${esc((S._c[r.course_id] || {}).title)}</span><span class="s">${esc([s && s.name, ago(r.created_at)].filter(Boolean).join(' · '))}${r.note ? ' · “' + esc(r.note) + '”' : ''}</span></span>
+      <button class="btn sm pri" data-act="req-approve" data-id="${r.id}">Give access</button><button class="btn sm" data-act="req-decline" data-id="${r.id}">Decline</button></div>`; }).join('')}</div></div>` : '') +
+    `<div class="card gap-top"><div class="list">${S.courses.map(c => { const certs = S.certs.filter(x => x.course_id === c.id).length; return `<a class="item tap" href="#course/${c.id}">
+      <span class="grow"><span class="t">${esc(c.title)}</span><span class="s">${esc([plural(modulesOf(c.id).length, 'module'), plural(lessonsOf(c.id).length, 'lesson'), plural(quizModules(c.id).length, 'quiz', 'quizzes')].join(' · '))}</span></span>
+      <span class="cols"><span><small>Can take it</small>${learners(c.id)}</span><span><small>Certificates</small>${certs}</span></span>
+      <span class="row">${c.included_platinum ? pill('With Platinum', 'platinum') : ''}${c.published ? pill('Published', 'ok') : pill('Draft', 'warn')}</span></a>`; }).join('') || `<div class="empty">No courses yet.${isMamAdmin() ? ' Add the first one.' : ''}</div>`}</div></div>
+    <p class="muted small">Videos show the viewer’s name over them and every view is logged. For videos that can’t be downloaded, host them privately (for example Vimeo with privacy set to this site only).</p>`;
+}
+// MAM: one course, its content and its learners
+function vCourse(id) {
+  const c = S._c[id]; if (!c) return head('Course not found', '', '', ['courses', 'Courses']);
+  const adm = isMamAdmin(), mods = modulesOf(id);
+  const people = S.people.filter(p => !p.mam_role && (accessOf(p.id, id) || enrolOf(p.id, id) || progressOf(p.id, id).started)).sort(byName);
+  const facts = [['Program', ((S.programs.find(p => p.key === c.program_key) || {}).name) || '–'], ['Pass mark', c.pass_mark + '%'], ['Certificate', c.certificate ? 'Yes' : 'No'], ['Included with Platinum', c.included_platinum ? 'Yes' : 'No']];
+  return head(c.title, c.published ? 'Published' : 'Draft: only MAM can see it', `<a class="btn" href="#learn/${id}">See it as a learner</a>${adm ? `<button class="btn" data-act="course-edit" data-id="${id}">Edit details</button>` : ''}`, ['courses', 'Courses']) +
+    `<div class="card stack">${c.summary ? `<p class="pre">${esc(c.summary)}</p>` : ''}<dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></div>
+    <div class="card stack gap-top"><div class="row between"><h2>Content</h2>${adm ? `<button class="btn sm" data-act="module-new" data-id="${id}">Add a module</button>` : ''}</div>
+      ${mods.map((m, i) => `<div class="module"><div class="row between"><h3 class="mtitle">${i + 1}. ${esc(m.title)}</h3>
+          ${adm ? `<span class="row"><button class="link" data-act="module-edit" data-id="${m.id}">Rename</button><button class="link" data-act="lesson-new" data-id="${m.id}">Add a lesson</button><button class="link" data-act="quiz-edit" data-id="${m.id}">${questionsIn(m.id).length ? 'Edit quiz' : 'Add a quiz'}</button></span>` : ''}</div>
+        <div class="list">${lessonsIn(m.id).map(l => `<div class="item"><span class="grow"><span class="t">${esc(l.title)}</span><span class="s">${l.video_url ? 'Video' : 'No video'}${l.body ? ' · notes' : ''}</span></span>
+          <a class="link" href="#lesson/${l.id}">Open</a>${adm ? `<button class="link" data-act="lesson-edit" data-id="${l.id}">Edit</button>` : ''}</div>`).join('') || '<div class="empty">No lessons yet.</div>'}
+          ${questionsIn(m.id).length ? `<div class="item"><span class="grow"><span class="t">Quiz</span><span class="s">${questionsIn(m.id).length} question${questionsIn(m.id).length === 1 ? '' : 's'} · pass mark ${c.pass_mark}%</span></span><a class="link" href="#quiz/${m.id}">Open</a></div>` : ''}</div></div>`).join('') || '<div class="empty">No modules yet.</div>'}</div>
+    <div class="card stack gap-top"><div class="row between"><h2>Learners</h2><button class="btn sm" data-act="enrol-new" data-id="${id}">Give someone access</button></div>
+      ${people.length ? `<div class="tablewrap"><table class="nums learners"><thead><tr><th>Person</th><th>School</th><th>Access</th><th>Progress</th><th>Quizzes</th><th>Views</th><th>Last opened</th><th>Certificate</th><th></th></tr></thead><tbody>
+      ${people.map(p => { const a = accessOf(p.id, id), pr = progressOf(p.id, id), e = enrolOf(p.id, id); return `<tr><td>${esc(p.name)}</td><td>${esc(schoolsOf(p.id).map(x => x.s.name).join(', '))}</td>
+        <td>${a ? esc(SOURCE[a] || a) : `<span class="muted">${e ? 'Ended' : 'None'}</span>`}</td><td>${bar(pr.pct)} ${pr.done}/${pr.total}</td><td>${pr.passed}/${pr.quizzes}</td><td>${pr.views}</td>
+        <td>${pr.last ? esc(ago(pr.last)) : '–'}</td><td>${pr.cert ? `<a href="#cert/${pr.cert.id}">${esc(fmtShort(pr.cert.issued_at.slice(0, 10)))}</a>` : '–'}</td>
+        <td>${liveEnrol(e) ? `<button class="link" data-act="enrol-end" data-id="${e.id}">End access</button>` : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty">Nobody has access yet.</div>'}
+      ${c.included_platinum ? '<p class="muted small">Everyone at an active Platinum school can take this course without being given access.</p>' : ''}</div>`;
+}
+function courseForm(c = {}) {
+  modal(c.id ? 'Edit course' : 'Add a course', `<form data-form="course" data-id="${c.id || ''}" class="stack">
+    <label>Title<input name="title" required value="${esc(c.title)}"></label>
+    <label>What it’s about<textarea name="summary" rows="3">${esc(c.summary || '')}</textarea></label>
+    <div class="two"><label>Program<select name="program_key"><option value="">None</option>${S.programs.map(p => `<option value="${p.key}"${p.key === c.program_key ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+      <label>Quiz pass mark (%)<input type="number" min="1" max="100" name="pass_mark" value="${esc(c.pass_mark || 80)}"></label></div>
+    <label class="check"><input type="checkbox" name="certificate" ${c.certificate !== false ? 'checked' : ''}> Certificate when finished</label>
+    <label class="check"><input type="checkbox" name="included_platinum" ${c.included_platinum ? 'checked' : ''}> Included with Platinum: everyone at an active Platinum school can take it</label>
+    <label class="check"><input type="checkbox" name="published" ${c.published ? 'checked' : ''}> Published: people with access can take it</label>
+    <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
+}
+function moduleForm(m) {
+  modal(m.id ? 'Rename module' : 'Add a module', `<form data-form="module" data-id="${m.id || ''}" data-course="${m.course_id}" class="stack">
+    <label>Title<input name="title" required value="${esc(m.title)}"></label>
+    <label>Position<input type="number" name="sort" value="${esc(m.sort ?? (Math.max(0, ...modulesOf(m.course_id).map(x => x.sort)) + 10))}"></label>
+    <p class="muted small">Modules show in order of position, lowest first.</p>
+    <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button>
+      ${m.id && !lessonsIn(m.id).length && !questionsIn(m.id).length ? `<button class="btn" type="button" data-act="module-del" data-id="${m.id}">Remove (it’s empty)</button>` : ''}</div></form>`);
+}
+function lessonForm(l) {
+  const mods = modulesOf(l.course_id), used = l.id && S.lp.some(x => x.lesson_id === l.id);
+  modal(l.id ? 'Edit lesson' : 'Add a lesson', `<form data-form="lesson" data-id="${l.id || ''}" data-course="${l.course_id}" class="stack">
+    <label>Title<input name="title" required value="${esc(l.title)}"></label>
+    <div class="two"><label>Module<select name="module_id">${mods.map(m => `<option value="${m.id}"${m.id === l.module_id ? ' selected' : ''}>${esc(m.title)}</option>`).join('')}</select></label>
+      <label>Position<input type="number" name="sort" value="${esc(l.sort ?? (Math.max(0, ...lessonsIn(l.module_id).map(x => x.sort)) + 10))}"></label></div>
+    <label>Video link (YouTube, Vimeo or Loom; optional)<input name="video_url" value="${esc(l.video_url || '')}" placeholder="https://"></label>
+    <label>Lesson notes<textarea name="body" rows="8">${esc(l.body || '')}</textarea></label>
+    <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button>
+      ${l.id && !used ? `<button class="btn" type="button" data-act="lesson-del" data-id="${l.id}">Remove</button>` : ''}</div>
+    ${used ? '<p class="muted small">People have opened this lesson, so it can’t be removed (their progress would go with it).</p>' : ''}</form>`, true);
+}
+function quizForm(mid) {
+  const m = S.modules.find(x => x.id === mid), qs = questionsIn(mid);
+  const key = q => (S.keys.find(k => k.question_id === q.id) || {}).answer;
+  const block = (q, i) => `<fieldset class="qedit"><legend>Question ${i + 1}</legend>
+    <input type="hidden" name="id${i}" value="${esc(q.id || '')}">
+    <label>Question<input name="q${i}" value="${esc(q.question || '')}"></label>
+    <label>Options, one per line (2 to 6)<textarea name="o${i}" rows="4">${esc((q.options || []).join('\n'))}</textarea></label>
+    <label class="inline">Right answer is option number <input type="number" min="1" max="6" name="a${i}" value="${key(q) != null ? key(q) + 1 : 1}"></label></fieldset>`;
+  modal('Quiz: ' + m.title, `<form data-form="quiz" data-id="${mid}" class="stack">
+    ${qs.map(block).join('')}${block({}, qs.length)}
+    <p class="muted small">Fill in the last box to add a question. Clear a question’s text to remove it. Learners never see the right answers.</p>
+    <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`, true);
+}
+function enrolForm(cid) {
+  const pick = S.people.filter(p => p.active && !p.mam_role && !liveEnrol(enrolOf(p.id, cid))).sort(byName);
+  modal('Give access to ' + S._c[cid].title, `<form data-form="enrol" data-id="${cid}" class="stack">
+    <label>Person<select name="person_id" required><option value="">Pick someone</option>${pick.map(p => `<option value="${p.id}">${esc(p.name)}${schoolsOf(p.id).length ? ' (' + esc(schoolsOf(p.id).map(x => x.s.name).join(', ')) + ')' : ''}</option>`).join('')}</select></label>
+    <label>Access ends (optional)<input type="date" name="ends"></label>
+    <p class="muted small">They see the course next time they open Courses. Nothing is sent to them.</p>
+    <div class="row"><button class="btn pri" type="submit">Give access</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
+}
+
+// Learners: their courses
+function vLearn() {
+  const pub = S.courses.filter(c => c.published || isMam());
+  const mine = pub.filter(c => accessOf(S.me.id, c.id)), rest = pub.filter(c => !accessOf(S.me.id, c.id));
+  const req = cid => S.requests.filter(r => r.person_id === S.me.id && r.course_id === cid).sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  return head('Courses', isMam() ? 'What learners see. As MAM staff you can open every course, drafts included.' : 'Your courses from Martial Arts Mentors.') +
+    `<div class="card stack"><h2>Your courses</h2><div class="list">${mine.map(c => { const pr = progressOf(S.me.id, c.id); return `<a class="item tap" href="#learn/${c.id}">
+      <span class="grow"><span class="t">${esc(c.title)}</span><span class="s">${pr.cert ? 'Finished · certificate' : pr.started ? `${pr.done} of ${pr.total} lessons${pr.quizzes ? `, ${pr.passed} of ${pr.quizzes} quizzes` : ''}` : 'Not started'}</span></span>
+      ${bar(pr.pct)}${c.published ? '' : pill('Draft', 'warn')}</a>`; }).join('') || '<div class="empty">None yet.</div>'}</div></div>
+    ${rest.length ? `<div class="card stack gap-top"><h2>More from MAM</h2><div class="list">${rest.map(c => { const r = req(c.id); return `<div class="item"><span class="grow"><span class="t">${esc(c.title)}</span>${c.summary ? `<span class="s">${esc(c.summary)}</span>` : ''}</span>
+      ${r && r.status === 'pending' ? pill('Asked ' + ago(r.created_at)) : `<button class="btn sm" data-act="req-new" data-id="${c.id}">${r && r.status === 'declined' ? 'Ask again' : 'Ask for access'}</button>`}</div>`; }).join('')}</div></div>` : ''}`;
+}
+function noAccess(cid) {
+  return head('Courses', '', '', ['learn', 'Courses']) + `<div class="card"><p>You don’t have access to ${esc((S._c[cid] || {}).title || 'this course')} yet.</p><a class="btn" href="#learn">Back to courses</a></div>`;
+}
+function vLearnCourse(cid) {
+  const c = S._c[cid]; if (!c || !accessOf(S.me.id, cid)) return noAccess(cid);
+  const pr = progressOf(S.me.id, cid);
+  return head(c.title, c.summary ? esc(c.summary) : '', isMam() ? `<a class="btn" href="#course/${cid}">Course settings</a>` : '', ['learn', 'Courses']) +
+    `<div class="card stack"><div class="row between"><span>${bar(pr.pct)} <b>${pr.pct}%</b> · ${pr.done} of ${pr.total} lessons${pr.quizzes ? `, ${pr.passed} of ${pr.quizzes} quizzes passed` : ''}</span>
+      ${pr.cert ? `<a class="btn pri" href="#cert/${pr.cert.id}">Your certificate</a>` : c.certificate && pr.complete ? `<button class="btn pri" data-act="cert-claim" data-id="${cid}">Get your certificate</button>` : ''}</div></div>
+    ${modulesOf(cid).map((m, i) => { const qs = questionsIn(m.id), best = S.qr.filter(r => r.person_id === S.me.id && r.module_id === m.id).sort((a, b) => (b.passed - a.passed) || (b.score / b.total - a.score / a.total))[0];
+      return `<div class="card stack gap-top"><h2>${i + 1}. ${esc(m.title)}</h2><div class="list">
+        ${lessonsIn(m.id).map(l => `<a class="item tap" href="#lesson/${l.id}">${lessonDone(l.id) ? '<span class="tick" aria-label="Done">✓</span>' : '<span class="tick todo" aria-hidden="true"></span>'}<span class="grow"><span class="t">${esc(l.title)}</span>${l.video_url ? '<span class="s">Video</span>' : ''}</span></a>`).join('') || '<div class="empty">No lessons yet.</div>'}
+        ${qs.length ? `<a class="item tap" href="#quiz/${m.id}">${best && best.passed ? '<span class="tick" aria-label="Passed">✓</span>' : '<span class="tick todo" aria-hidden="true"></span>'}<span class="grow"><span class="t">Quiz</span><span class="s">${qs.length} question${qs.length === 1 ? '' : 's'}${best ? ` · best ${best.score} of ${best.total}${best.passed ? ', passed' : ''}` : ''}</span></span></a>` : ''}</div></div>`; }).join('')}`;
+}
+function vLesson(lid) {
+  const l = S.lessons.find(x => x.id === lid); if (!l || !accessOf(S.me.id, l.course_id)) return noAccess(l && l.course_id);
+  const all = lessonsOf(l.course_id), i = all.findIndex(x => x.id === lid), prev = all[i - 1], next = all[i + 1];
+  const m = S.modules.find(x => x.id === l.module_id), done = lessonDone(lid);
+  const quizAfter = !next || next.module_id !== l.module_id ? (questionsIn(l.module_id).length ? m : null) : null;
+  return head(l.title, `${esc(S._c[l.course_id].title)} · ${esc(m.title)}`, `<span class="muted small">Lesson ${i + 1} of ${all.length}</span>`, ['learn/' + l.course_id, S._c[l.course_id].title]) +
+    `<div class="card stack">${videoEmbed(l.video_url, true)}${l.body ? `<div class="pre lessonbody">${esc(l.body)}</div>` : ''}
+      <div class="row between"><span class="row">${prev ? `<a class="btn" href="#lesson/${prev.id}">← Back</a>` : ''}</span>
+        <span class="row">${done ? `<span class="ok b">Done ✓</span><button class="link" data-act="lesson-undone" data-id="${lid}">Not done</button>` : ''}
+          ${!done ? `<button class="btn pri" data-act="lesson-done" data-id="${lid}" data-next="${quizAfter ? 'quiz/' + quizAfter.id : next ? 'lesson/' + next.id : 'learn/' + l.course_id}">Done${quizAfter ? ', on to the quiz' : next ? ', next lesson' : ''}</button>`
+            : quizAfter ? `<a class="btn pri" href="#quiz/${quizAfter.id}">On to the quiz</a>` : next ? `<a class="btn pri" href="#lesson/${next.id}">Next lesson →</a>` : `<a class="btn pri" href="#learn/${l.course_id}">Back to the course</a>`}</span></div></div>`;
+}
+function vQuiz(mid) {
+  const m = S.modules.find(x => x.id === mid); if (!m || !accessOf(S.me.id, m.course_id)) return noAccess(m && m.course_id);
+  const qs = questionsIn(mid), c = S._c[m.course_id], r = S.quizShown && S.quizShown.module_id === mid ? S.quizShown : null;
+  const tries = S.qr.filter(x => x.person_id === S.me.id && x.module_id === mid).sort((a, b) => b.taken_at.localeCompare(a.taken_at));
+  return head('Quiz: ' + m.title, `${esc(c.title)} · pass mark ${c.pass_mark}%`, '', ['learn/' + c.id, c.title]) +
+    (r ? `<div class="card stack ${r.passed ? 'passed' : ''}"><h2>${r.passed ? 'Passed' : 'Not passed yet'}: ${r.score} of ${r.total}</h2>
+        <p>${r.passed ? 'Nice work.' : `You need ${Math.ceil(r.total * c.pass_mark / 100)} right to pass. Have another look at the lessons and try again.`}</p>
+        <div class="row">${r.passed ? `<a class="btn pri" href="#learn/${c.id}">Back to the course</a>` : `<button class="btn pri" data-act="quiz-again">Try again</button>`}</div></div>`
+    : `<form data-form="take-quiz" data-id="${mid}" class="stack">${qs.map((q, i) => `<fieldset class="card q"><legend><b>${i + 1}.</b> ${esc(q.question)}</legend>
+        ${q.options.map((o, j) => `<label class="check opt"><input type="radio" name="${q.id}" value="${j}" required> <span>${esc(o)}</span></label>`).join('')}</fieldset>`).join('')}
+        <div class="row"><button class="btn pri" type="submit">Check my answers</button></div></form>`) +
+    (tries.length ? `<p class="muted small gap-top">Tries: ${tries.map(t => `${t.score}/${t.total}${t.passed ? ' passed' : ''} (${esc(ago(t.taken_at))})`).join(', ')}</p>` : '');
+}
+function vCert(id) {
+  const x = S.certs.find(c => c.id === id); if (!x) return head('Certificate not found', '', '', ['learn', 'Courses']);
+  const p = S._p[x.person_id] || {}, c = S._c[x.course_id] || {};
+  return `<div class="noprint">${head('Certificate', '', '<button class="btn pri" data-act="print">Print or save as PDF</button>', isMam() ? ['course/' + x.course_id, c.title] : ['learn/' + x.course_id, c.title])}</div>
+    <div class="cert"><img src="img/icon.svg" alt="" class="cert-logo"><div class="cert-small">Martial Arts Mentors</div><div class="cert-small">This certifies that</div>
+      <div class="cert-name">${esc(p.name)}</div><div class="cert-small">has completed</div><div class="cert-course">${esc(c.title)}</div>
+      <div class="cert-small">on ${esc(fmtD(x.issued_at.slice(0, 10)))}</div><div class="cert-code">Certificate ${esc(x.code)}</div></div>`;
+}
+// A school's people and their courses (for the owner, and for MAM on the school page)
+function trainingCard(sid) {
+  const team = teamOf(sid);
+  const rows = team.flatMap(x => S.courses.filter(c => accessOf(x.p.id, c.id) || progressOf(x.p.id, c.id).started).map(c => ({ p: x.p, c, pr: progressOf(x.p.id, c.id) })));
+  return `<div class="card stack"><h2>Team training</h2>${rows.length ? `<div class="tablewrap"><table class="nums learners"><thead><tr><th>Person</th><th>Course</th><th>Progress</th><th>Last opened</th><th>Certificate</th></tr></thead><tbody>
+    ${rows.map(({ p, c, pr }) => `<tr><td>${esc(p.name)}</td><td>${esc(c.title)}</td><td>${bar(pr.pct)} ${pr.pct}%</td><td>${pr.last ? esc(ago(pr.last)) : '–'}</td><td>${pr.cert ? `<a href="#cert/${pr.cert.id}">${esc(fmtShort(pr.cert.issued_at.slice(0, 10)))}</a>` : '–'}</td></tr>`).join('')}</tbody></table></div>`
+    : '<div class="empty">Nobody at this school has a course yet.</div>'}</div>`;
 }
 
 // ---------- People, Programs, Connections ----------
@@ -536,6 +739,7 @@ function vMySchool() {
           <div class="card stack"><h2>From your calls</h2>${calls.map(x => `<div class="callsum"><div class="b">${esc(fmtD(x.call_date))}</div><p class="pre">${esc(x.summary || 'No summary written.')}</p></div>`).join('') || '<div class="empty">No calls yet.</div>'}</div>
         </div>
         <div class="card stack gap-top"><div class="row between"><h2>Weekly numbers</h2>${canNums ? `<button class="btn sm" data-act="kpi-new" data-id="${s.id}">Add a week</button>` : ''}</div>${numbersTable(s.id)}</div>
+        ${canNums ? `<div class="gap-top">${trainingCard(s.id)}</div>` : ''}
         <div class="card stack gap-top"><h2>Team</h2><div class="list">${teamOf(s.id).map(x => `<div class="item"><span class="grow t">${esc(x.p.name)}</span>${pill(SROLE[x.role])}</div>`).join('')}</div></div>
       </div>`;
     }).join('');
@@ -546,7 +750,12 @@ function draw() {
   const [want, arg, arg2] = location.hash.slice(1).split('/');
   const views = isMam() ? { clients: vClients, actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2) }
     : { school: vMySchool, week: () => vWeek(arg, arg2) };
-  S.view = views[want] && (want !== 'school' || !isMam() || arg) && (want !== 'week' || (arg && arg2)) ? want : Object.keys(views)[0];
+  Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg) });
+  if (isMam()) Object.assign(views, { courses: vCourses, course: () => vCourse(arg) });
+  S.view = views[want] && (want !== 'school' || !isMam() || arg) && (want !== 'week' || (arg && arg2)) && (!['course', 'lesson', 'quiz', 'cert'].includes(want) || arg) ? want : Object.keys(views)[0];
+  if (S.view !== 'quiz' || (S.quizShown && S.quizShown.module_id !== arg)) S.quizShown = null;
+  if (S.view === 'lesson' && S._viewed !== location.hash) { S._viewed = location.hash; logView(arg); }
+  if (S.view !== 'lesson') S._viewed = null;
   const scroll = window.scrollY;
   $('#app').innerHTML = shell(views[S.view]());
   if (S.view === S._lastView && S.arg === arg + '/' + arg2) window.scrollTo(0, scroll);
@@ -623,6 +832,34 @@ const ACT = {
   },
   'kpi-new': el => kpiForm(el.dataset.id),
   'bm-tab': el => { S.bmTab = el.dataset.v; draw(); },
+  'course-new': () => courseForm(),
+  'course-edit': el => courseForm(S._c[el.dataset.id]),
+  'module-new': el => moduleForm({ course_id: el.dataset.id }),
+  'module-edit': el => moduleForm(S.modules.find(m => m.id === el.dataset.id)),
+  'module-del': async el => busy(el, async () => { await DB.del('course_modules', { id: el.dataset.id }); close(); await refresh(); toast('Removed'); }),
+  'lesson-new': el => { const m = S.modules.find(x => x.id === el.dataset.id); lessonForm({ course_id: m.course_id, module_id: m.id }); },
+  'lesson-edit': el => lessonForm(S.lessons.find(l => l.id === el.dataset.id)),
+  'lesson-del': async el => { if (!confirm('Remove this lesson?')) return; await busy(el, async () => { await DB.del('lessons', { id: el.dataset.id }); close(); await refresh(); toast('Removed'); }); },
+  'quiz-edit': el => quizForm(el.dataset.id),
+  'enrol-new': el => enrolForm(el.dataset.id),
+  'enrol-end': async el => {
+    const e = S.enrol.find(x => x.id === el.dataset.id), p = S._p[e.person_id];
+    if (!confirm(`End ${p.name}’s access? Their progress and certificate are kept.`)) return;
+    await busy(el, async () => { await DB.update('enrolments', { id: e.id }, { status: 'ended' }); await refresh(); toast('Access ended'); });
+  },
+  'req-new': el => {
+    const c = S._c[el.dataset.id], mine = schoolsOf(S.me.id);
+    modal('Ask for ' + c.title, `<form data-form="req" data-id="${c.id}" class="stack">${mine.length > 1 ? `<label>For which school<select name="school_id">${mine.map(x => `<option value="${x.s.id}">${esc(x.s.name)}</option>`).join('')}</select></label>` : `<input type="hidden" name="school_id" value="${mine[0] ? mine[0].s.id : ''}">`}
+      <label>Anything your coach should know? (optional)<input name="note"></label><p class="muted small">Martial Arts Mentors decides. You’ll see the course here once it’s approved.</p>
+      <div class="row"><button class="btn pri" type="submit">Ask</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
+  },
+  'req-approve': async el => busy(el, async () => { await DB.update('access_requests', { id: el.dataset.id }, { status: 'approved' }); await refresh(); toast('Access given'); }),
+  'req-decline': async el => { if (!confirm('Decline this request? They can ask again.')) return; await busy(el, async () => { await DB.update('access_requests', { id: el.dataset.id }, { status: 'declined' }); await refresh(); toast('Declined'); }); },
+  'lesson-done': async el => busy(el, async () => { await DB.rpc('finish_lesson', { p_lesson: el.dataset.id, p_done: true }); await load(); go(el.dataset.next); }),
+  'lesson-undone': async el => busy(el, async () => { await DB.rpc('finish_lesson', { p_lesson: el.dataset.id, p_done: false }); await refresh(); }),
+  'quiz-again': () => { S.quizShown = null; draw(); window.scrollTo(0, 0); },
+  'cert-claim': async el => busy(el, async () => { const c = await DB.rpc('claim_certificate', { p_course: el.dataset.id }); await load(); go('cert/' + c.id); }),
+  print: () => window.print(),
   'bmw-new': () => bmWeekForm(),
   'bmw-edit': el => { if (isMamAdmin()) bmWeekForm(S._w[el.dataset.id]); else go(`week/${(S.schools.find(s => s.bm_week === Number(el.dataset.id)) || {}).id}/${el.dataset.id}`); },
   'bm-reopen': async el => {
@@ -630,6 +867,11 @@ const ACT = {
     await busy(el, async () => { await bmSave(el.dataset.school, el.dataset.week, { status: 'started' }); await refresh(); });
   }
 };
+// Counts a lesson view (and logs it) when a lesson is opened. MAM previews are logged too.
+async function logView(lid) {
+  try { const r = await DB.rpc('view_lesson', { p_lesson: lid }); const i = S.lp.findIndex(x => x.person_id === r.person_id && x.lesson_id === lid); if (i >= 0) S.lp[i] = r; else S.lp.push(r); }
+  catch (e) { /* no access: the page already says so */ }
+}
 // Saves part of a school's work on a week (creates the row the first time).
 async function bmSave(sid, week, patch) {
   week = Number(week);
@@ -694,6 +936,50 @@ const FORMS = {
     if (NUMS.every(([k]) => row[k] == null)) throw new Error('Add at least one number.');
     await DB.upsert('kpi_weekly', row, 'school_id,week_start');
     close(); await refresh(); toast('Numbers saved for the week of ' + fmtShort(wk));
+  },
+  async course(f, d) {
+    const row = { title: d.title, summary: d.summary || '', program_key: d.program_key || null, pass_mark: Math.min(100, Math.max(1, Number(d.pass_mark) || 80)),
+      certificate: !!d.certificate, included_platinum: !!d.included_platinum, published: !!d.published };
+    if (f.dataset.id) { await DB.update('courses', { id: f.dataset.id }, row); close(); await refresh(); }
+    else { const c = await DB.insert('courses', { ...row, sort: S.courses.length * 10 }); close(); await load(); go('course/' + c.id); }
+    toast('Saved');
+  },
+  async module(f, d) {
+    const row = { title: d.title, sort: Number(d.sort) || 0 };
+    if (f.dataset.id) await DB.update('course_modules', { id: f.dataset.id }, row); else await DB.insert('course_modules', { ...row, course_id: f.dataset.course });
+    close(); await refresh(); toast('Saved');
+  },
+  async lesson(f, d) {
+    const row = { title: d.title, module_id: d.module_id, sort: Number(d.sort) || 0, video_url: d.video_url || null, body: d.body || '' };
+    if (f.dataset.id) await DB.update('lessons', { id: f.dataset.id }, row); else await DB.insert('lessons', { ...row, course_id: f.dataset.course });
+    close(); await refresh(); toast('Saved');
+  },
+  async quiz(f, d) {
+    const m = S.modules.find(x => x.id === f.dataset.id); let n = 0;
+    for (let i = 0; ('q' + i) in d; i++) {
+      const id = d['id' + i], q = d['q' + i], opts = (d['o' + i] || '').split('\n').map(x => x.trim()).filter(Boolean), a = Number(d['a' + i]) - 1;
+      if (!q) { if (id) await DB.del('quiz_questions', { id }); continue; }
+      if (opts.length < 2 || opts.length > 6) throw new Error(`Question ${i + 1} needs 2 to 6 options.`);
+      if (!(a >= 0 && a < opts.length)) throw new Error(`Question ${i + 1}: the right answer must be between 1 and ${opts.length}.`);
+      const row = { question: q, options: opts, sort: (++n) * 10 };
+      const qid = id ? (await DB.update('quiz_questions', { id }, row), id) : (await DB.insert('quiz_questions', { ...row, course_id: m.course_id, module_id: m.id })).id;
+      await DB.upsert('quiz_keys', { question_id: qid, answer: a }, 'question_id');
+    }
+    close(); await refresh(); toast(n ? `Quiz saved (${n} question${n === 1 ? '' : 's'})` : 'Quiz removed');
+  },
+  async enrol(f, d) {
+    const ex = enrolOf(d.person_id, f.dataset.id), row = { status: 'active', ends: d.ends || null, source: 'given', given_by: S.me.id };
+    if (ex) await DB.update('enrolments', { id: ex.id }, row); else await DB.insert('enrolments', { ...row, person_id: d.person_id, course_id: f.dataset.id });
+    close(); await refresh(); toast('Access given');
+  },
+  async req(f, d) {
+    await DB.insert('access_requests', { person_id: S.me.id, course_id: f.dataset.id, school_id: d.school_id || null, note: d.note || null, status: 'pending' });
+    close(); await refresh(); toast('Asked. You’ll see it here once it’s approved.');
+  },
+  async 'take-quiz'(f, d) {
+    const answers = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, Number(v)]));
+    S.quizShown = await DB.rpc('submit_quiz', { p_module: f.dataset.id, p_answers: answers });
+    await load(); draw(); window.scrollTo(0, 0);
   },
   async bmw(f, d) {
     const week = Number(d.week), split = t => t.split('\n').map(x => x.trim()).filter(Boolean);

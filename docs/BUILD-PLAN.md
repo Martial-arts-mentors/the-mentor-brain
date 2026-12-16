@@ -71,8 +71,8 @@ The recommended way to set up the School OS is **one Supabase project with a `sc
 each person to their own school. One deploy updates every school, and adding a school is a row, not a project. ADA Hub's
 tables gain a `school_id` column and its helpers (`is_staff()`, `is_admin()`) check the school as well (decision D1).
 
-AMA OS and ADA Hub keep running as they are. They join as **connected schools**: a nightly job sends their numbers to the
-Mentor Brain (section 6, Phase 2).
+AMA OS and ADA Hub keep running as they are and stay separate: they do not send numbers to the Mentor Brain (decided
+16 Dec 2026). Schools type their weekly numbers in; School OS schools' numbers are filled in automatically (Phase 6).
 
 ### Standing rules (carried over from AMA OS and ADA Hub)
 - A school's families only ever see that school's name. No MAM branding reaches families.
@@ -134,11 +134,12 @@ Each phase ends with something Mark can use. Screens are previewed on Mark's log
 - Numbers are typed in by hand for now (a weekly form for the school owner, about 2 minutes).
 - **Done when:** Mark runs a real coaching call from the page and the actions show up on the school's page.
 
-### Phase 2: numbers from the schools (about 1 week)
-- `kpi_weekly`, and a dashboard that compares schools (from `mgmt.js`): trials to joined, cancels, students absent 2+ weeks, growth.
-- **Connected schools:** AMA OS and ADA Hub each send their weekly numbers through one edge function `mb-ingest`, with a key for each school. Only counts are sent, never family names.
-- An owner's scorecard: their week against targets (from `kpi.js`).
-- **Done when:** AMA's and Ascendance's real numbers show up each Monday without anyone typing them.
+### Phase 2: comparing schools (about 1 week)
+- A dashboard that compares schools (from `mgmt.js`): trials to joined, cancels, students absent 2+ weeks, growth, from the typed-in `kpi_weekly`.
+- An owner's scorecard: their week against targets (from `kpi.js`), with targets set per school.
+- A Monday reminder (shown in the app) for owners who haven't entered last week's numbers.
+- No feed from AMA OS or ADA Hub (decided 16 Dec 2026).
+- **Done when:** Mark can see which schools are growing and which are slipping, and owners see their week against target.
 
 ### Phase 3: Business Mastery and the owner portal (about 1 to 2 weeks)
 - An owner sees their week: the lesson, the worksheet, "what to do this week", and **Mark implemented**, with a note.
@@ -196,4 +197,4 @@ Each phase ends with something Mark can use. Screens are previewed on Mark's log
 ## 9. Suggested first two weeks
 1. Mark answers D1, D3 and D7.
 2. Phase 0, then Phase 1 with typed-in numbers. Mark uses the call page on his real calls in week 2.
-3. Start Phase 2 with AMA OS as the first connected school (it already has the numbers in `mgmt` and `kpi`).
+3. Start Phase 2: the comparison dashboard and owner scorecards from typed-in numbers.

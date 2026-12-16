@@ -4,6 +4,7 @@
 // Phase 3: Business Mastery weeks and the owner portal. Phase 4: courses (modules, lessons, quizzes, access, certificates).
 // Phase 5: Sales Lab call practice (Claude plays the parent, the call is scored against a checklist).
 // Phase 6: the School OS for client schools (trials, absent follow-up, class roll, members; numbers flow to MAM).
+// Phase 7: the template library (message flows and event kits a school installs switched off and approves).
 (() => {
 'use strict';
 // ---------- helpers ----------
@@ -38,6 +39,7 @@ const ICON = {
   school: '<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/>',
   courses: '<path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/><path d="M21 8v6"/>',
   learn: '<path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/><path d="M21 8v6"/>',
+  templates: '<path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6"/><path d="M8 14h8M8 17h5"/>',
   os: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5M16 4v5"/><path d="M8 14l2 2 4-4"/>',
   practice: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
   bm: '<path d="M4 5.5C6.5 4.3 9.5 4.3 12 6c2.5-1.7 5.5-1.7 8-.5V19c-2.5-1.2-5.5-1.2-8 .5-2.5-1.7-5.5-1.7-8-.5z"/><path d="M12 6v13.5"/>'
@@ -81,6 +83,8 @@ async function loadOS() {
   const [st, set, ev, ck, fu] = await Promise.all([DB.all('os_students'), DB.all('os_settings'), DB.all('os_events', { gte: { at: since } }),
     DB.all('os_checkins', { gte: { day: since } }), DB.all('os_followups', { order: 'at.desc' })]);
   const own = r => mine.has(r.school_id);
+  const [tp, ins] = await Promise.all([DB.all('tpl_templates'), DB.all('tpl_installs')]);
+  S.templates = isMam() ? tp : tp.filter(t => t.published); S.installs = isMam() ? ins : ins.filter(own);
   S.osStudents = st.filter(own); S.osSettings = set.filter(r => own(r) || isMam()); S.osEvents = ev.filter(own); S.osCheck = ck.filter(own); S.osFollow = fu.filter(own);
 }
 async function refreshOS() { await Promise.all([loadOS(), DB.all('kpi_weekly').then(k => { S.kpis = k.sort((a, b) => b.week_start.localeCompare(a.week_start)); })]); draw(); }
@@ -162,9 +166,9 @@ const busy = async (btn, fn) => { if (btn) btn.disabled = true; try { await fn()
 const go = h => { if (location.hash === '#' + h) draw(); else location.hash = h; };
 
 // ---------- shell ----------
-const NAV_MAM = [['clients', 'Clients'], ['actions', 'Actions'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['practice', 'Practice'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
-const PARENT = { school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice' };
-const PARENT_SCHOOL = { week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
+const NAV_MAM = [['clients', 'Clients'], ['actions', 'Actions'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['practice', 'Practice'], ['templates', 'Templates'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
+const PARENT = { school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice', tpl: 'clients' };
+const PARENT_SCHOOL = { tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
 function shell(inner) {
   const nav = isMam() ? NAV_MAM : [['school', 'My school'], ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
   const on = isMam() ? (PARENT[S.view] || S.view) : (PARENT_SCHOOL[S.view] || S.view);
@@ -861,16 +865,17 @@ function osMamCard(sid) {
     ${has ? `<dl class="facts"><div><dt>Name families see</dt><dd>${esc(set.brand_name || (S._s[sid] || {}).name)}</dd></div><div><dt>Colour</dt><dd><span class="swatch" style="background:${esc(set.colour)}"></span>${esc(set.colour)}</dd></div>
       <div><dt>Modules on</dt><dd>${esc(OSMOD.filter(([k]) => set.modules.includes(k)).map(([, t]) => t).join(', ') || 'None')}</dd></div><div><dt>Programs</dt><dd>${esc(set.programs.join(', ') || '–')}</dd></div>
       <div><dt>Roll used since</dt><dd>${esc(fmtD(set.roll_started) || 'Not yet')}</dd></div></dl>` : '<p class="muted">On, but the school hasn’t saved its settings yet.</p>'}
-    <p class="muted small">The school’s families (names, phone numbers, the roll, notes) are visible only to the school’s own team. MAM sees the settings above and the weekly numbers.</p></div>`;
+    <h3>Templates installed</h3><div class="list">${installsOf(sid).map(i => { const [st, k] = tplStatus(i); return `<a class="item tap" href="#tpl/${i.id}"><span class="grow t">${esc(i.title)}</span>${pill(st, k)}</a>`; }).join('') || '<div class="empty">None yet.</div>'}</div>
+    <p class="muted small">The school’s families (names, phone numbers, the roll, notes) are visible only to the school’s own team. MAM sees the settings above, its templates and the weekly numbers.</p></div>`;
 }
 function vOS(sid) {
   const mine = osSchools();
   if (!mine.length) return head('School OS') + '<div class="card"><p>Your school isn’t on the School OS yet. Ask your Martial Arts Mentors coach.</p></div>';
   const s = (mine.find(x => x.s.id === sid) || mine[0]).s, set = osSet(s.id), lead = ['owner', 'admin'].includes(schoolRole(s.id));
-  const tabs = [...OSMOD.filter(([k]) => osOn(s.id, k)).map(([k, t]) => [k, k === 'trials' ? 'Trials' : k === 'absent' ? 'Absent' : 'Roll']), ['members', 'Members'], ['numbers', 'Numbers'], ...(lead ? [['settings', 'Settings']] : [])];
+  const tabs = [...OSMOD.filter(([k]) => osOn(s.id, k)).map(([k, t]) => [k, k === 'trials' ? 'Trials' : k === 'absent' ? 'Absent' : 'Roll']), ['members', 'Members'], ['numbers', 'Numbers'], ...(lead ? [['library', 'Templates'], ['settings', 'Settings']] : [])];
   if (!tabs.some(([k]) => k === S.osTab)) S.osTab = tabs[0][0];
   const absentN = osOn(s.id, 'absent') ? osAbsent(s.id).filter(x => !x.f).length : 0;
-  const body = { trials: osTrials, absent: osAbsentTab, roll: osRoll, members: osMembers, numbers: osNumbers, settings: osSettingsTab }[S.osTab](s.id);
+  const body = { trials: osTrials, absent: osAbsentTab, roll: osRoll, members: osMembers, numbers: osNumbers, library: osLibrary, settings: osSettingsTab }[S.osTab](s.id);
   return `<div class="osbrand" style="--school:${esc(set.colour)}">${set.logo_url ? `<img src="${esc(set.logo_url)}" alt="">` : `<span class="osmark">${esc(osName(s.id).slice(0, 1))}</span>`}
       <div class="grow"><h1>${esc(osName(s.id))}</h1><p class="muted small">School OS · only your team sees your families’ details</p></div>
       ${mine.length > 1 ? `<select data-act="os-school" aria-label="School">${mine.map(x => `<option value="${x.s.id}"${x.s.id === s.id ? ' selected' : ''}>${esc(x.s.name)}</option>`).join('')}</select>` : ''}</div>
@@ -1038,6 +1043,112 @@ function osImportForm(sid) {
     <div class="row"><button class="btn pri" type="submit">Import</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`, true);
 }
 
+// ---------- template library (Phase 7): MAM's message flows and event kits; a school installs, edits and approves its copy ----------
+const MERGE = { parent_first_name: 'Sarah', student_first_name: 'Leo', school_name: '', trial_time: 'Thursday 4:30pm', event_date: '', booking_link: 'https://…', staff_name: '' };
+const TKIND = { flow: 'Message flow', event: 'Event kit' };
+const CHAN = { sms: 'Text', email: 'Email' };
+const hasEmoji = t => /[\u2600-\u27BF\uFE0F]|[\uD83C-\uD83E][\uDC00-\uDFFF]/.test(t || '');
+const fill = (t, sid) => String(t || '').replace(/\{(\w+)\}/g, (m, k) => {
+  if (k === 'school_name') return sid ? osName(sid) : 'Your school';
+  if (k === 'staff_name') return (S.me.name || '').split(' ')[0];
+  if (k === 'event_date') { const i = S.tplCur; return i && i.event_date ? fmtD(i.event_date) : '(the event date)'; }
+  return MERGE[k] ?? m;
+});
+const smsParts = t => { const n = (t || '').length; return n <= 160 ? 1 : Math.ceil(n / 153); };
+const installsOf = sid => S.installs.filter(i => i.school_id === sid && !i.archived);
+const tplStatus = i => i.switched_on ? ['On (sends once sending is connected)', 'ok'] : i.approved_at ? ['Approved, switched off', ''] : ['Wording not approved yet', 'warn'];
+const NOSEND = '<p class="nudge">Nothing is sent from The Mentor Brain yet. Sending through your school’s own GHL is the next step; until then this is where you get the wording right and approved.</p>';
+
+function vTemplates() {
+  const list = S.templates.slice().sort((a, b) => a.sort - b.sort || a.title.localeCompare(b.title));
+  const used = id => S.installs.filter(i => i.template_id === id && !i.archived);
+  const block = k => `<div class="card stack"><div class="row between"><h2>${k === 'flow' ? 'Message flows' : 'Event kits'}</h2></div><div class="list">${list.filter(t => t.kind === k).map(t => `<div class="item">
+      <span class="grow"><span class="t">${esc(t.title)}</span><span class="s">${esc(t.summary)}${t.bm_week ? ` · Business Mastery week ${t.bm_week}` : ''} · ${t.steps.length} message${t.steps.length === 1 ? '' : 's'}${k === 'event' ? ` · ${t.tasks.length} run-sheet tasks` : ''} · version ${t.version}</span>
+      <span class="s">${used(t.id).length ? `Installed by ${used(t.id).length} school${used(t.id).length === 1 ? '' : 's'}: ${esc(used(t.id).map(i => (S._s[i.school_id] || {}).name).join(', '))}` : 'Not installed yet'}</span></span>
+      ${t.published ? pill('Published', 'ok') : pill('Draft')}${isMamAdmin() ? `<button class="link" data-act="tpl-edit" data-id="${t.id}">Edit</button>` : ''}</div>`).join('') || '<div class="empty">None yet.</div>'}</div></div>`;
+  return head('Templates', 'Message flows and event kits for client schools on the School OS. A school installs its own copy, switched off, and approves the wording.',
+    isMamAdmin() ? '<button class="btn" data-act="tpl-new" data-kind="event">Add an event kit</button><button class="btn pri" data-act="tpl-new" data-kind="flow">Add a message flow</button>' : '') +
+    `<div class="grid two">${block('flow')}${block('event')}</div>
+    <p class="muted small">Messages use merge fields: {parent_first_name}, {student_first_name}, {school_name}, {trial_time}, {event_date}, {booking_link}, {staff_name}. No emoji.
+    Changing a published template makes a new version; schools that installed it see that there’s a newer version, and their own copy isn’t changed.
+    Still to come: sending (through each school’s GHL), booking pages and rosters for events, the AI receptionist template, and the Employment Pack Builder.</p>`;
+}
+// The template editor keeps a draft so steps can be added and removed before saving.
+function tplForm() {
+  const d = S.tplDraft, ev = d.kind === 'event';
+  modal((d.id ? 'Edit ' : 'Add ') + (ev ? 'an event kit' : 'a message flow'), `<form data-form="tpl" class="stack">
+    <label>Title<input name="title" required value="${esc(d.title || '')}"></label>
+    <label>What it’s for (one line)<input name="summary" value="${esc(d.summary || '')}"></label>
+    <div class="grid two"><label>${ev ? 'When to run it' : 'When it starts'}<input name="trigger" value="${esc(d.trigger || '')}"></label>
+      <label>Business Mastery week (optional)<input name="bm_week" type="number" min="1" value="${esc(d.bm_week || '')}"></label></div>
+    ${ev ? `<label>What it is, price guide, staff and numbers<textarea name="details" rows="3">${esc(d.details || '')}</textarea></label>
+      <label>Run sheet: one task a line as “days before: task”<textarea name="tasks" rows="5">${esc((d.tasks || []).map(x => `${x.days_before}: ${x.task}`).join('\n'))}</textarea></label>` : ''}
+    <h3>Messages</h3>
+    ${(d.steps || []).map((s, i) => `<fieldset class="step"><legend>Message ${i + 1}</legend>
+      <div class="grid two"><label>When<input name="s${i}_when" value="${esc(s.when || '')}" placeholder="2 days later"></label><label>Channel<select name="s${i}_channel">${opts(CHAN, s.channel || 'sms')}</select></label></div>
+      <label>Email subject (emails only)<input name="s${i}_subject" value="${esc(s.subject || '')}"></label>
+      <label>Wording<textarea name="s${i}_body" rows="4">${esc(s.body || '')}</textarea></label>
+      <input type="hidden" name="s${i}_days" value="${esc(s.days ?? 0)}">
+      <button class="link" type="button" data-act="tpl-step-del" data-i="${i}">Remove this message</button></fieldset>`).join('')}
+    <div><button class="btn sm" type="button" data-act="tpl-step-add">Add a message</button></div>
+    <label class="check"><input type="checkbox" name="published"${d.published ? ' checked' : ''}> <span>Published: schools on the School OS can install it</span></label>
+    <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`, true);
+}
+// Read what's typed in the template form back into the draft (before adding or removing a step, and on save).
+function tplRead(f) {
+  const d = S.tplDraft, v = formData(f);
+  Object.assign(d, { title: v.title, summary: v.summary || '', trigger: v.trigger || '', bm_week: v.bm_week ? Number(v.bm_week) : null, published: !!v.published });
+  if (d.kind === 'event') {
+    d.details = v.details || '';
+    d.tasks = (v.tasks || '').split('\n').map(x => x.trim()).filter(Boolean).map(x => { const m = x.match(/^(-?\d+)\s*:\s*(.+)$/); return m ? { days_before: Number(m[1]), task: m[2].trim() } : { days_before: 0, task: x }; });
+  }
+  d.steps = (d.steps || []).map((s, i) => ({ when: v[`s${i}_when`] || '', days: Number(v[`s${i}_days`]) || 0, channel: v[`s${i}_channel`] || 'sms', subject: v[`s${i}_subject`] || '', body: v[`s${i}_body`] || '' }));
+  return d;
+}
+
+// The school's side: in the School OS, owners and admins see MAM's library and their installed copies.
+function osLibrary(sid) {
+  const mine = installsOf(sid), pub = S.templates.filter(t => t.published).sort((a, b) => a.sort - b.sort);
+  const row = i => { const t = S.templates.find(x => x.id === i.template_id), [st, k] = tplStatus(i);
+    return `<a class="item tap" href="#tpl/${i.id}"><span class="grow"><span class="t">${esc(i.title)}</span><span class="s">${esc(TKIND[i.kind])}${i.event_date ? ' · ' + esc(fmtD(i.event_date)) : ''}${t && t.version > i.template_version ? ' · MAM has a newer version' : ''}</span></span>${pill(st, k)}</a>`; };
+  const card = t => `<div class="item"><span class="grow"><span class="t">${esc(t.title)}</span><span class="s">${esc(t.summary)}${t.bm_week ? ` · Business Mastery week ${t.bm_week}` : ''}</span></span>
+    ${mine.some(i => i.template_id === t.id) ? '<span class="muted small">Installed</span> ' : ''}<button class="btn sm" data-act="tpl-install" data-id="${t.id}" data-school="${sid}">Install</button></div>`;
+  return `${NOSEND}<div class="grid two">
+    <div class="card stack"><h2>Your copies</h2><div class="list">${mine.map(row).join('') || '<div class="empty">Nothing installed yet.</div>'}</div></div>
+    <div class="card stack"><h2>From Martial Arts Mentors</h2><h3>Message flows</h3><div class="list">${pub.filter(t => t.kind === 'flow').map(card).join('') || '<div class="empty">None yet.</div>'}</div>
+      <h3>Event kits</h3><div class="list">${pub.filter(t => t.kind === 'event').map(card).join('') || '<div class="empty">None yet.</div>'}</div>
+      <p class="muted small">Every copy installs switched off. You can change the wording; it only switches on once you approve it.</p></div></div>`;
+}
+function vInstall(id) {
+  const i = S.installs.find(x => x.id === id);
+  if (!i) return head('Not found', '', '', ['os', 'School OS']);
+  S.tplCur = i;
+  const sid = i.school_id, lead = isMam() ? false : ['owner', 'admin'].includes(schoolRole(sid)), t = S.templates.find(x => x.id === i.template_id), [st, k] = tplStatus(i);
+  const ev = i.kind === 'event', tasks = (i.tasks || []).slice().sort((a, b) => b.days_before - a.days_before);
+  const back = isMam() ? ['school/' + sid, (S._s[sid] || {}).name] : ['os/' + sid, 'School OS'];
+  return head(i.title, `${esc(TKIND[i.kind])} for ${esc(osName(sid))} · ${pill(st, k)}`, '', back) +
+    (isMam() ? '' : NOSEND) +
+    (t && t.version > i.template_version ? `<p class="note">Martial Arts Mentors has updated this template since you installed it (version ${i.template_version} → ${t.version}). Your copy hasn’t changed. Install it again to get the new version.</p>` : '') +
+    (ev ? `<div class="grid two"><div class="card stack"><h2>The event</h2>${t && t.details ? `<p class="pre">${esc(t.details)}</p>` : ''}
+        ${lead ? `<form data-form="tpl-date" data-id="${i.id}" class="row"><label class="grow">Date<input type="date" name="event_date" value="${esc(i.event_date || '')}"></label><button class="btn" type="submit">Save date</button></form>` : `<p>${esc(fmtD(i.event_date) || 'No date yet')}</p>`}</div>
+      <div class="card stack"><h2>Run sheet</h2><div class="list">${tasks.map(x => { const j = i.tasks.indexOf(x), due = i.event_date ? addDays(i.event_date, -x.days_before) : null;
+          return `<label class="item check"><input type="checkbox" data-act="tpl-task" data-id="${i.id}" data-i="${j}"${x.done ? ' checked' : ''}${lead ? '' : ' disabled'}> <span class="grow"><span class="t">${esc(x.task)}</span>
+            <span class="s ${due && !x.done && due < today() ? 'late' : ''}">${due ? 'By ' + esc(fmtD(due)) : x.days_before ? x.days_before + ' days before' : 'On the day'}</span></span></label>`; }).join('') || '<div class="empty">No tasks.</div>'}</div></div></div>` : '') +
+    `<form data-form="tpl-words" data-id="${i.id}" class="card stack gap-top"><div class="row between"><h2>The wording</h2>${t ? `<span class="muted small">${esc(t.trigger)}</span>` : ''}</div>
+      ${i.steps.map((s, j) => `<fieldset class="step"><legend>${esc(s.when || 'Message ' + (j + 1))} · ${esc(CHAN[s.channel] || s.channel)}</legend>
+        ${s.channel === 'email' ? `<label>Subject<input name="s${j}_subject" value="${esc(s.subject || '')}"${lead ? '' : ' readonly'}></label>` : ''}
+        <label>Wording<textarea name="s${j}_body" rows="4" data-act="tpl-body" data-j="${j}" data-school="${sid}" data-ch="${s.channel}"${lead ? '' : ' readonly'}>${esc(s.body)}</textarea></label>
+        <div class="preview"><span class="muted small">How it reads${s.channel === 'sms' ? ` · <span id="cnt${j}">${s.body.length} characters, ${smsParts(fill(s.body, sid))} text${smsParts(fill(s.body, sid)) === 1 ? '' : 's'}</span>` : ''}</span>
+          <p class="pre" id="pv${j}">${esc(fill(s.body, sid))}</p></div></fieldset>`).join('')}
+      ${lead ? `<div class="row"><button class="btn" type="submit">Save wording</button><span class="muted small">Saving changed wording takes the approval away and switches it off.</span></div>` : ''}</form>
+    ${lead ? `<div class="card stack gap-top"><h2>Approve and switch on</h2>
+      ${i.approved_at ? `<p>Approved by ${esc((S._p[i.approved_by] || {}).name || 'your team')} on ${esc(fmtD(i.approved_at))}.</p>` : '<p>Read every message as a parent would. When it sounds like your school, approve it.</p>'}
+      <div class="row">${i.approved_at ? '' : `<button class="btn pri" data-act="tpl-approve" data-id="${i.id}">Approve this wording</button>`}
+        ${i.approved_at ? `<button class="btn${i.switched_on ? '' : ' pri'}" data-act="tpl-switch" data-id="${i.id}" data-on="${i.switched_on ? '' : '1'}">${i.switched_on ? 'Switch off' : 'Switch on'}</button>` : ''}
+        <button class="btn" data-act="tpl-archive" data-id="${i.id}">Remove from my list</button></div>
+      <p class="muted small">Switched on means it will send once sending is connected. Nothing sends today.</p></div>` : ''}`;
+}
+
 // ---------- the school's own view ----------
 function vMySchool() {
   const mine = schoolsOf(S.me.id);
@@ -1071,8 +1182,9 @@ function draw() {
   const views = isMam() ? { clients: vClients, actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2) }
     : { school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg) };
   Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg), practice: vPractice, pcall: () => vPracticeCall(arg) });
-  if (isMam()) Object.assign(views, { courses: vCourses, course: () => vCourse(arg) });
-  S.view = views[want] && (want !== 'school' || !isMam() || arg) && (want !== 'week' || (arg && arg2)) && (!['course', 'lesson', 'quiz', 'cert', 'pcall'].includes(want) || arg) ? want : Object.keys(views)[0];
+  if (isMam()) Object.assign(views, { courses: vCourses, course: () => vCourse(arg), templates: vTemplates });
+  views.tpl = () => vInstall(arg);
+  S.view = views[want] && (want !== 'school' || !isMam() || arg) && (want !== 'week' || (arg && arg2)) && (!['course', 'lesson', 'quiz', 'cert', 'pcall', 'tpl'].includes(want) || arg) ? want : Object.keys(views)[0];
   if (S.view !== 'quiz' || (S.quizShown && S.quizShown.module_id !== arg)) S.quizShown = null;
   if (S.view === 'lesson' && S._viewed !== location.hash) { S._viewed = location.hash; logView(arg); }
   if (S.view !== 'lesson') S._viewed = null;
@@ -1182,6 +1294,23 @@ const ACT = {
   'quiz-again': () => { S.quizShown = null; draw(); window.scrollTo(0, 0); },
   'cert-claim': async el => busy(el, async () => { const c = await DB.rpc('claim_certificate', { p_course: el.dataset.id }); await load(); go('cert/' + c.id); }),
   print: () => window.print(),
+  'tpl-new': el => { S.tplDraft = { kind: el.dataset.kind, title: '', summary: '', trigger: '', details: '', steps: [{ when: 'Straight away', days: 0, channel: 'sms', subject: '', body: '' }], tasks: [], published: false }; tplForm(); },
+  'tpl-edit': el => { S.tplDraft = JSON.parse(JSON.stringify(S.templates.find(t => t.id === el.dataset.id))); tplForm(); },
+  'tpl-step-add': () => { tplRead($('form[data-form=tpl]')).steps.push({ when: '', days: 0, channel: 'sms', subject: '', body: '' }); tplForm(); },
+  'tpl-step-del': el => { tplRead($('form[data-form=tpl]')).steps.splice(Number(el.dataset.i), 1); tplForm(); },
+  'tpl-install': async el => busy(el, async () => { const r = await DB.rpc('tpl_install', { p_template: el.dataset.id, p_school: el.dataset.school }); await load(); go('tpl/' + (r.id || r[0].id)); toast('Installed, switched off. Check the wording, then approve it.'); }),
+  'tpl-approve': async el => {
+    const i = S.installs.find(x => x.id === el.dataset.id);
+    if (i.steps.some(s => /\{\w+\}/.test(fill(s.body, i.school_id)))) return toast('A merge field isn’t recognised. Check the wording.');
+    if (!confirm('Approve this wording for your school? It still won’t send until you switch it on, and sending is connected.')) return;
+    await busy(el, async () => { await DB.update('tpl_installs', { id: i.id }, { approved_at: new Date().toISOString() }); await refresh(); toast('Approved'); });
+  },
+  'tpl-switch': async el => busy(el, async () => { await DB.update('tpl_installs', { id: el.dataset.id }, { switched_on: !!el.dataset.on }); await refresh(); toast(el.dataset.on ? 'Switched on. It will send once sending is connected.' : 'Switched off'); }),
+  'tpl-archive': async el => {
+    const i = S.installs.find(x => x.id === el.dataset.id);
+    if (!confirm(`Take “${i.title}” off your list? It’s switched off and kept on record.`)) return;
+    await busy(el, async () => { await DB.update('tpl_installs', { id: i.id }, { archived: true }); await load(); go('os/' + i.school_id); toast('Removed'); });
+  },
   'os-tab': el => { S.osTab = el.dataset.v; S.osQ = ''; draw(); },
   'os-group': el => { S.osGroup = el.dataset.v; draw(); },
   'os-open': el => osOpen(el.dataset.id),
@@ -1355,6 +1484,22 @@ const FORMS = {
       if (r.ok) sayAloud(r.parent);
     } finally { S.pBusy = false; draw(); const t = $('form[data-form=p-say] textarea'); if (t) t.focus(); }
   },
+  async tpl(f) {
+    const d = tplRead(f), row = { kind: d.kind, title: d.title, summary: d.summary, trigger: d.trigger, details: d.details || '', steps: d.steps, tasks: d.tasks || [], bm_week: d.bm_week, published: d.published };
+    if (d.steps.some(s => hasEmoji(s.body) || hasEmoji(s.subject))) throw new Error('Take out the emoji: messages can’t have them.');
+    if (d.steps.some(s => !s.body.trim())) throw new Error('A message has no wording. Write it or remove it.');
+    if (d.id) await DB.update('tpl_templates', { id: d.id }, row); else await DB.insert('tpl_templates', { ...row, sort: (S.templates.length + 1) * 10 });
+    S.tplDraft = null; close(); await refresh(); toast('Saved');
+  },
+  async 'tpl-words'(f, d) {
+    const i = S.installs.find(x => x.id === f.dataset.id);
+    const steps = i.steps.map((s, j) => ({ ...s, body: d[`s${j}_body`] ?? s.body, subject: d[`s${j}_subject`] ?? s.subject }));
+    if (steps.some(s => hasEmoji(s.body) || hasEmoji(s.subject))) throw new Error('Take out the emoji: messages can’t have them.');
+    if (JSON.stringify(steps) === JSON.stringify(i.steps)) return toast('No changes');
+    if (i.approved_at && !confirm('Changing the wording takes the approval away and switches it off. Save anyway?')) return;
+    await DB.update('tpl_installs', { id: i.id }, { steps }); await refresh(); toast(i.approved_at ? 'Saved. Approve it again when it’s right.' : 'Saved');
+  },
+  async 'tpl-date'(f, d) { await DB.update('tpl_installs', { id: f.dataset.id }, { event_date: d.event_date || null }); await refresh(); toast('Date saved'); },
   async 'os-student'(f, d) {
     const row = { name: d.name, age: d.age ? Number(d.age) : null, parent_name: d.parent_name || null, phone: d.phone || null, email: (d.email || '').toLowerCase() || null,
       program: d.program || null, plan: d.plan || null, source: d.source || null, next_step: d.next_step || null, next_on: d.next_on || null, notes: d.notes || null };
@@ -1445,6 +1590,10 @@ document.addEventListener('change', async e => {
   }
   if (el.dataset.act === 'p-level') S.pLevel = el.value;
   if (el.dataset.act === 'os-school') { S.osQ = ''; go('os/' + el.value); }
+  if (el.dataset.act === 'tpl-task') {
+    const i = S.installs.find(x => x.id === el.dataset.id), tasks = i.tasks.map((t, j) => (j === Number(el.dataset.i) ? { ...t, done: el.checked } : t));
+    await busy(el, async () => { await DB.update('tpl_installs', { id: i.id }, { tasks }); i.tasks = tasks; });
+  }
   if (el.dataset.act === 'os-prog') { S.osProg = el.value; draw(); }
   if (el.dataset.act === 'p-voice') { S.pVoice = el.checked; if (!el.checked) hush(); }
   if (el.dataset.act === 'bm-todo') {
@@ -1462,6 +1611,11 @@ document.addEventListener('input', e => {
   const el = e.target;
   if (el.dataset.act === 'search') { S.q = el.value; const pos = el.selectionStart; draw(); const s = $('[data-act=search]'); s.focus(); s.setSelectionRange(pos, pos); }
   if (el.dataset.act === 'os-q') { S.osQ = el.value; const pos = el.selectionStart; draw(); const s = $('[data-act=os-q]'); s.focus(); s.setSelectionRange(pos, pos); }
+  if (el.dataset.act === 'tpl-body') {
+    const j = el.dataset.j, txt = fill(el.value, el.dataset.school), pv = $('#pv' + j), c = $('#cnt' + j);
+    if (pv) pv.textContent = txt;
+    if (c) c.textContent = `${el.value.length} characters, ${smsParts(txt)} text${smsParts(txt) === 1 ? '' : 's'}${hasEmoji(el.value) ? '. Take out the emoji: they can’t be saved.' : ''}`;
+  }
   if (el.dataset.act === 'os-csv') {
     const r = osParse(el.dataset.id, el.value), pv = $('#osPreview');
     if (pv) pv.textContent = r.miss.length ? 'The first line needs a “name” column.' : r.list.length ? `${r.list.length} student${r.list.length === 1 ? '' : 's'} found, using: ${r.used.join(', ')}. First: ${r.list[0].name}.` : 'Nothing found yet: paste a header row and at least one student.';

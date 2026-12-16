@@ -52,7 +52,7 @@
 
   // ---------------- demo (this browser only) ----------------
   function local() {
-    const KEY = 'mentor-brain-demo-v5', AS = 'mentor-brain-demo-as';
+    const KEY = 'mentor-brain-demo-v6', AS = 'mentor-brain-demo-as';
     let D = null;
     const save = () => localStorage.setItem(KEY, JSON.stringify(D));
     const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(16).slice(2) + Date.now());
@@ -103,6 +103,20 @@
       }
     }
     function stamp(t, r, before) {
+      // What 0008_templates.sql does: a new version when a template's content changes; changed wording loses its approval.
+      if (t === 'tpl_templates') {
+        r.updated_at = new Date().toISOString(); r.updated_by = meId();
+        if (!before) r.version = 1; else r.version = JSON.stringify([r.steps, r.tasks, r.details, r.trigger]) !== JSON.stringify([before.steps, before.tasks, before.details, before.trigger]) ? before.version + 1 : before.version;
+        return;
+      }
+      if (t === 'tpl_installs' && before) {
+        r.updated_at = new Date().toISOString(); r.updated_by = meId();
+        if (JSON.stringify(r.steps) !== JSON.stringify(before.steps)) { r.approved_at = null; r.approved_by = null; r.switched_on = false; }
+        else if (r.approved_at && !before.approved_at) { r.approved_at = new Date().toISOString(); r.approved_by = meId(); }
+        else if (r.approved_at) { r.approved_at = before.approved_at; r.approved_by = before.approved_by; }
+        if (!r.approved_at || r.archived) r.switched_on = false;
+        return;
+      }
       if (t.startsWith('os_')) { ['os_settings', 'os_students', 'os_events', 'os_checkins', 'os_followups'].forEach(x => { D[x] = D[x] || []; }); osStamp(t, r, before); return; }
       if (t === 'access_requests' && r.status !== (before || {}).status && before) {
         r.decided_by = meId(); r.decided_at = new Date().toISOString();
@@ -192,6 +206,12 @@
           let c = D.certificates.find(x => x.person_id === me && x.course_id === a.p_course);
           if (!c) { c = { id: uid(), code: Math.random().toString(16).slice(2, 12).toUpperCase(), person_id: me, course_id: a.p_course, issued_at: now }; D.certificates.push(c); save(); }
           return c;
+        }
+        if (n === 'tpl_install') {
+          const t = D.tpl_templates.find(x => x.id === a.p_template && x.published); if (!t) throw new Error('That template isn’t available.');
+          const i = { id: uid(), school_id: a.p_school, template_id: t.id, template_version: t.version, kind: t.kind, title: t.title, steps: JSON.parse(JSON.stringify(t.steps)),
+            tasks: t.tasks.map(x => ({ ...x, done: false })), event_date: null, approved_at: null, approved_by: null, switched_on: false, archived: false, created_at: now, created_by: me, updated_at: now, updated_by: me };
+          D.tpl_installs.push(i); save(); return JSON.parse(JSON.stringify(i));
         }
         if (n === 'os_numbers_now') { osRollup(a.p_school); save(); return null; }
         if (n === 'link_me') { const as = localStorage.getItem(AS) || 'mam'; return D.people.find(p => p.id === (as === 'owner' ? D.demo_owner : D.demo_mam)) || null; }

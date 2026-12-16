@@ -200,3 +200,9 @@ tr.tap{cursor:pointer}tr.tap:hover td{background:var(--panel-2)}
 .row.wrap{flex-wrap:wrap}
 @media (max-width:760px){.board{grid-template-columns:1fr}.roll{grid-template-columns:1fr 1fr}}
 .pill.gone{background:var(--panel-2);color:var(--ink-3)}
+
+/* Phase 7: template library */
+fieldset.step{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0}
+fieldset.step legend{font-weight:600;padding:0 4px}
+fieldset.step>*+*{margin-top:8px}
+.preview{background:var(--panel-2);border-radius:9px;padding:8px 12px}.preview p{margin:4px 0 0}

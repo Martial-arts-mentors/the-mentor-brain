@@ -4125,5 +4125,436 @@
    "by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
    "at": "2026-12-14T06:00:00.000Z"
   }
+ ],
+ "tpl_templates": [
+  {
+   "id": "55888043-fa10-4270-b77c-7fa7cfb03e34",
+   "kind": "flow",
+   "title": "Trial booked (sample)",
+   "summary": "Confirms the trial straight away and reminds the family the day before.",
+   "trigger": "A trial is booked",
+   "details": "",
+   "steps": [
+    {
+     "body": "Hi {parent_first_name}, it's {staff_name} from {school_name}. {student_first_name} is booked in for a free trial on {trial_time}. Comfy clothes and a water bottle is all they need. Reply here if anything changes.",
+     "days": 0,
+     "when": "Straight away",
+     "channel": "sms",
+     "subject": ""
+    },
+    {
+     "body": "Hi {parent_first_name}, just a reminder that {student_first_name}'s trial at {school_name} is tomorrow, {trial_time}. Please arrive 10 minutes early so we can say hello. See you then.",
+     "days": -1,
+     "when": "The day before",
+     "channel": "sms",
+     "subject": ""
+    }
+   ],
+   "tasks": [],
+   "bm_week": null,
+   "published": true,
+   "version": 1,
+   "sort": 10,
+   "created_at": "2026-12-01T00:00:00.000Z",
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
+  },
+  {
+   "id": "d7d3e94d-315d-47e1-b5cb-3c84f6eafd22",
+   "kind": "flow",
+   "title": "After the trial (sample)",
+   "summary": "Follows up a family who came to a trial but hasn't joined yet.",
+   "trigger": "A student came to a trial and hasn't joined",
+   "details": "",
+   "steps": [
+    {
+     "body": "Hi {parent_first_name}, thanks for bringing {student_first_name} in today. What did they enjoy most? I'd love to hear.",
+     "days": 0,
+     "when": "The same evening",
+     "channel": "sms",
+     "subject": ""
+    },
+    {
+     "body": "Hi {parent_first_name}, it's {staff_name} from {school_name}. Do you have any questions about {student_first_name} starting? Happy to find a class time that suits you.",
+     "days": 2,
+     "when": "2 days later",
+     "channel": "sms",
+     "subject": ""
+    },
+    {
+     "body": "Hi {parent_first_name},\n\nThanks again for coming to the trial. If you'd like {student_first_name} to keep going, you can book their first class here: {booking_link}\n\nIf now isn't the right time, just let us know.\n\n{staff_name}\n{school_name}",
+     "days": 5,
+     "when": "5 days later",
+     "channel": "email",
+     "subject": "{student_first_name}'s next step at {school_name}"
+    }
+   ],
+   "tasks": [],
+   "bm_week": null,
+   "published": true,
+   "version": 1,
+   "sort": 20,
+   "created_at": "2026-12-01T00:00:00.000Z",
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
+  },
+  {
+   "id": "035448aa-52cb-4885-b352-8fca72b45acc",
+   "kind": "flow",
+   "title": "Absent student (sample)",
+   "summary": "Checks in with a family when a student hasn't trained for a while.",
+   "trigger": "A member is on the absent list",
+   "details": "",
+   "steps": [
+    {
+     "body": "Hi {parent_first_name}, we've missed {student_first_name} at {school_name} lately. Is everything okay? We'd love to see them back on the mat.",
+     "days": 0,
+     "when": "When they go on the absent list",
+     "channel": "sms",
+     "subject": ""
+    },
+    {
+     "body": "Hi {parent_first_name}, it's {staff_name}. Would it help to book {student_first_name} into a particular class this week? Just reply with a day that suits.",
+     "days": 4,
+     "when": "4 days later, if still away",
+     "channel": "sms",
+     "subject": ""
+    }
+   ],
+   "tasks": [],
+   "bm_week": null,
+   "published": true,
+   "version": 1,
+   "sort": 30,
+   "created_at": "2026-12-01T00:00:00.000Z",
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
+  },
+  {
+   "id": "f58ab467-0579-4b9b-b5a8-ccb761501130",
+   "kind": "flow",
+   "title": "Cancel save (sample)",
+   "summary": "Replies when a family asks to cancel, before anything is processed.",
+   "trigger": "A family asks to cancel",
+   "details": "",
+   "steps": [
+    {
+     "body": "Hi {parent_first_name}, thanks for letting us know. Before we process anything, could we have a quick chat? Sometimes a hold or a different plan suits better. I'll give you a call today. {staff_name}",
+     "days": 0,
+     "when": "Straight away",
+     "channel": "sms",
+     "subject": ""
+    }
+   ],
+   "tasks": [],
+   "bm_week": null,
+   "published": true,
+   "version": 1,
+   "sort": 40,
+   "created_at": "2026-12-01T00:00:00.000Z",
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
+  },
+  {
+   "id": "7e7ea5a1-8c80-4663-9429-4787804a2f08",
+   "kind": "flow",
+   "title": "Win-back (sample)",
+   "summary": "Invites former students back a few months after they left.",
+   "trigger": "3 months after a membership ended",
+   "details": "",
+   "steps": [
+    {
+     "body": "Hi {parent_first_name}, it's {staff_name} from {school_name}. We've been thinking of {student_first_name}. If they'd like to come back, their first week is on us. Reply here and we'll find a class.",
+     "days": 90,
+     "when": "3 months after they left",
+     "channel": "sms",
+     "subject": ""
+    }
+   ],
+   "tasks": [],
+   "bm_week": null,
+   "published": true,
+   "version": 1,
+   "sort": 50,
+   "created_at": "2026-12-01T00:00:00.000Z",
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
+  },
+  {
+   "id": "b9d299c4-3d9d-4840-80bb-100f7f3f5080",
+   "kind": "event",
+   "title": "School holiday program (sample)",
+   "summary": "Day camps in the school holidays, run the Business Mastery week 34 way.",
+   "trigger": "Each school holidays",
+   "details": "Full or half days for kids 5 to 12: martial arts, games and a movie. Price guide: a day rate and a cheaper all-week rate. One instructor for every 8 to 10 kids.",
+   "steps": [
+    {
+     "body": "Hi {parent_first_name},\n\nOur holiday program is on from {event_date}. Spots are limited. Book here: {booking_link}\n\n{school_name}",
+     "days": -28,
+     "when": "4 weeks before",
+     "channel": "email",
+     "subject": "Holiday program at {school_name}"
+    },
+    {
+     "body": "Hi {parent_first_name}, see you tomorrow for the holiday program at {school_name}. Please pack lunch, a water bottle and a hat.",
+     "days": -1,
+     "when": "The day before",
+     "channel": "sms",
+     "subject": ""
+    }
+   ],
+   "tasks": [
+    {
+     "task": "Pick the dates and set the prices",
+     "days_before": 42
+    },
+    {
+     "task": "Book the instructors and helpers",
+     "days_before": 35
+    },
+    {
+     "task": "Open bookings and send the first email",
+     "days_before": 28
+    },
+    {
+     "task": "Plan each day hour by hour",
+     "days_before": 14
+    },
+    {
+     "task": "Check the numbers, medical forms and pick-up list",
+     "days_before": 7
+    },
+    {
+     "task": "Send the reminder and set up the room",
+     "days_before": 1
+    }
+   ],
+   "bm_week": 34,
+   "published": true,
+   "version": 1,
+   "sort": 60,
+   "created_at": "2026-12-01T00:00:00.000Z",
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
+  },
+  {
+   "id": "ad63f44e-696f-4893-8790-a7d3d19e769b",
+   "kind": "event",
+   "title": "Parents' Night Out (sample)",
+   "summary": "An evening session so parents get a night off.",
+   "trigger": "Once a term, on a Friday or Saturday night",
+   "details": "Three hours of martial arts games, pizza and a movie. Price guide: one price per child with a sibling discount. Ask parents to book ahead.",
+   "steps": [
+    {
+     "body": "Hi {parent_first_name}, Parents' Night Out at {school_name} is on {event_date}. Drop {student_first_name} off for games, pizza and a movie. Book here: {booking_link}",
+     "days": -14,
+     "when": "2 weeks before",
+     "channel": "sms",
+     "subject": ""
+    }
+   ],
+   "tasks": [
+    {
+     "task": "Set the date and price",
+     "days_before": 28
+    },
+    {
+     "task": "Open bookings and send the text",
+     "days_before": 14
+    },
+    {
+     "task": "Order the food and plan the games",
+     "days_before": 3
+    },
+    {
+     "task": "Sign-in and sign-out sheet ready",
+     "days_before": 0
+    }
+   ],
+   "bm_week": null,
+   "published": true,
+   "version": 1,
+   "sort": 70,
+   "created_at": "2026-12-01T00:00:00.000Z",
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
+  },
+  {
+   "id": "d90203f0-be61-46cf-90c6-60c0d583cc2f",
+   "kind": "event",
+   "title": "Grading prep session (sample)",
+   "summary": "A paid session before gradings so students go in ready.",
+   "trigger": "Two weeks before each grading",
+   "details": "A 60 to 90 minute session going through the grading syllabus. Price guide: one session price. Small groups by belt.",
+   "steps": [
+    {
+     "body": "Hi {parent_first_name}, {student_first_name}'s grading is coming up. Our prep session on {event_date} goes through everything they need. Book here: {booking_link}",
+     "days": -10,
+     "when": "10 days before",
+     "channel": "sms",
+     "subject": ""
+    }
+   ],
+   "tasks": [
+    {
+     "task": "Set the session times by belt",
+     "days_before": 21
+    },
+    {
+     "task": "Send the text to families with students grading",
+     "days_before": 10
+    },
+    {
+     "task": "Print the syllabus sheets",
+     "days_before": 2
+    }
+   ],
+   "bm_week": null,
+   "published": true,
+   "version": 1,
+   "sort": 80,
+   "created_at": "2026-12-01T00:00:00.000Z",
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
+  },
+  {
+   "id": "ae5b3d43-5983-4991-a09b-cea3f526f67d",
+   "kind": "event",
+   "title": "Birthday parties (sample)",
+   "summary": "Martial arts birthday parties at the school.",
+   "trigger": "Any weekend",
+   "details": "Two hours: a party class, games and food time. Price guide: a base price for up to 15 kids. A member's party is a good way to meet new families.",
+   "steps": [
+    {
+     "body": "Hi {parent_first_name}, we're looking forward to {student_first_name}'s party at {school_name} on {event_date}. Reply with the final numbers when you have them.",
+     "days": -7,
+     "when": "A week before",
+     "channel": "sms",
+     "subject": ""
+    }
+   ],
+   "tasks": [
+    {
+     "task": "Confirm the date, numbers and price",
+     "days_before": 14
+    },
+    {
+     "task": "Send the reminder and ask for final numbers",
+     "days_before": 7
+    },
+    {
+     "task": "Room set up and a staff member to run it",
+     "days_before": 0
+    }
+   ],
+   "bm_week": null,
+   "published": false,
+   "version": 1,
+   "sort": 90,
+   "created_at": "2026-12-01T00:00:00.000Z",
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
+  }
+ ],
+ "tpl_installs": [
+  {
+   "id": "7b0c2d4e-0000-4000-8000-000000000001",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "template_id": "55888043-fa10-4270-b77c-7fa7cfb03e34",
+   "template_version": 1,
+   "kind": "flow",
+   "title": "Trial booked (sample)",
+   "steps": [
+    {
+     "body": "Hi {parent_first_name}, it's {staff_name} from {school_name}. {student_first_name} is booked in for a free trial on {trial_time}. Comfy clothes and a water bottle is all they need. Reply here if anything changes.",
+     "days": 0,
+     "when": "Straight away",
+     "channel": "sms",
+     "subject": ""
+    },
+    {
+     "body": "Hi {parent_first_name}, just a reminder that {student_first_name}'s trial at {school_name} is tomorrow, {trial_time}. Please arrive 10 minutes early so we can say hello. See you then.",
+     "days": -1,
+     "when": "The day before",
+     "channel": "sms",
+     "subject": ""
+    }
+   ],
+   "tasks": [],
+   "event_date": null,
+   "approved_at": "2026-12-09T03:00:00.000Z",
+   "approved_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "switched_on": true,
+   "archived": false,
+   "created_at": "2026-12-08T03:00:00.000Z",
+   "created_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "updated_at": "2026-12-09T03:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "7b0c2d4e-0000-4000-8000-000000000002",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "template_id": "b9d299c4-3d9d-4840-80bb-100f7f3f5080",
+   "template_version": 1,
+   "kind": "event",
+   "title": "School holiday program (sample)",
+   "steps": [
+    {
+     "body": "Hi {parent_first_name},\n\nOur holiday program is on from {event_date}. Spots are limited. Book here: {booking_link}\n\n{school_name}",
+     "days": -28,
+     "when": "4 weeks before",
+     "channel": "email",
+     "subject": "Holiday program at {school_name}"
+    },
+    {
+     "body": "Hi {parent_first_name}, see you tomorrow for the holiday program at {school_name}. Please pack lunch, a water bottle and a hat.",
+     "days": -1,
+     "when": "The day before",
+     "channel": "sms",
+     "subject": ""
+    }
+   ],
+   "tasks": [
+    {
+     "task": "Pick the dates and set the prices",
+     "days_before": 42,
+     "done": true
+    },
+    {
+     "task": "Book the instructors and helpers",
+     "days_before": 35,
+     "done": true
+    },
+    {
+     "task": "Open bookings and send the first email",
+     "days_before": 28,
+     "done": false
+    },
+    {
+     "task": "Plan each day hour by hour",
+     "days_before": 14,
+     "done": false
+    },
+    {
+     "task": "Check the numbers, medical forms and pick-up list",
+     "days_before": 7,
+     "done": false
+    },
+    {
+     "task": "Send the reminder and set up the room",
+     "days_before": 1,
+     "done": false
+    }
+   ],
+   "event_date": "2027-01-12",
+   "approved_at": null,
+   "approved_by": null,
+   "switched_on": false,
+   "archived": false,
+   "created_at": "2026-12-10T03:00:00.000Z",
+   "created_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "updated_at": "2026-12-10T03:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  }
  ]
 }

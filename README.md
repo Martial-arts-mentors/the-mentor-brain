@@ -9,7 +9,7 @@ The site: https://the-mentor-brain.pages.dev/ (Cloudflare Pages, deploys from `m
 **Try it without signing in:** open the site with `?demo=1` (sample schools and people, stored only in that browser,
 nothing is sent). Use "View as" in the demo bar to see it as a MAM owner or as a school owner.
 
-## What is built (Phases 0, 1, 3, 4, 5 and the first part of 6)
+## What is built (Phases 0, 1, 3, 4, 5, and the first parts of 6 and 7)
 | Screen | Who | What it's for |
 |---|---|---|
 | Clients | MAM staff | Every client school, worst health first: plan, coach, Business Mastery week, last call, open and overdue actions, health and why |
@@ -22,6 +22,8 @@ nothing is sent). Use "View as" in the demo bar to see it as a MAM owner or as a
 | Courses (learner) | Everyone signed in | Their courses with progress, lessons with their name over the video, quizzes marked by the database, a printable certificate; "Ask for access" for the rest |
 | Practice | Everyone signed in (MAM and school owners/admins write calls) | Sales Lab call practice: Claude plays the parent (easy, normal or hard), the staff member types or speaks, then Claude scores the call against its checklist and the school's own wording. Owners see their team's practice; MAM sees practice by school. Practice only: nothing goes to any family |
 | School OS | A school's own team (owners/admins change settings), for schools MAM has set to “School OS” | Under the school's own name, logo and colour: trials (new lead, trial booked, came, joined or didn't), the class roll, absent follow-up with calls logged, members (add, import from a spreadsheet, hold, cancel). Its weekly numbers fill themselves in for MAM. **MAM can't see the families**: only the settings and the numbers. Nothing is sent to families yet |
+| Templates | MAM staff (owners/admins write) | MAM's message flows (trial booked, after the trial, absent, cancel save, win-back) and event kits (holiday program for Business Mastery week 34, Parents' Night Out, grading prep, birthday parties); which schools installed each one. Changing a template makes a new version |
+| School OS → Templates | A school's owner/admin | Install a copy (it starts switched off), change the wording with a live preview and text count, approve it, then switch it on; event kits get a date and a run sheet to tick. Changing approved wording takes the approval away. No emoji. **Nothing is sent yet**: sending through the school's GHL is the next step |
 | People | MAM staff (owners/admins change) | MAM staff and school people; MAM role; who can sign in |
 | Programs | MAM staff | MAM's programs (Platinum, Business Mastery, the courses, the Pack Builder) |
 | Connections | MAM staff (owners/admins change) | MAM's GoHighLevel: location ID and a read-only connection check |
@@ -51,7 +53,7 @@ numbers, active students falling over 4 weeks, fewer than half of trials joining
 
 ## Set-up checklist
 1. **Supabase:** done. Project "Martial Arts mentors" (`cicdhquuwkxwmkshtkzg`, Sydney); its URL and publishable key are in
-   `site/config.js`. Migrations 0001 to 0007 were applied on 16 Dec 2026, and `mb-ghl`, `mb-ai` and `mb-practice` deployed, and recorded in `mb_admin.schema_migrations`.
+   `site/config.js`. Migrations 0001 to 0008 were applied on 16 Dec 2026, and `mb-ghl`, `mb-ai` and `mb-practice` deployed, and recorded in `mb_admin.schema_migrations`.
 2. **GitHub → Settings → Secrets and variables → Actions:** variable `SUPABASE_PROJECT_REF` = `cicdhquuwkxwmkshtkzg`; secrets `SUPABASE_DB_PASSWORD`
    and `SUPABASE_ACCESS_TOKEN`. Then merge to `main` (or run the "Supabase" workflow) to apply the migrations and deploy the `mb-*` functions.
 3. **First owner:** in the Supabase SQL editor run

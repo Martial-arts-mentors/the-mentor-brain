@@ -169,7 +169,9 @@ Each phase ends with something Mark can use. Screens are previewed on Mark's log
 - A new school is set up in about an hour: intake form, connect GHL, import members, approve message wording.
 - **Done when:** one client school (not AMA or Ascendance) runs its trials and absent follow-up in the School OS for 2 weeks.
 
-### Phase 7: the template library (ongoing)
+### Phase 7: the template library (ongoing) — first part built 16 Dec 2026
+- **Built:** MAM writes message flows and event kits (versions kept); a school on the School OS installs its own copy, switched off; its owner/admin edits the wording, approves it and switches it on; changed wording loses its approval; no emoji (checked by the database); event kits have a date and a run sheet. The 9 starting templates are drafts for MAM to check and publish.
+- **Still to do:** sending (through each school's GHL, so nothing sends yet), event booking pages and rosters (need the family-facing pages), the AI receptionist template, and the Employment Pack Builder.
 - Event modules to install: holiday camp (week 34), Parents' Night Out, prep or grading sessions, birthday parties. Each comes with its booking page, roster and messages.
 - Message flows to install: trial texts, after-trial follow-up, absent, cancel save, win-back. Every one installs **switched off**, and the school approves the wording before it sends.
 - An AI receptionist template (from AMA's) filled in from the school's settings. It stays in test mode until the owner approves the script.

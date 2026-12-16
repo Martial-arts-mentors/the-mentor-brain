@@ -157,6 +157,17 @@ fieldset.qedit legend{font-size:13px;color:var(--ink-3);padding:0 4px}
 .cert-name{font-size:38px;font-weight:700;font-family:Georgia,serif;margin:6px 0}.cert-course{font-size:24px;font-weight:600;margin-bottom:6px}
 .cert-code{font-size:12px;color:#737c90;margin-top:18px;letter-spacing:.06em}
 @media print{.side,.demo,.noprint,.toast{display:none!important}.shell{display:block}.main{padding:0;max-width:none}body{background:#fff}.cert{margin:0 auto;border-width:12px}}
+/* Phase 5: call practice */
+.scgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:8px}
+.sc{text-align:left;border:1px solid var(--line-2);border-radius:12px;padding:10px 12px;background:var(--panel);cursor:pointer;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.sc:hover{border-color:var(--gold);background:var(--panel-2)}.sc small{color:var(--ink-3);font-size:13px}
+.rp-log{max-height:56vh;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.rp-b{max-width:80%;padding:8px 12px;border-radius:14px;line-height:1.45}.rp-b small{display:block;font-size:11px;color:var(--ink-3)}
+.rp-b.them{background:var(--panel-2);align-self:flex-start}.rp-b.me{background:var(--ok-soft);align-self:flex-end}
+.rp-in{display:flex;gap:8px;align-items:flex-end}.rp-in textarea{flex:1}
+.bigscore{font:800 56px/1 system-ui;margin:4px 0}.bigscore small{font-size:18px;color:var(--ink-3)}
+.bigscore.ok{color:var(--ok)}.bigscore.platinum{color:var(--gold-ink)}.bigscore.warn{color:var(--err)}
+ul.ck{list-style:none;padding:0;margin:0}ul.ck li{padding:4px 0}ul.ck li.ok b{color:var(--ok)}ul.ck li.no b{color:var(--err)}ul.ck small{display:block;color:var(--ink-3);margin-left:20px}
 @media (max-width:900px){.weekgrid,.callgrid{grid-template-columns:1fr}.cols{display:none}.quick{grid-template-columns:1fr 1fr}
   a.item.tap{flex-wrap:wrap}a.item.tap>.grow{flex-basis:calc(100% - 30px)}a.item.tap>.row{padding-left:22px}}
 

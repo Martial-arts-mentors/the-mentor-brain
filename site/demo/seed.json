@@ -1602,5 +1602,526 @@
    "course_id": "c0000000-0000-4000-8000-000000000011",
    "issued_at": "2026-11-16T09:00:00Z"
   }
+ ],
+ "practice_scenarios": [
+  {
+   "id": "b0000000-0000-4000-8000-000000000001",
+   "school_id": null,
+   "title": "New enquiry: call back fast (sample)",
+   "situation": "A parent filled in the website form 3 minutes ago. Call them back.",
+   "parent": "Sarah, mum of Leo (6). Filled in the form on her phone at work. A bit rushed, interested but hasn't decided. Asks what age groups there are and whether he needs any experience.",
+   "opener": "Hello, Sarah speaking?",
+   "checklist": [
+    "Says who they are and why they're calling",
+    "Asks about the child (name, age, why martial arts)",
+    "Listens and uses what the parent says",
+    "Explains the trial simply",
+    "Books a day and time for the trial",
+    "Confirms the parent's details and what to bring"
+   ],
+   "published": true,
+   "sort": 10,
+   "created_at": "2026-12-06T09:00:00Z",
+   "updated_at": "2026-12-06T09:00:00Z"
+  },
+  {
+   "id": "b0000000-0000-4000-8000-000000000002",
+   "school_id": null,
+   "title": "Booking the trial class (sample)",
+   "situation": "The parent is happy to book. Find the right class and book the trial.",
+   "parent": "Daniel, dad of twins Mia and Noah (8). Works shifts, wants a weekday after 4:30. Wonders if the twins can be in the same class and what to wear.",
+   "opener": "Yeah hi, it's Daniel. You rang about the martial arts?",
+   "checklist": [
+    "Finds out what times suit the family",
+    "Answers the question about the twins clearly",
+    "Books a specific class",
+    "Says what to wear and when to arrive",
+    "Checks for anything the instructor should know"
+   ],
+   "published": true,
+   "sort": 20,
+   "created_at": "2026-12-06T09:00:00Z",
+   "updated_at": "2026-12-06T09:00:00Z"
+  },
+  {
+   "id": "b0000000-0000-4000-8000-000000000003",
+   "school_id": null,
+   "title": "After the trial: it's too expensive (sample)",
+   "situation": "After the trial, the parent says the price is too much.",
+   "parent": "Michelle, mum of Ava (9). Ava loved the trial. Michelle is comparing with a cheaper club down the road and says it's a lot per week. She is open if she sees the value.",
+   "opener": "Look, she really enjoyed it, but honestly it's a lot more than we were expecting.",
+   "checklist": [
+    "Acknowledges the concern without arguing",
+    "Asks what matters most to the parent",
+    "Links the value to what the child got from the trial",
+    "Offers the option that suits the family",
+    "Asks for a clear decision or next step"
+   ],
+   "published": true,
+   "sort": 30,
+   "created_at": "2026-12-06T09:00:00Z",
+   "updated_at": "2026-12-06T09:00:00Z"
+  },
+  {
+   "id": "b0000000-0000-4000-8000-000000000004",
+   "school_id": null,
+   "title": "After the trial: we'll think about it (sample)",
+   "situation": "Follow-up call two days after the trial.",
+   "parent": "Tom, dad of Zac (7). Zac enjoyed it. Tom says they'll think about it; the real reason is that Saturday sport clashes and he isn't sure about the commitment.",
+   "opener": "Oh hi. Yeah, we're still thinking about it, to be honest.",
+   "checklist": [
+    "Asks how the child felt about the trial",
+    "Gently finds the real reason",
+    "Solves the real reason (for example, another class time)",
+    "Asks for the decision",
+    "Agrees a clear next step"
+   ],
+   "published": true,
+   "sort": 40,
+   "created_at": "2026-12-06T09:00:00Z",
+   "updated_at": "2026-12-06T09:00:00Z"
+  },
+  {
+   "id": "b0000000-0000-4000-8000-000000000005",
+   "school_id": null,
+   "title": "A family wants to cancel (sample)",
+   "situation": "A parent rings to cancel.",
+   "parent": "Craig, dad of Ethan (11). Says money is tight. Ethan wants to keep going. Craig is firm at first but would listen to an option that fits the budget.",
+   "opener": "Yeah, I'm ringing to cancel Ethan's membership.",
+   "checklist": [
+    "Thanks them for calling and stays calm",
+    "Asks why, and listens",
+    "Asks how the student feels about stopping",
+    "Offers a hold or a plan that fits",
+    "Respects the decision if they still want to cancel",
+    "Says exactly what happens next"
+   ],
+   "published": true,
+   "sort": 50,
+   "created_at": "2026-12-06T09:00:00Z",
+   "updated_at": "2026-12-06T09:00:00Z"
+  },
+  {
+   "id": "b0000000-0000-4000-8000-000000000006",
+   "school_id": null,
+   "title": "Absent student (sample)",
+   "situation": "The student has missed two weeks. Call the parent.",
+   "parent": "Amira, mum of Yusuf (8). He's been sick and then lost his routine. She feels a bit guilty. Would come back with a nudge and a clear class to come to.",
+   "opener": "Oh hello, yes?",
+   "checklist": [
+    "Says the school has missed the student",
+    "Asks how the student is, without blame",
+    "Finds out what got in the way",
+    "Books a specific class to come back to",
+    "Lets the instructor know to welcome them back"
+   ],
+   "published": true,
+   "sort": 60,
+   "created_at": "2026-12-06T09:00:00Z",
+   "updated_at": "2026-12-06T09:00:00Z"
+  },
+  {
+   "id": "b0000000-0000-4000-8000-000000000099",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "title": "Birthday party enquiry (sample)",
+   "situation": "A parent asks about a birthday party at the school.",
+   "parent": "Kim, mum of Jack (7). Wants a party for 12 kids on a Saturday in March. Worried about cost and who runs it.",
+   "opener": "Hi, I saw you do birthday parties?",
+   "checklist": [
+    "Asks about the child and the date",
+    "Explains what the party includes",
+    "Gives the price clearly",
+    "Books it or holds the date"
+   ],
+   "published": true,
+   "sort": 100,
+   "created_at": "2026-12-11T09:00:00Z",
+   "updated_at": "2026-12-11T09:00:00Z"
+  }
+ ],
+ "practice_wording": [
+  {
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "scenario_id": "b0000000-0000-4000-8000-000000000005",
+   "wording": "We say: \"Before you go, can I ask what's changed?\" Then we always offer a 4-week hold first.",
+   "updated_at": "2026-12-10T09:00:00Z"
+  }
+ ],
+ "practice_calls": [
+  {
+   "id": "b1000000-0000-4000-8000-000000000001",
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "scenario_id": "b0000000-0000-4000-8000-000000000001",
+   "title": "New enquiry: call back fast (sample)",
+   "level": "normal",
+   "turns": [
+    {
+     "r": "parent",
+     "t": "Hello, Sarah speaking?"
+    },
+    {
+     "r": "staff",
+     "t": "Hi, it's Drew from the school. Thanks for getting in touch!"
+    },
+    {
+     "r": "parent",
+     "t": "Oh hi, yes."
+    },
+    {
+     "r": "staff",
+     "t": "Can I ask a bit about your child?"
+    },
+    {
+     "r": "parent",
+     "t": "Sure, he's six."
+    }
+   ],
+   "status": "scored",
+   "score": 62,
+   "result": {
+    "score": 62,
+    "summary": "Sample result.",
+    "checks": [
+     {
+      "item": "Says who they are and why they're calling",
+      "done": true,
+      "note": ""
+     },
+     {
+      "item": "Asks about the child (name, age, why martial arts)",
+      "done": true,
+      "note": ""
+     },
+     {
+      "item": "Listens and uses what the parent says",
+      "done": true,
+      "note": ""
+     },
+     {
+      "item": "Explains the trial simply",
+      "done": false,
+      "note": ""
+     },
+     {
+      "item": "Books a day and time for the trial",
+      "done": false,
+      "note": ""
+     },
+     {
+      "item": "Confirms the parent's details and what to bring",
+      "done": false,
+      "note": ""
+     }
+    ],
+    "well": [
+     "Friendly start."
+    ],
+    "change": [
+     "Book a specific time."
+    ],
+    "line": "Would Tuesday at 4:30 suit for his first class?"
+   },
+   "created_at": "2026-12-07T09:00:00Z",
+   "scored_at": "2026-12-07T09:00:00Z"
+  },
+  {
+   "id": "b1000000-0000-4000-8000-000000000002",
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "scenario_id": "b0000000-0000-4000-8000-000000000001",
+   "title": "New enquiry: call back fast (sample)",
+   "level": "normal",
+   "turns": [
+    {
+     "r": "parent",
+     "t": "Hello, Sarah speaking?"
+    },
+    {
+     "r": "staff",
+     "t": "Hi, it's Drew from the school. Thanks for getting in touch!"
+    },
+    {
+     "r": "parent",
+     "t": "Oh hi, yes."
+    },
+    {
+     "r": "staff",
+     "t": "Can I ask a bit about your child?"
+    },
+    {
+     "r": "parent",
+     "t": "Sure, he's six."
+    }
+   ],
+   "status": "scored",
+   "score": 74,
+   "result": {
+    "score": 74,
+    "summary": "Sample result.",
+    "checks": [
+     {
+      "item": "Says who they are and why they're calling",
+      "done": true,
+      "note": ""
+     },
+     {
+      "item": "Asks about the child (name, age, why martial arts)",
+      "done": true,
+      "note": ""
+     },
+     {
+      "item": "Listens and uses what the parent says",
+      "done": true,
+      "note": ""
+     },
+     {
+      "item": "Explains the trial simply",
+      "done": false,
+      "note": ""
+     },
+     {
+      "item": "Books a day and time for the trial",
+      "done": false,
+      "note": ""
+     },
+     {
+      "item": "Confirms the parent's details and what to bring",
+      "done": false,
+      "note": ""
+     }
+    ],
+    "well": [
+     "Friendly start."
+    ],
+    "change": [
+     "Book a specific time."
+    ],
+    "line": "Would Tuesday at 4:30 suit for his first class?"
+   },
+   "created_at": "2026-12-10T09:00:00Z",
+   "scored_at": "2026-12-10T09:00:00Z"
+  },
+  {
+   "id": "b1000000-0000-4000-8000-000000000003",
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "scenario_id": "b0000000-0000-4000-8000-000000000002",
+   "title": "Booking the trial class (sample)",
+   "level": "normal",
+   "turns": [
+    {
+     "r": "parent",
+     "t": "Yeah hi, it's Daniel. You rang about the martial arts?"
+    },
+    {
+     "r": "staff",
+     "t": "Hi, it's Drew from the school. Thanks for getting in touch!"
+    },
+    {
+     "r": "parent",
+     "t": "Oh hi, yes."
+    },
+    {
+     "r": "staff",
+     "t": "Can I ask a bit about your child?"
+    },
+    {
+     "r": "parent",
+     "t": "Sure, he's six."
+    }
+   ],
+   "status": "scored",
+   "score": 81,
+   "result": {
+    "score": 81,
+    "summary": "Sample result.",
+    "checks": [
+     {
+      "item": "Finds out what times suit the family",
+      "done": true,
+      "note": ""
+     },
+     {
+      "item": "Answers the question about the twins clearly",
+      "done": true,
+      "note": ""
+     },
+     {
+      "item": "Books a specific class",
+      "done": true,
+      "note": ""
+     },
+     {
+      "item": "Says what to wear and when to arrive",
+      "done": false,
+      "note": ""
+     },
+     {
+      "item": "Checks for anything the instructor should know",
+      "done": false,
+      "note": ""
+     }
+    ],
+    "well": [
+     "Friendly start."
+    ],
+    "change": [
+     "Book a specific time."
+    ],
+    "line": "Would Tuesday at 4:30 suit for his first class?"
+   },
+   "created_at": "2026-12-13T09:00:00Z",
+   "scored_at": "2026-12-13T09:00:00Z"
+  },
+  {
+   "id": "b1000000-0000-4000-8000-000000000004",
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "scenario_id": "b0000000-0000-4000-8000-000000000005",
+   "title": "A family wants to cancel (sample)",
+   "level": "hard",
+   "turns": [
+    {
+     "r": "parent",
+     "t": "Yeah, I'm ringing to cancel Ethan's membership."
+    },
+    {
+     "r": "staff",
+     "t": "Hi, it's Drew from the school. Thanks for getting in touch!"
+    },
+    {
+     "r": "parent",
+     "t": "Oh hi, yes."
+    },
+    {
+     "r": "staff",
+     "t": "Can I ask a bit about your child?"
+    },
+    {
+     "r": "parent",
+     "t": "Sure, he's six."
+    }
+   ],
+   "status": "scored",
+   "score": 88,
+   "result": {
+    "score": 88,
+    "summary": "Sample result.",
+    "checks": [
+     {
+      "item": "Thanks them for calling and stays calm",
+      "done": true,
+      "note": ""
+     },
+     {
+      "item": "Asks why, and listens",
+      "done": true,
+      "note": ""
+     },
+     {
+      "item": "Asks how the student feels about stopping",
+      "done": true,
+      "note": ""
+     },
+     {
+      "item": "Offers a hold or a plan that fits",
+      "done": false,
+      "note": ""
+     },
+     {
+      "item": "Respects the decision if they still want to cancel",
+      "done": false,
+      "note": ""
+     },
+     {
+      "item": "Says exactly what happens next",
+      "done": false,
+      "note": ""
+     }
+    ],
+    "well": [
+     "Friendly start."
+    ],
+    "change": [
+     "Book a specific time."
+    ],
+    "line": "Would Tuesday at 4:30 suit for his first class?"
+   },
+   "created_at": "2026-12-14T09:00:00Z",
+   "scored_at": "2026-12-14T09:00:00Z"
+  },
+  {
+   "id": "b1000000-0000-4000-8000-000000000005",
+   "person_id": "811d0007-7edc-4b9e-8b57-0d161a9648bd",
+   "school_id": "70da3cf4-0b16-4a6a-9743-f28376af0450",
+   "scenario_id": "b0000000-0000-4000-8000-000000000003",
+   "title": "After the trial: it's too expensive (sample)",
+   "level": "normal",
+   "turns": [
+    {
+     "r": "parent",
+     "t": "Look, she really enjoyed it, but honestly it's a lot more than we were expecting."
+    },
+    {
+     "r": "staff",
+     "t": "Hi, it's Drew from the school. Thanks for getting in touch!"
+    },
+    {
+     "r": "parent",
+     "t": "Oh hi, yes."
+    },
+    {
+     "r": "staff",
+     "t": "Can I ask a bit about your child?"
+    },
+    {
+     "r": "parent",
+     "t": "Sure, he's six."
+    }
+   ],
+   "status": "scored",
+   "score": 55,
+   "result": {
+    "score": 55,
+    "summary": "Sample result.",
+    "checks": [
+     {
+      "item": "Acknowledges the concern without arguing",
+      "done": true,
+      "note": ""
+     },
+     {
+      "item": "Asks what matters most to the parent",
+      "done": true,
+      "note": ""
+     },
+     {
+      "item": "Links the value to what the child got from the trial",
+      "done": true,
+      "note": ""
+     },
+     {
+      "item": "Offers the option that suits the family",
+      "done": false,
+      "note": ""
+     },
+     {
+      "item": "Asks for a clear decision or next step",
+      "done": false,
+      "note": ""
+     }
+    ],
+    "well": [
+     "Friendly start."
+    ],
+    "change": [
+     "Book a specific time."
+    ],
+    "line": "Would Tuesday at 4:30 suit for his first class?"
+   },
+   "created_at": "2026-12-04T09:00:00Z",
+   "scored_at": "2026-12-04T09:00:00Z"
+  }
  ]
 }

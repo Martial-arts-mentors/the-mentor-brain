@@ -154,7 +154,7 @@ Each phase ends with something Mark can use. Screens are previewed on Mark's log
 - An owner sees each staff member's progress.
 - **Done when:** a client school's instructor finishes an Instructor Academy module and the owner sees it.
 
-### Phase 5: Sales Lab practice (about 1 week)
+### Phase 5: Sales Lab practice (about 1 week) — built 16 Dec 2026 (the 6 starting calls are drafts: MAM checks the wording, then publishes; needs `ANTHROPIC_API_KEY`)
 - Call practice from `roleplay.js`: Claude plays the parent, the staff member talks or types, and the call is scored against a checklist.
 - Checklists are written for any school: trial booking, after-trial sale, cancel save, absent call. A school can add its own Playbook wording.
 - Coaches see practice counts and scores per school.

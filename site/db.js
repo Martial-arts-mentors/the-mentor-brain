@@ -49,7 +49,7 @@
 
   // ---------------- demo (this browser only) ----------------
   function local() {
-    const KEY = 'mentor-brain-demo-v3', AS = 'mentor-brain-demo-as';
+    const KEY = 'mentor-brain-demo-v4', AS = 'mentor-brain-demo-as';
     let D = null;
     const save = () => localStorage.setItem(KEY, JSON.stringify(D));
     const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(16).slice(2) + Date.now());
@@ -103,7 +103,8 @@
     }
     return {
       demo: true,
-      async all(t, o) { await ready(); return applyOpts(D[t] || [], o); },
+      // Copies, like rows from a real database: changing what the app holds doesn't change what's stored.
+      async all(t, o) { await ready(); return JSON.parse(JSON.stringify(applyOpts(D[t] || [], o))); },
       async insert(t, row) { await ready(); D[t] = D[t] || []; const r = defaults(t, row); stamp(t, r, null); D[t].push(r); save(); return r; },
       async update(t, m, patch) { await ready(); const out = []; (D[t] || []).forEach(x => { if (same(x, m)) { const b = { ...x }; Object.assign(x, patch); stamp(t, x, b); out.push(x); } }); save(); return out; },
       async upsert(t, row, onConflict) {
@@ -145,6 +146,30 @@
       },
       async fn(name, body) {
         if (name === 'mb-ghl') return { ok: false, connected: false, error: 'GHL is only reached from the live Mentor Brain, not the demo.' };
+        if (name === 'mb-practice') {
+          // Demo only: no Claude call. The parent gives stock answers and the score is worked out from the checklist words used.
+          await ready(); const me = meId(), now = new Date().toISOString();
+          if (body.act === 'start') {
+            const sc = D.practice_scenarios.find(x => x.id === body.scenario_id);
+            const sp = D.school_people.find(x => x.person_id === me);
+            const c = { id: uid(), person_id: me, school_id: sc.school_id || (sp && sp.school_id) || null, scenario_id: sc.id, title: sc.title, level: body.level || 'normal', turns: [{ r: 'parent', t: sc.opener }], status: 'open', score: null, result: null, created_at: now, scored_at: null };
+            D.practice_calls.push(c); save(); return { ok: true, call: JSON.parse(JSON.stringify(c)) };
+          }
+          const c = D.practice_calls.find(x => x.id === body.id);
+          if (body.act === 'say') {
+            const lines = ['Okay. What would that look like for us?', 'Right, and what does it cost?', 'That sounds good. What happens next?', 'Sure, let\'s do that.'];
+            const n = c.turns.filter(t => t.r === 'staff').length, reply = '(Demo) ' + lines[Math.min(n, lines.length - 1)];
+            c.turns.push({ r: 'staff', t: body.text }, { r: 'parent', t: reply }); save(); return { ok: true, parent: reply };
+          }
+          if (body.act === 'end') {
+            if (c.turns.filter(t => t.r === 'staff').length < 2) return { ok: false, error: 'Have a bit more of the call first.' };
+            const sc = D.practice_scenarios.find(x => x.id === c.scenario_id) || { checklist: [] }, said = c.turns.filter(t => t.r === 'staff').map(t => t.t.toLowerCase()).join(' ');
+            const checks = sc.checklist.map(item => ({ item, done: item.toLowerCase().split(/\W+/).filter(w => w.length > 4).some(w => said.includes(w)), note: '' }));
+            const score = Math.round(40 + 60 * (checks.filter(k => k.done).length / Math.max(1, checks.length)));
+            Object.assign(c, { status: 'scored', score, scored_at: now, result: { score, summary: 'Demo score: worked out from the checklist words you used, not by Claude.', checks, well: ['You kept the call going.'], change: ['Ask more about the child.'], line: 'What did they enjoy most about the class?' } });
+            save(); return { ok: true, call: JSON.parse(JSON.stringify(c)) };
+          }
+        }
         if (name === 'mb-ai') {
           // Demo only: no Claude call. Turns note lines that start with "-" into suggested actions, so the review step can be tried.
           await ready();

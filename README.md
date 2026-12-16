@@ -9,7 +9,7 @@ The site: https://the-mentor-brain.pages.dev/ (Cloudflare Pages, deploys from `m
 **Try it without signing in:** open the site with `?demo=1` (sample schools and people, stored only in that browser,
 nothing is sent). Use "View as" in the demo bar to see it as a MAM owner or as a school owner.
 
-## What is built (Phases 0, 1, 3 and 4)
+## What is built (Phases 0, 1, 3, 4 and 5)
 | Screen | Who | What it's for |
 |---|---|---|
 | Clients | MAM staff | Every client school, worst health first: plan, coach, Business Mastery week, last call, open and overdue actions, health and why |
@@ -20,6 +20,7 @@ nothing is sent). Use "View as" in the demo bar to see it as a MAM owner or as a
 | A school's week | MAM staff and the school | The lesson and video, the worksheet (saved as you type), the to-do list, "Mark implemented" with a note (moves the school on a week), and the coach's note back |
 | Courses | MAM staff (owners/admins write courses) | Courses made of modules, lessons (video link and notes) and quizzes; who can take each one (given by MAM, approved request, or included with Platinum); requests to approve; each learner's progress, quiz results, views and certificate |
 | Courses (learner) | Everyone signed in | Their courses with progress, lessons with their name over the video, quizzes marked by the database, a printable certificate; "Ask for access" for the rest |
+| Practice | Everyone signed in (MAM and school owners/admins write calls) | Sales Lab call practice: Claude plays the parent (easy, normal or hard), the staff member types or speaks, then Claude scores the call against its checklist and the school's own wording. Owners see their team's practice; MAM sees practice by school. Practice only: nothing goes to any family |
 | People | MAM staff (owners/admins change) | MAM staff and school people; MAM role; who can sign in |
 | Programs | MAM staff | MAM's programs (Platinum, Business Mastery, the courses, the Pack Builder) |
 | Connections | MAM staff (owners/admins change) | MAM's GoHighLevel: location ID and a read-only connection check |
@@ -37,6 +38,7 @@ numbers, active students falling over 4 weeks, fewer than half of trials joining
   - Only MAM owners/admins add people, change roles or change settings. Nothing is readable signed out.
 - `supabase/functions/mb-ghl/`: bridge to MAM's GHL, read only: a connection check and a copy of the contacts (to link a school to its GHL contact). The token is the Supabase secret `GHL_TOKEN`.
 - `supabase/functions/mb-ai/`: Claude call summaries (`claude-opus-5-5`, falls back to another Claude model if a request is declined). Suggests only; the coach ticks what to keep. The key is the Supabase secret `ANTHROPIC_API_KEY`.
+- `supabase/functions/mb-practice/`: Sales Lab practice calls with Claude as the parent, and the score at the end. Scores are written only here, so nobody can change their own; 20 practice calls a day each. Same `ANTHROPIC_API_KEY`.
   - A school's people see only finished calls and their school's actions, and can only tick actions open or done.
 - `.github/workflows/`: `supabase.yml` deploys migrations and `mb-*` functions on a push to `main`; `secret-scan.yml` blocks keys.
 
@@ -47,7 +49,7 @@ numbers, active students falling over 4 weeks, fewer than half of trials joining
 
 ## Set-up checklist
 1. **Supabase:** done. Project "Martial Arts mentors" (`cicdhquuwkxwmkshtkzg`, Sydney); its URL and publishable key are in
-   `site/config.js`. Migrations 0001 to 0005 were applied on 16 Dec 2026, and `mb-ghl` and `mb-ai` deployed, and recorded in `mb_admin.schema_migrations`.
+   `site/config.js`. Migrations 0001 to 0006 were applied on 16 Dec 2026, and `mb-ghl`, `mb-ai` and `mb-practice` deployed, and recorded in `mb_admin.schema_migrations`.
 2. **GitHub → Settings → Secrets and variables → Actions:** variable `SUPABASE_PROJECT_REF` = `cicdhquuwkxwmkshtkzg`; secrets `SUPABASE_DB_PASSWORD`
    and `SUPABASE_ACCESS_TOKEN`. Then merge to `main` (or run the "Supabase" workflow) to apply the migrations and deploy the `mb-*` functions.
 3. **First owner:** in the Supabase SQL editor run
@@ -57,4 +59,4 @@ numbers, active students falling over 4 weeks, fewer than half of trials joining
 6. **MAM's GHL:** make a private integration (View Contacts, Edit Contacts, View Opportunities), add the token as the Supabase
    secret `GHL_TOKEN`, then Connections → enter the location ID → Check connection.
 7. **Claude call summaries:** add an Anthropic API key as the Supabase secret `ANTHROPIC_API_KEY` (Edge Functions → Secrets).
-   Until then everything else on the call page works; "Suggest summary and actions" just says the key is missing.
+   Until then everything else on the call page works; "Suggest summary and actions" and Practice just say the key is missing.

@@ -2,6 +2,7 @@
 // Phase 0: sign-in, people and roles, client schools, programs, GHL connection, demo mode.
 // Phase 1: school pages with a health check, coaching calls (notes, Claude summary, actions), the actions list, weekly numbers.
 // Phase 3: Business Mastery weeks and the owner portal. Phase 4: courses (modules, lessons, quizzes, access, certificates).
+// Phase 5: Sales Lab call practice (Claude plays the parent, the call is scored against a checklist).
 (() => {
 'use strict';
 // ---------- helpers ----------
@@ -36,6 +37,7 @@ const ICON = {
   school: '<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/>',
   courses: '<path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/><path d="M21 8v6"/>',
   learn: '<path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/><path d="M21 8v6"/>',
+  practice: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
   bm: '<path d="M4 5.5C6.5 4.3 9.5 4.3 12 6c2.5-1.7 5.5-1.7 8-.5V19c-2.5-1.2-5.5-1.2-8 .5-2.5-1.7-5.5-1.7-8-.5z"/><path d="M12 6v13.5"/>'
 };
 const BMSTATUS = { none: 'Not started', started: 'Working on it', implemented: 'Implemented' };
@@ -47,10 +49,11 @@ const isMam = () => !!(S.me && S.me.mam_role);
 const isMamAdmin = () => isMam() && ['owner', 'admin'].includes(S.me.mam_role);
 async function load() {
   const base = ['people', 'schools', 'school_people', 'programs', 'calls', 'actions', 'kpi_weekly', 'bm_weeks', 'bm_progress',
-    'courses', 'course_modules', 'lessons', 'quiz_questions', 'enrolments', 'access_requests', 'lesson_progress', 'quiz_results', 'certificates'];
+    'courses', 'course_modules', 'lessons', 'quiz_questions', 'enrolments', 'access_requests', 'lesson_progress', 'quiz_results', 'certificates', 'practice_scenarios', 'practice_wording', 'practice_calls'];
   const got = await Promise.all(base.map(t => DB.all(t)));
   [S.people, S.schools, S.sp, S.programs, S.calls, S.actions, S.kpis, S.bmWeeks, S.bmProg,
-    S.courses, S.modules, S.lessons, S.questions, S.enrol, S.requests, S.lp, S.qr, S.certs] = got;
+    S.courses, S.modules, S.lessons, S.questions, S.enrol, S.requests, S.lp, S.qr, S.certs, S.scen, S.pword, S.pcalls] = got;
+  S.pcalls.sort((a, b) => b.created_at.localeCompare(a.created_at));
   S.keys = isMam() ? await DB.all('quiz_keys') : [];
   if (!isMam()) S.courses = S.courses.filter(c => c.published); // the database already does this; the demo doesn't
   S.courses.sort((a, b) => a.sort - b.sort || a.title.localeCompare(b.title));
@@ -146,11 +149,11 @@ const busy = async (btn, fn) => { if (btn) btn.disabled = true; try { await fn()
 const go = h => { if (location.hash === '#' + h) draw(); else location.hash = h; };
 
 // ---------- shell ----------
-const NAV_MAM = [['clients', 'Clients'], ['actions', 'Actions'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
-const PARENT = { school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses' };
-const PARENT_SCHOOL = { week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn' };
+const NAV_MAM = [['clients', 'Clients'], ['actions', 'Actions'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['practice', 'Practice'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
+const PARENT = { school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice' };
+const PARENT_SCHOOL = { week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
 function shell(inner) {
-  const nav = isMam() ? NAV_MAM : [['school', 'My school'], ['learn', 'Courses']];
+  const nav = isMam() ? NAV_MAM : [['school', 'My school'], ['learn', 'Courses'], ['practice', 'Practice']];
   const on = isMam() ? (PARENT[S.view] || S.view) : (PARENT_SCHOOL[S.view] || S.view);
   const overdue = isMam() ? S.actions.filter(isOverdue).length : 0, asking = isMam() ? S.requests.filter(r => r.status === 'pending').length : 0;
   const demoBar = DB.demo ? `<div class="demo">Demo: sample schools and people, stored in this browser only. Nothing is sent.
@@ -674,6 +677,90 @@ function trainingCard(sid) {
     : '<div class="empty">Nobody at this school has a course yet.</div>'}</div>`;
 }
 
+// ---------- Sales Lab call practice ----------
+const LEVELS = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const scoreCls = n => (n >= 80 ? 'ok' : n >= 60 ? 'platinum' : 'warn');
+const leadsSchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => ['owner', 'admin'].includes(x.role)).map(x => x.s));
+const mySchoolIds = () => schoolsOf(S.me.id).map(x => x.s.id);
+function practiceStats(list) {
+  const scored = list.filter(c => c.status === 'scored');
+  const avg = scored.length ? Math.round(scored.reduce((n, c) => n + c.score, 0) / scored.length) : null;
+  return { n: scored.length, avg, best: scored.length ? Math.max(...scored.map(c => c.score)) : null, last: list.reduce((m, c) => (c.created_at > m ? c.created_at : m), '') };
+}
+function vPractice() {
+  const mine = S.pcalls.filter(c => c.person_id === S.me.id).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const usable = S.scen.filter(sc => sc.published && (!sc.school_id || mySchoolIds().includes(sc.school_id) || isMam()));
+  const pick = `<div class="card stack"><div class="row between"><h2>Practise a call</h2>
+      <label class="inline">How hard? <select data-act="p-level">${opts(LEVELS, S.pLevel || 'normal')}</select></label></div>
+    <p class="muted small">Claude plays the parent. Type, or tap the microphone to speak your side, like a real call. Finish to get your score against the checklist. Practice only: nothing goes to any family.</p>
+    <div class="scgrid">${usable.map(sc => `<button class="sc" data-act="p-start" data-id="${sc.id}"><b>${esc(sc.title)}</b><small>${esc(sc.situation)}</small>${sc.school_id ? `<span class="pill">${esc((S._s[sc.school_id] || {}).name || 'Your school')}</span>` : ''}</button>`).join('') || '<div class="empty">No calls to practise yet.</div>'}</div></div>`;
+  const hist = `<div class="card stack gap-top"><h2>Your practice</h2>${mine.length ? `<div class="list">${mine.slice(0, 12).map(c => `<a class="item tap" href="#pcall/${c.id}"><span class="grow"><span class="t">${esc(c.title)}</span><span class="s">${esc(ago(c.created_at))} · ${esc(LEVELS[c.level])}</span></span>${c.status === 'scored' ? pill(c.score + '/100', scoreCls(c.score)) : pill('Not finished')}</a>`).join('')}</div>` : '<div class="empty">No practice calls yet.</div>'}</div>`;
+  // owners/admins: their team; MAM: every school
+  let team = '';
+  if (isMam()) {
+    const rows = S.schools.filter(s => s.status !== 'ended').map(s => ({ s, st: practiceStats(S.pcalls.filter(c => c.school_id === s.id && daysBetween(c.created_at.slice(0, 10), today()) <= 30)) })).sort((a, b) => b.st.n - a.st.n || a.s.name.localeCompare(b.s.name));
+    team = `<div class="card stack gap-top"><h2>Practice by school (last 30 days)</h2><div class="tablewrap"><table class="nums learners"><thead><tr><th>School</th><th>Calls scored</th><th>Average</th><th>Best</th><th>Last call</th></tr></thead><tbody>
+      ${rows.map(({ s, st }) => `<tr><td><a href="#school/${s.id}">${esc(s.name)}</a></td><td>${st.n}</td><td>${st.avg ?? '–'}</td><td>${st.best ?? '–'}</td><td>${st.last ? esc(ago(st.last)) : '–'}</td></tr>`).join('')}</tbody></table></div></div>`;
+  }
+  const leads = leadsSchools();
+  if (leads.length) team = leads.map(s => practiceTeam(s.id)).join('');
+  const manage = isMam() ? practiceManage(null) : leads.map(s => practiceManage(s.id)).join('');
+  return head('Practice', 'Sales Lab call practice with Claude as the parent.') + pick + hist + team + manage;
+}
+function practiceTeam(sid) {
+  const rows = teamOf(sid).map(x => ({ p: x.p, st: practiceStats(S.pcalls.filter(c => c.person_id === x.p.id && c.school_id === sid)) }));
+  return `<div class="card stack gap-top"><h2>${esc(S._s[sid].name)}: team practice</h2><div class="tablewrap"><table class="nums learners"><thead><tr><th>Person</th><th>Calls scored</th><th>Average</th><th>Best</th><th>Last call</th></tr></thead><tbody>
+    ${rows.map(({ p, st }) => `<tr><td>${esc(p.name)}</td><td>${st.n}</td><td>${st.avg ?? '–'}</td><td>${st.best ?? '–'}</td><td>${st.last ? esc(ago(st.last)) : '–'}</td></tr>`).join('')}</tbody></table></div>
+    ${S.pcalls.filter(c => c.school_id === sid && c.status === 'scored' && c.person_id !== S.me.id).slice(0, 8).map(c => `<a class="item tap" href="#pcall/${c.id}"><span class="grow"><span class="t">${esc((S._p[c.person_id] || {}).name)}: ${esc(c.title)}</span><span class="s">${esc(ago(c.created_at))} · ${esc(LEVELS[c.level])}</span></span>${pill(c.score + '/100', scoreCls(c.score))}</a>`).join('')}</div>`;
+}
+// The calls themselves. MAM admins write MAM's; a school's owner/admin writes its own and its wording for MAM's.
+function practiceManage(sid) {
+  const can = sid ? true : isMamAdmin();
+  const own = S.scen.filter(sc => (sid ? sc.school_id === sid : !sc.school_id)).sort((a, b) => a.sort - b.sort);
+  const mamCalls = sid ? S.scen.filter(sc => !sc.school_id && sc.published).sort((a, b) => a.sort - b.sort) : [];
+  const word = id => (S.pword.find(w => w.school_id === sid && w.scenario_id === id) || {}).wording;
+  return `<div class="card stack gap-top"><div class="row between"><h2>${sid ? esc(S._s[sid].name) + ': your own calls' : 'MAM’s calls (every school)'}</h2>${can ? `<button class="btn sm" data-act="scen-new" data-school="${sid || ''}">Add a call</button>` : ''}</div>
+    <div class="list">${own.map(sc => `<div class="item"><span class="grow"><span class="t">${esc(sc.title)}</span><span class="s">${esc(sc.situation)} · ${sc.checklist.length} checklist items</span></span>
+      ${sc.published ? pill('Published', 'ok') : pill('Draft', 'warn')}${can ? `<button class="link" data-act="scen-edit" data-id="${sc.id}">Edit</button>` : ''}</div>`).join('') || '<div class="empty">None yet.</div>'}</div>
+    ${sid && mamCalls.length ? `<h3>Your wording for MAM’s calls</h3><p class="muted small">Add the lines your school uses (your Playbook). Your staff are scored against your wording as well as the checklist.</p>
+      <div class="list">${mamCalls.map(sc => `<div class="item"><span class="grow"><span class="t">${esc(sc.title)}</span><span class="s">${word(sc.id) ? esc(word(sc.id).slice(0, 120)) : 'No wording of your own yet'}</span></span><button class="link" data-act="pword-edit" data-id="${sc.id}" data-school="${sid}">${word(sc.id) ? 'Edit' : 'Add'}</button></div>`).join('')}</div>` : ''}
+    ${!sid ? '<p class="muted small">The starting calls were drafted by Claude for any school. Check each one’s wording before publishing it.</p>' : ''}</div>`;
+}
+function scenForm(sc) {
+  modal(sc.id ? 'Edit call' : 'Add a call', `<form data-form="scen" data-id="${sc.id || ''}" data-school="${sc.school_id || ''}" class="stack">
+    <label>Title<input name="title" required value="${esc(sc.title)}" placeholder="for example: A family wants to cancel"></label>
+    <label>What the staff member is told<input name="situation" required value="${esc(sc.situation)}" placeholder="A parent rings to cancel."></label>
+    <label>The parent: who they are and what they really want (only Claude sees this)<textarea name="parent" rows="4" required>${esc(sc.parent || '')}</textarea></label>
+    <label>The parent’s first line<input name="opener" required value="${esc(sc.opener)}"></label>
+    <label>Checklist, one per line<textarea name="checklist" rows="6">${esc((sc.checklist || []).join('\n'))}</textarea></label>
+    <label class="check"><input type="checkbox" name="published" ${sc.published ? 'checked' : ''}> Published: staff can practise it</label>
+    <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`, true);
+}
+function vPracticeCall(id) {
+  const c = S.pcalls.find(x => x.id === id); if (!c) return head('Practice call not found', '', '', ['practice', 'Practice']);
+  const sc = S.scen.find(x => x.id === c.scenario_id) || {}, mine = c.person_id === S.me.id, open = c.status === 'open' && mine;
+  const log = turns => `<div class="rp-log" id="rpLog">${turns.map(t => `<div class="rp-b ${t.r === 'staff' ? 'me' : 'them'}"><small>${t.r === 'staff' ? (mine ? 'You' : esc((S._p[c.person_id] || {}).name)) : 'Parent'}</small>${esc(t.t)}</div>`).join('')}${S.pBusy ? '<div class="rp-b them"><small>Parent</small>…</div>' : ''}</div>`;
+  const sub = `${esc(sc.situation || '')}${mine ? '' : ' · ' + esc((S._p[c.person_id] || {}).name)} · ${esc(LEVELS[c.level])}`;
+  if (c.status === 'scored') {
+    const r = c.result || {};
+    return head(c.title, sub, '<a class="btn" href="#practice">Practise another call</a>', ['practice', 'Practice']) +
+      `<div class="grid two"><div class="card stack"><div class="bigscore ${scoreCls(c.score)}">${c.score}<small>/100</small></div><p>${esc(r.summary || '')}</p>
+        <h3>Checklist</h3><ul class="ck">${(r.checks || []).map(k => `<li class="${k.done ? 'ok' : 'no'}"><b>${k.done ? '✓' : '✗'}</b> ${esc(k.item)}${k.note ? `<small>${esc(k.note)}</small>` : ''}</li>`).join('')}</ul>
+        <h3>What went well</h3><ul>${(r.well || []).map(w => `<li>${esc(w)}</li>`).join('')}</ul><h3>What to change</h3><ul>${(r.change || []).map(w => `<li>${esc(w)}</li>`).join('')}</ul>
+        ${r.line ? `<p class="note"><b>Try saying:</b> ${esc(r.line)}</p>` : ''}</div>
+      <div class="card stack"><h2>The call</h2>${log(c.turns)}</div></div>`;
+  }
+  return head(c.title, sub, open ? `<label class="check"><input type="checkbox" data-act="p-voice" ${S.pVoice !== false ? 'checked' : ''}> Read the parent out loud</label>` : '', ['practice', 'Practice']) +
+    `<div class="card stack">${log(c.turns)}
+      ${open ? `<form data-form="p-say" data-id="${id}" class="rp-in"><textarea name="text" rows="2" placeholder="What you say…" ${S.pBusy ? 'disabled' : ''} aria-label="What you say"></textarea>
+        ${SR ? `<button class="btn" type="button" data-act="p-mic" aria-label="Speak">Speak</button>` : ''}<button class="btn pri" type="submit" ${S.pBusy ? 'disabled' : ''}>Say it</button></form>
+      <div class="row between"><span class="muted small">${c.turns.filter(t => t.r === 'staff').length} things said</span><button class="btn" data-act="p-end" data-id="${id}">Finish and score my call</button></div>`
+      : '<p class="muted">This call wasn’t finished.</p>'}</div>`;
+}
+const sayAloud = t => { try { if (S.pVoice === false || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'en-AU'; speechSynthesis.speak(u); } catch (e) { /* no voice */ } };
+const hush = () => { try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) { /* no voice */ } };
+
 // ---------- People, Programs, Connections ----------
 function vPeople() {
   const rows = S.people.map(p => {
@@ -750,12 +837,14 @@ function draw() {
   const [want, arg, arg2] = location.hash.slice(1).split('/');
   const views = isMam() ? { clients: vClients, actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2) }
     : { school: vMySchool, week: () => vWeek(arg, arg2) };
-  Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg) });
+  Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg), practice: vPractice, pcall: () => vPracticeCall(arg) });
   if (isMam()) Object.assign(views, { courses: vCourses, course: () => vCourse(arg) });
-  S.view = views[want] && (want !== 'school' || !isMam() || arg) && (want !== 'week' || (arg && arg2)) && (!['course', 'lesson', 'quiz', 'cert'].includes(want) || arg) ? want : Object.keys(views)[0];
+  S.view = views[want] && (want !== 'school' || !isMam() || arg) && (want !== 'week' || (arg && arg2)) && (!['course', 'lesson', 'quiz', 'cert', 'pcall'].includes(want) || arg) ? want : Object.keys(views)[0];
   if (S.view !== 'quiz' || (S.quizShown && S.quizShown.module_id !== arg)) S.quizShown = null;
   if (S.view === 'lesson' && S._viewed !== location.hash) { S._viewed = location.hash; logView(arg); }
   if (S.view !== 'lesson') S._viewed = null;
+  if (S.view !== 'pcall') hush();
+  const lg = $('#rpLog'); if (lg) lg.scrollTop = lg.scrollHeight;
   const scroll = window.scrollY;
   $('#app').innerHTML = shell(views[S.view]());
   if (S.view === S._lastView && S.arg === arg + '/' + arg2) window.scrollTo(0, scroll);
@@ -860,6 +949,35 @@ const ACT = {
   'quiz-again': () => { S.quizShown = null; draw(); window.scrollTo(0, 0); },
   'cert-claim': async el => busy(el, async () => { const c = await DB.rpc('claim_certificate', { p_course: el.dataset.id }); await load(); go('cert/' + c.id); }),
   print: () => window.print(),
+  'p-start': async el => busy(el, async () => {
+    const r = await DB.fn('mb-practice', { act: 'start', scenario_id: el.dataset.id, level: S.pLevel || 'normal' });
+    if (!r.ok) throw new Error(r.error); S.pcalls.unshift(r.call); go('pcall/' + r.call.id); sayAloud(r.call.turns[0].t);
+  }),
+  'p-end': async el => {
+    hush(); el.textContent = 'Scoring…';
+    await busy(el, async () => {
+      try { const r = await DB.fn('mb-practice', { act: 'end', id: el.dataset.id }); if (!r.ok) throw new Error(r.error);
+        const i = S.pcalls.findIndex(c => c.id === r.call.id); S.pcalls[i] = r.call; draw(); window.scrollTo(0, 0); }
+      finally { if (el.isConnected) el.textContent = 'Finish and score my call'; }
+    });
+  },
+  'p-mic': el => {
+    try {
+      hush(); const r = new SR(), tx = el.form.elements.text; r.lang = 'en-AU'; r.interimResults = true; el.textContent = 'Listening…';
+      r.onresult = e => { let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; tx.value = t; };
+      r.onend = () => { el.textContent = 'Speak'; if (tx.value.trim()) el.form.requestSubmit(); };
+      r.start();
+    } catch (e) { el.disabled = true; toast('The microphone isn’t available here. Type instead.'); }
+  },
+  'scen-new': el => scenForm({ school_id: el.dataset.school || null }),
+  'scen-edit': el => scenForm(S.scen.find(x => x.id === el.dataset.id)),
+  'pword-edit': el => {
+    const sc = S.scen.find(x => x.id === el.dataset.id), w = (S.pword.find(x => x.school_id === el.dataset.school && x.scenario_id === sc.id) || {}).wording || '';
+    modal('Your wording: ' + sc.title, `<form data-form="pword" data-id="${sc.id}" data-school="${el.dataset.school}" class="stack">
+      <p class="muted small">MAM’s checklist: ${esc(sc.checklist.join('; '))}</p>
+      <label>The lines your school uses on this call<textarea name="wording" rows="8">${esc(w)}</textarea></label>
+      <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`, true);
+  },
   'bmw-new': () => bmWeekForm(),
   'bmw-edit': el => { if (isMamAdmin()) bmWeekForm(S._w[el.dataset.id]); else go(`week/${(S.schools.find(s => s.bm_week === Number(el.dataset.id)) || {}).id}/${el.dataset.id}`); },
   'bm-reopen': async el => {
@@ -981,6 +1099,25 @@ const FORMS = {
     S.quizShown = await DB.rpc('submit_quiz', { p_module: f.dataset.id, p_answers: answers });
     await load(); draw(); window.scrollTo(0, 0);
   },
+  async 'p-say'(f, d) {
+    const id = f.dataset.id, c = S.pcalls.find(x => x.id === id), text = (d.text || '').trim(); if (!text || S.pBusy) return;
+    hush(); c.turns.push({ r: 'staff', t: text }); S.pBusy = true; draw();
+    try {
+      const r = await DB.fn('mb-practice', { act: 'say', id, text });
+      c.turns.push({ r: 'parent', t: r.ok ? r.parent : '(' + (r.error || 'The line dropped out. Say it again.') + ')' });
+      if (r.ok) sayAloud(r.parent);
+    } finally { S.pBusy = false; draw(); const t = $('form[data-form=p-say] textarea'); if (t) t.focus(); }
+  },
+  async scen(f, d) {
+    const row = { title: d.title, situation: d.situation, parent: d.parent, opener: d.opener, checklist: (d.checklist || '').split('\n').map(x => x.trim()).filter(Boolean), published: !!d.published };
+    if (f.dataset.id) await DB.update('practice_scenarios', { id: f.dataset.id }, row);
+    else await DB.insert('practice_scenarios', { ...row, school_id: f.dataset.school || null, sort: (S.scen.length + 1) * 10 });
+    close(); await refresh(); toast('Saved');
+  },
+  async pword(f, d) {
+    await DB.upsert('practice_wording', { school_id: f.dataset.school, scenario_id: f.dataset.id, wording: d.wording || '' }, 'school_id,scenario_id');
+    close(); await refresh(); toast('Saved');
+  },
   async bmw(f, d) {
     const week = Number(d.week), split = t => t.split('\n').map(x => x.trim()).filter(Boolean);
     if (!f.dataset.id && S._w[week]) throw new Error('Week ' + week + ' already exists.');
@@ -1022,6 +1159,8 @@ document.addEventListener('change', async e => {
       await refresh(); toast(el.checked ? 'Done' : 'Back to open');
     });
   }
+  if (el.dataset.act === 'p-level') S.pLevel = el.value;
+  if (el.dataset.act === 'p-voice') { S.pVoice = el.checked; if (!el.checked) hush(); }
   if (el.dataset.act === 'bm-todo') {
     const w = S._w[el.dataset.week], p = bmProg(el.dataset.school, el.dataset.week) || {}, t = w.todo[Number(el.dataset.i)];
     const set = new Set(p.todo_done || []); if (el.checked) set.add(t); else set.delete(t);
@@ -1053,7 +1192,10 @@ document.addEventListener('submit', async e => {
   const btn = f.querySelector('[type=submit]');
   await busy(btn, () => FORMS[f.dataset.form](f, formData(f)));
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') close();
+  if (e.key === 'Enter' && !e.shiftKey && e.target.matches('form[data-form=p-say] textarea')) { e.preventDefault(); e.target.form.requestSubmit(); }
+});
 window.addEventListener('hashchange', () => {
   if (!S.me) return;
   if (bmTimer && S.bmPending) bmFlush(...S.bmPending).catch(err => toast('Not saved: ' + err.message)); // reads the answers before the page is redrawn

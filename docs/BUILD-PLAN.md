@@ -83,6 +83,22 @@ Mentor Brain (section 6, Phase 2).
 - No card details are stored, and money is never moved by the app (no refunds, no charges outside Stripe Checkout).
 - Every number on a coach screen links to the list it came from.
 
+## 4a. MAM's GoHighLevel
+MAM has its own GHL account (separate from each school's GHL; AMA's courses already live in AMA's own GHL, never MAM's).
+The Mentor Brain connects to it the same way ADA Hub connects to Ascendance's GHL: a private integration token kept in the
+Supabase secret `GHL_TOKEN`, the location ID in settings, and every call made by one edge function (`mb-ghl`) for signed-in MAM staff.
+
+| Phase | What The Mentor Brain does with MAM's GHL |
+|---|---|
+| 0 (built) | Check the connection (read only, nothing written, nothing sent) |
+| 1 | Pull MAM's contacts; link each client school to its owner's contact (`schools.ghl_contact_id`); show a school's GHL tags and pipeline stage on its card |
+| 3 | New sign-ups and leads that reach a "won" stage can be turned into a client school in one tap |
+| 4 and 8 | Order and payment webhooks (the way MAM's "order submitted" workflows post prep-session bookings to the AMA hub) start enrolments and course access; GHL payments stay the source until D4 says otherwise |
+| 7 | Texts and emails to school owners (call reminders, week nudges) sent through MAM's GHL, only once Mark has approved the wording; until then they are recorded, not sent |
+
+GHL scopes to ask for when the private integration is made: View Contacts, Edit Contacts, View Opportunities, and later
+Edit Conversation Messages (sending) and the payments/orders scopes (Phase 4). GHL's API cannot read courses (checked 9 Dec 2026).
+
 ## 5. Data (first cut)
 Mentor Brain:
 - `schools`: name, owner, city, plan (Platinum or a program), started, status, connection type (`native`, `ama_os`, `ada_hub`)
@@ -104,10 +120,11 @@ School OS: the ADA Hub tables plus `school_id`. A school's numbers are rolled up
 ## 6. Build phases
 Each phase ends with something Mark can use. Screens are previewed on Mark's login first.
 
-### Phase 0: set-up (about 2 days)
+### Phase 0: set-up (about 2 days) — built 16 Dec 2026, waiting on the Supabase project
 - This repo: `site/`, `supabase/migrations/`, `supabase/functions/`, deploy workflows like AMA OS's.
 - A Supabase project ("MENTOR BRAIN") and a Cloudflare Pages site.
 - Sign-in, `people` and roles, an empty home screen, and a demo mode with sample schools (like ADA's `?demo=1`).
+- MAM's GHL: Connections screen and a read-only connection check (section 4a).
 - **Done when:** Mark signs in and sees an empty Mentor Brain, and `?demo=1` shows sample schools.
 
 ### Phase 1: the coach's view (about 1 week)

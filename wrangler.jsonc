@@ -1,0 +1,6 @@
+// Cloudflare Pages project for The Mentor Brain. Publishes the site/ folder as-is: no build step.
+{
+  "name": "mentor-brain",
+  "compatibility_date": "2026-12-16",
+  "pages_build_output_dir": "./site"
+}

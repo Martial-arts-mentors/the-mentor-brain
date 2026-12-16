@@ -1,0 +1,272 @@
+{
+ "demo_mam": "46812adc-38fa-4b52-857a-d7c98acdb871",
+ "demo_owner": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+ "people": [
+  {
+   "id": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "user_id": null,
+   "email": "sam@example.com",
+   "name": "Sam Rivers (sample owner)",
+   "mobile": null,
+   "mam_role": "owner",
+   "active": true,
+   "created_at": "2026-12-01T00:00:00Z"
+  },
+  {
+   "id": "37ea5557-fbab-47b3-bdf0-e8943960ac6e",
+   "user_id": null,
+   "email": "jordan@example.com",
+   "name": "Jordan Lee (sample coach)",
+   "mobile": null,
+   "mam_role": "coach",
+   "active": true,
+   "created_at": "2026-12-01T00:00:00Z"
+  },
+  {
+   "id": "a36be28d-4dc2-48b3-a79c-ff0dafabcd6d",
+   "user_id": null,
+   "email": "casey@example.com",
+   "name": "Casey Ng (sample admin)",
+   "mobile": null,
+   "mam_role": "admin",
+   "active": true,
+   "created_at": "2026-12-01T00:00:00Z"
+  },
+  {
+   "id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "user_id": null,
+   "email": "alex@example.com",
+   "name": "Alex Morgan (sample)",
+   "mobile": null,
+   "mam_role": null,
+   "active": true,
+   "created_at": "2026-12-01T00:00:00Z"
+  },
+  {
+   "id": "6d1faf58-dd55-4dda-b658-cbc5fd13f41e",
+   "user_id": null,
+   "email": "riley@example.com",
+   "name": "Riley Chen (sample)",
+   "mobile": null,
+   "mam_role": null,
+   "active": true,
+   "created_at": "2026-12-01T00:00:00Z"
+  },
+  {
+   "id": "811d0007-7edc-4b9e-8b57-0d161a9648bd",
+   "user_id": null,
+   "email": "taylor@example.com",
+   "name": "Taylor Brooks (sample)",
+   "mobile": null,
+   "mam_role": null,
+   "active": true,
+   "created_at": "2026-12-01T00:00:00Z"
+  },
+  {
+   "id": "1d2c6c56-4e81-465b-b9ee-9acf116ef5c0",
+   "user_id": null,
+   "email": "jamie@example.com",
+   "name": "Jamie Patel (sample)",
+   "mobile": null,
+   "mam_role": null,
+   "active": true,
+   "created_at": "2026-12-01T00:00:00Z"
+  },
+  {
+   "id": "67eb6d5e-4b23-40d3-b5b4-063cfda97d34",
+   "user_id": null,
+   "email": "morgan@example.com",
+   "name": "Morgan Hayes (sample)",
+   "mobile": null,
+   "mam_role": null,
+   "active": true,
+   "created_at": "2026-12-01T00:00:00Z"
+  },
+  {
+   "id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "user_id": null,
+   "email": "drew@example.com",
+   "name": "Drew Walker (sample)",
+   "mobile": null,
+   "mam_role": null,
+   "active": true,
+   "created_at": "2026-12-01T00:00:00Z"
+  }
+ ],
+ "schools": [
+  {
+   "id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Northside Karate Academy",
+   "city": "Brisbane",
+   "plan": "platinum",
+   "status": "active",
+   "connection": "native",
+   "started": "2026-02-09",
+   "bm_week": 34,
+   "coach_id": "37ea5557-fbab-47b3-bdf0-e8943960ac6e",
+   "notes": "Holiday camp next: week 34.",
+   "ghl_contact_id": null,
+   "created_at": "2026-12-01T00:00:00Z"
+  },
+  {
+   "id": "1d226ae3-2f8d-4ba4-853a-c810b937b829",
+   "name": "Harbour Taekwondo",
+   "city": "Wollongong",
+   "plan": "platinum",
+   "status": "active",
+   "connection": "none",
+   "started": "2026-05-04",
+   "bm_week": 22,
+   "coach_id": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "notes": "Trials are strong, after-trial sales are weak.",
+   "ghl_contact_id": null,
+   "created_at": "2026-12-01T00:00:00Z"
+  },
+  {
+   "id": "70da3cf4-0b16-4a6a-9743-f28376af0450",
+   "name": "Summit BJJ",
+   "city": "Geelong",
+   "plan": "program",
+   "status": "active",
+   "connection": "none",
+   "started": "2026-08-17",
+   "bm_week": 12,
+   "coach_id": "37ea5557-fbab-47b3-bdf0-e8943960ac6e",
+   "notes": "",
+   "ghl_contact_id": null,
+   "created_at": "2026-12-01T00:00:00Z"
+  },
+  {
+   "id": "5372a9f9-7e3b-428f-a982-e5caf0a982b9",
+   "name": "Eastside Kids Martial Arts",
+   "city": "Perth",
+   "plan": "program",
+   "status": "paused",
+   "connection": "none",
+   "started": "2026-03-02",
+   "bm_week": 18,
+   "coach_id": "37ea5557-fbab-47b3-bdf0-e8943960ac6e",
+   "notes": "Paused over summer, back 2 Feb.",
+   "ghl_contact_id": null,
+   "created_at": "2026-12-01T00:00:00Z"
+  },
+  {
+   "id": "55f287b9-09b2-4922-9fa5-505535f50eb8",
+   "name": "Riverbend Kung Fu",
+   "city": "Newcastle",
+   "plan": "trial",
+   "status": "active",
+   "connection": "none",
+   "started": "2026-12-07",
+   "bm_week": 1,
+   "coach_id": null,
+   "notes": "Trial month.",
+   "ghl_contact_id": null,
+   "created_at": "2026-12-01T00:00:00Z"
+  }
+ ],
+ "school_people": [
+  {
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "role": "owner",
+   "created_at": "2026-12-01T00:00:00Z"
+  },
+  {
+   "school_id": "1d226ae3-2f8d-4ba4-853a-c810b937b829",
+   "person_id": "6d1faf58-dd55-4dda-b658-cbc5fd13f41e",
+   "role": "owner",
+   "created_at": "2026-12-01T00:00:00Z"
+  },
+  {
+   "school_id": "70da3cf4-0b16-4a6a-9743-f28376af0450",
+   "person_id": "811d0007-7edc-4b9e-8b57-0d161a9648bd",
+   "role": "owner",
+   "created_at": "2026-12-01T00:00:00Z"
+  },
+  {
+   "school_id": "5372a9f9-7e3b-428f-a982-e5caf0a982b9",
+   "person_id": "1d2c6c56-4e81-465b-b9ee-9acf116ef5c0",
+   "role": "owner",
+   "created_at": "2026-12-01T00:00:00Z"
+  },
+  {
+   "school_id": "55f287b9-09b2-4922-9fa5-505535f50eb8",
+   "person_id": "67eb6d5e-4b23-40d3-b5b4-063cfda97d34",
+   "role": "owner",
+   "created_at": "2026-12-01T00:00:00Z"
+  },
+  {
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "role": "instructor",
+   "created_at": "2026-12-01T00:00:00Z"
+  }
+ ],
+ "programs": [
+  {
+   "key": "platinum",
+   "name": "Platinum",
+   "kind": "coaching",
+   "active": true,
+   "sort": 10
+  },
+  {
+   "key": "business_mastery",
+   "name": "Business Mastery",
+   "kind": "coaching",
+   "active": true,
+   "sort": 20
+  },
+  {
+   "key": "instructor_academy",
+   "name": "Instructor Academy",
+   "kind": "course",
+   "active": true,
+   "sort": 30
+  },
+  {
+   "key": "sales_lab",
+   "name": "Sales Lab",
+   "kind": "course",
+   "active": true,
+   "sort": 40
+  },
+  {
+   "key": "ld_curriculum",
+   "name": "Little Dragons Curriculum",
+   "kind": "course",
+   "active": true,
+   "sort": 50
+  },
+  {
+   "key": "ld_resources",
+   "name": "Little Dragons Instructor Resources",
+   "kind": "course",
+   "active": true,
+   "sort": 60
+  },
+  {
+   "key": "staff_onboarding",
+   "name": "Staff Onboarding",
+   "kind": "course",
+   "active": true,
+   "sort": 70
+  },
+  {
+   "key": "epb",
+   "name": "Employment Pack Builder",
+   "kind": "tool",
+   "active": true,
+   "sort": 80
+  }
+ ],
+ "settings": [
+  {
+   "key": "ghl",
+   "value": {
+    "location_id": ""
+   }
+  }
+ ]
+}

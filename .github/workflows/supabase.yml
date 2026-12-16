@@ -1,0 +1,44 @@
+# Deploys The Mentor Brain's Supabase side when its files change:
+#  1. table changes (supabase/migrations), applied once each by scripts/migrate.sh
+#  2. edge functions (supabase/functions/mb-*)
+# Needs, in GitHub (Settings, Secrets and variables, Actions): the variable SUPABASE_PROJECT_REF and the secrets
+# SUPABASE_DB_PASSWORD and SUPABASE_ACCESS_TOKEN. Until they are added each job skips. They never appear in this repository.
+name: Supabase (Mentor Brain)
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/**', 'scripts/migrate.sh', '.github/workflows/supabase.yml']
+  workflow_dispatch:
+concurrency: { group: supabase-mentor-brain, cancel-in-progress: false }
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    env:
+      REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      PGHOST: ${{ vars.SUPABASE_DB_HOST || 'aws-0-ap-southeast-2.pooler.supabase.com' }}
+      PGPORT: '5432'
+      PGDATABASE: postgres
+      PGPASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -qq postgresql-client >/dev/null
+      - run: |
+          if [ -z "$REF" ] || [ -z "$PGPASSWORD" ]; then echo "SUPABASE_PROJECT_REF or SUPABASE_DB_PASSWORD not added yet - skipping"; exit 0; fi
+          export PGUSER="postgres.$REF"
+          ./scripts/migrate.sh
+  functions:
+    needs: migrate
+    runs-on: ubuntu-latest
+    env:
+      REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with: { version: 2.20.5 }
+      - run: |
+          if [ -z "$REF" ] || [ -z "$SUPABASE_ACCESS_TOKEN" ]; then echo "SUPABASE_PROJECT_REF or SUPABASE_ACCESS_TOKEN not added yet - skipping"; exit 0; fi
+          for d in supabase/functions/mb-*/; do
+            n=$(basename "$d"); echo "deploy $n"
+            supabase functions deploy "$n" --project-ref "$REF" --use-api
+          done

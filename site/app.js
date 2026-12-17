@@ -1315,7 +1315,7 @@ function vMySchool() {
 // ---------- MAM Hub version 1: the hub map, setup wizard, Instructor Hub, Admin Hub, plans (Mark's brief, Dec 2026) ----------
 // Staff details only: nothing here holds student or family data. Every school's content is its own copy, changed by its owner.
 const TIER = { included: 'Included with Business Mastery', core: 'Core upgrade', dfy: 'Done-for-you upgrade', live: 'Live training, run by MAM' };
-const BUILT = { hub: sid => '#school', instructor_hub: sid => '#ihub/' + sid, admin_hub: sid => '#ahub/' + sid, sales_lab: () => '#practice', instructor_academy: () => '#learn', mentoring: () => '#school' };
+const BUILT = { member_app: sid => (hasSys(sid, 'admin_hub') ? '#ahub/' + sid + '/members' : ''), hub: sid => '#school', instructor_hub: sid => '#ihub/' + sid, admin_hub: sid => '#ahub/' + sid, sales_lab: () => '#practice', instructor_academy: () => '#learn', mentoring: () => '#school' };
 const IMET = [['classes', 'Classes taught'], ['trial_classes', 'Trial classes taught'], ['trial_joins', 'Trial students who joined'], ['retention_calls', 'Absent students called'], ['parent_chats', 'Parent conversations'], ['training_mins', 'Minutes of training done']];
 const AMET = [['leads', 'New leads'], ['booked', 'Trials booked'], ['showed', 'Trials that came'], ['joined', 'Joined'], ['holds_saved', 'Holds and cancels saved'], ['calls', 'Follow-up calls made']];
 const RATES = [['booked', 'leads', 'Leads booked'], ['showed', 'booked', 'Trials that came'], ['joined', 'showed', 'Trials who joined']];
@@ -1393,7 +1393,7 @@ function vHub(arg) {
   return head('My Hub', esc(brandOf(sid)), `${schoolSwitch(list, sid, 'hub')}${owner ? `<a class="btn" href="#plans/${sid}">Plans and billing</a>` : ''}${helpBtn('hub')}`) +
     (owner && (!st || !st.done_at) ? `<div class="nudge row between"><span>Finish setting up your school: step ${st ? st.step : 1} of 6. About 20 minutes all up.</span><a class="btn pri" href="#setup/${sid}">${st && st.step > 1 ? 'Carry on' : 'Start setup'}</a></div>` : '') + quickBanner(sid) +
     `<div class="hubmap">
-      <div class="hrow core">${by('core').map(node).join('')}</div>
+      <div class="hrow core">${[...by('core'), ...by('included').filter(h => h.key !== 'hub')].map(node).join('')}</div>
       <div class="hbrain"><a class="brain" href="#school"><img src="img/icon.svg" alt=""><b>MAM Hub</b><span>${esc(brain ? brain.blurb : '')}</span><em>Included with Business Mastery</em></a>
         <div class="hcrm"><b>Your CRM</b><span>Plugs in. Not built or run by MAM.</span></div></div>
       <div class="hgrid">${by('dfy').map(node).join('')}</div>
@@ -1501,7 +1501,7 @@ function hubPage(key, arg) {
     <div>${body()}</div>`;
 }
 const vIHub = arg => hubPage('instructor_hub', arg);
-const vAHub = arg => hubPage('admin_hub', arg);
+const vAHub = (arg, tab) => { if (tab) { S.ahubTab = tab; history.replaceState(null, '', '#ahub/' + arg); } return hubPage('admin_hub', arg); };
 function adoptBar(sid, kind) {
   if (!leads(sid)) return '';
   const fresh = newTemplates(sid, kind).length, have = itemsOf(sid, kind).length;
@@ -2636,17 +2636,17 @@ function mhRow(r) {
       : `<span class="st ${r.status === 'done' ? 'ok' : 'gone'}">${r.status === 'done' ? 'Done' : 'Declined'}</span>`}</div></div>`;
 }
 function mhTab(sid) {
-  const c = cfgOf(sid), lead = leads(sid), q = questOf(sid), rq = mhReqs(sid), nw = rq.filter(r => r.status === 'new'), old = rq.filter(r => r.status !== 'new').sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 15);
+  const c = cfgOf(sid), open = c.mh_open !== false, lead = leads(sid), q = questOf(sid), rq = mhReqs(sid), nw = rq.filter(r => r.status === 'new'), old = rq.filter(r => r.status !== 'new').sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 15);
   const phones = (S.mh_devices || []).filter(d => d.school_id === sid && !d.ended_at), fams = new Set(phones.map(d => d.family_id));
   const games = (S.mh_game || []).filter(g => g.school_id === sid && (g.save || {}).done).sort((a, b) => (b.save.done || 0) - (a.save.done || 0)).slice(0, 12);
   const lines = v => (v || []).join('\n'), ta = (n, label, val, help, rows = 4) => `<label>${label}<textarea name="${n}" rows="${rows}">${esc(val)}</textarea>${help ? `<small class="muted">${help}</small>` : ''}</label>`;
   const inp = (n, label, val, type = 'number') => `<label>${label}<input name="${n}" type="${type}" value="${esc(val ?? '')}"></label>`;
   return `<div class="ih-grid"><div class="ih-col">
-    <section class="ih-card"><div class="row between"><div class="ih-k">Your Member Hub</div><span class="fr-tag ${c.mh_open ? 'ok' : ''}">${c.mh_open ? 'Open to families' : 'Closed'}</span></div>
+    <section class="ih-card"><div class="row between"><div class="ih-k">Your Member Hub</div><span class="fr-tag ${open ? 'ok' : ''}">${open ? 'Open to families' : 'Closed'}</span></div>
       <p class="muted small">Your families’ app, with your name and colours. Parents see their children’s belts, classes and moves, report absences, ask for make-up classes and update details. Kids play ${esc(q.name)}.</p>
       <p class="small"><b>${fams.size}</b> famil${fams.size === 1 ? 'y' : 'ies'} signed in on <b>${phones.length}</b> phone${phones.length === 1 ? '' : 's'}.</p>
       <p class="muted small">To let a family in, open their family page and tap <b>App code</b>. The code works once, within 14 days.</p>
-      <div class="row"><button type="button" class="btn" data-act="copy" data-text="${esc(memberLink('', sid))}">Copy the app link</button>${lead ? `<button type="button" class="btn${c.mh_open ? '' : ' pri'}" data-act="mh-open" data-school="${sid}">${c.mh_open ? 'Close the app' : 'Open the app to families'}</button>` : ''}</div></section>
+      <div class="row"><button type="button" class="btn" data-act="copy" data-text="${esc(memberLink('', sid))}">Copy the app link</button>${lead ? `<button type="button" class="btn${open ? '' : ' pri'}" data-act="mh-open" data-school="${sid}">${open ? 'Close the app' : 'Open the app to families'}</button>` : ''}</div></section>
     <section class="ih-card"><div class="ih-k">From families${nw.length ? ` <span class="fr-tag warn">${nw.length} new</span>` : ''}</div>
       ${nw.length ? `<div class="trials">${nw.sort((a, b) => a.created_at.localeCompare(b.created_at)).map(mhRow).join('')}</div>` : '<p class="muted small">Nothing new. Absences, make-up requests, changed details, messages and game prizes show here.</p>'}
       ${old.length ? `<details class="gap-top"><summary class="small">Dealt with (${old.length})</summary><div class="trials">${old.map(mhRow).join('')}</div></details>` : ''}</section></div>
@@ -2688,7 +2688,7 @@ async function mhCode(sid, fid) {
   const c = cfgOf(sid), shown = digits.slice(0, 4) + ' ' + digits.slice(4), link = memberLink('', sid);
   S.linkTo = { mobile: fam.mobile || '', email: fam.email || '', subject: brandOf(sid) + ' Member Hub', link };
   modal('App code for ' + famName(fam), `<div class="stack"><p class="mh-code">${shown}</p>
-    <p class="muted small">Works once, on one phone, for the next 14 days. It isn’t stored, so send it or write it down now.${c.mh_open ? '' : ' <b>Your app is closed to families:</b> open it in the Member app tab first.'}</p>
+    <p class="muted small">Works once, on one phone, for the next 14 days. It isn’t stored, so send it or write it down now.${c.mh_open !== false ? '' : ' <b>Your app is closed to families:</b> open it in the Member app tab first.'}</p>
     <label>Message<textarea id="linkText" rows="3">${esc(`Hi ${fam.first_name}, here is your code for the ${brandOf(sid)} Member Hub app: ${shown}. Open ${link} on your phone and type it in. It works once, for 14 days.`)}</textarea></label>
     <div class="row">${fam.mobile ? `<button class="btn pri" data-act="link-send" data-v="sms">Text ${esc(fam.mobile)}</button>` : ''}${fam.email ? '<button class="btn" data-act="link-send" data-v="mail">Email</button>' : ''}<button class="btn" data-act="link-send" data-v="copy">Copy message</button></div></div>`);
 }
@@ -3040,8 +3040,9 @@ Object.assign(HUB_ACT, {
   'enrol-view': el => enrolView(el.dataset.id),
   'enrol-paid': el => busy(el, () => enrolPaid(el.dataset.id)),
   'mh-open': el => busy(el, async () => { const sid = el.dataset.school, cur = ((S.hub_config || []).find(x => x.school_id === sid) || {}).cfg || {};
-    if (cur.mh_open && !confirm('Close the app? Families who are signed in can’t open it until you open it again.')) return;
-    await DB.upsert('hub_config', { school_id: sid, cfg: { ...cur, mh_open: !cur.mh_open } }, 'school_id'); await refresh(); toast(cur.mh_open ? 'App closed' : 'App open to families'); }),
+    const was = cur.mh_open !== false; // open unless the school closed it
+    if (was && !confirm('Close the app? Families who are signed in can’t open it until you open it again.')) return;
+    await DB.upsert('hub_config', { school_id: sid, cfg: { ...cur, mh_open: !was } }, 'school_id'); await refresh(); toast(was ? 'App closed' : 'App open to families'); }),
   'mh-req': el => busy(el, async () => { await DB.update('mh_requests', { id: el.dataset.id }, { status: el.dataset.v }); await refresh(); }),
   'mh-code': el => busy(el, () => mhCode(el.dataset.school, el.dataset.fam)),
   'mh-signout': el => busy(el, async () => { if (!confirm('Sign this phone out of the app? They’ll need a new code to get back in.')) return; await DB.update('mh_devices', { id: el.dataset.id }, { ended_at: new Date().toISOString() }); await refresh(); toast('Signed out'); }),
@@ -3133,7 +3134,7 @@ Object.assign(HUB_FORMS, {
 function draw() {
   const [want, arg, arg2] = location.hash.slice(1).split('/');
   const views = isMam() ? { clients: vClients, actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2) }
-    : { hub: () => vHub(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg), fam: () => vFamily(arg, arg2), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
+    : { hub: () => vHub(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
   views.setup = () => vSetup(arg);
   Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg), practice: vPractice, pcall: () => vPracticeCall(arg) });
   if (isMam()) Object.assign(views, { courses: vCourses, course: () => vCourse(arg), templates: vTemplates, hubadmin: vHubAdmin });

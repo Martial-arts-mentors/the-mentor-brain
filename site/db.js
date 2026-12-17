@@ -52,7 +52,7 @@
 
   // ---------------- demo (this browser only) ----------------
   function local() {
-    const KEY = 'mentor-brain-demo-v10', AS = 'mentor-brain-demo-as';
+    const KEY = 'mentor-brain-demo-v11', AS = 'mentor-brain-demo-as';
     let D = null;
     const save = () => localStorage.setItem(KEY, JSON.stringify(D));
     const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(16).slice(2) + Date.now());
@@ -183,12 +183,12 @@
       const at = b.slug ? (D.school_setup || []).find(x => slugOf(x) === b.slug) : null;
       if (b.slug && !at) return { ok: false, noSchool: true, error: 'We couldn\u2019t find this school. Check the address, or ask the front desk for the link.' };
       if (b.act === 'brand') { const sc = D.schools.find(x => x.id === at.school_id) || {}, cf = cfgOf(at.school_id);
-        return { ok: true, open: !!cf.mh_open, brand: { name: at.brand_name || sc.name, logo: at.logo_url || null, colour: at.colour || '#1f2937', phone: cf.contact_phone || null, email: cf.contact_email || null } }; }
+        return { ok: true, open: cf.mh_open !== false, brand: { name: at.brand_name || sc.name, logo: at.logo_url || null, colour: at.colour || '#1f2937', phone: cf.contact_phone || null, email: cf.contact_email || null } }; }
       if (b.act === 'redeem') {
         const code = String(b.code || '').replace(/\D/g, ''); if (code.length !== 8) return { ok: false, error: 'Type the 8 numbers from your code.' };
         const ch = await sha('mh:' + code), c = D.mh_codes.find(x => x.code_hash === ch);
         if (!c || c.used_at || c.expires_at < now.toISOString() || (at && c.school_id !== at.school_id)) return { ok: false, error: 'That code isn\u2019t right or has expired. Ask the front desk for a new one.' };
-        if (!cfgOf(c.school_id).mh_open) return { ok: false, error: 'Your school hasn\u2019t opened the app yet. Try again soon.' };
+        if (cfgOf(c.school_id).mh_open === false) return { ok: false, error: 'Your school hasn\u2019t opened the app yet. Try again soon.' };
         c.used_at = now.toISOString(); const token = (uid() + uid()).replace(/-/g, '').slice(0, 64).padEnd(64, '0');
         D.mh_devices.push({ id: uid(), school_id: c.school_id, family_id: c.family_id, token_hash: await sha(token), device: b.device || null, created_at: now.toISOString(), last_seen: now.toISOString(), ended_at: null });
         return { ok: true, token };
@@ -201,7 +201,7 @@
         if (b.act === 'signout') { dv.ended_at = now.toISOString(); return { ok: true }; }
         fam = D.fd_families.find(f => f.id === dv.family_id); }
       const sid = fam.school_id, cfg = cfgOf(sid), q = q0(cfg), setup = (D.school_setup || []).find(x => x.school_id === sid) || {}, sch = D.schools.find(x => x.id === sid) || {};
-      if (!view && !cfg.mh_open) return { ok: false, error: 'Your school has closed the app for now. Try again soon.' };
+      if (!view && cfg.mh_open === false) return { ok: false, error: 'Your school has closed the app for now. Try again soon.' };
       const kids = D.os_students.filter(k => k.family_id === fam.id && ['active', 'hold', 'came', 'booked'].includes(k.status));
       const rankOf = k => { const pr = (setup.programs || []).find(x => x.name === k.program), belts = ((pr || {}).belts || []).filter(Boolean); return { belts, i: Math.max(0, belts.findIndex(x => x.toLowerCase() === String(k.rank || '').toLowerCase())) }; };
       const days = id => D.os_checkins.filter(c => c.student_id === id).map(c => c.day).sort().reverse();

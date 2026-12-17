@@ -62,7 +62,7 @@ Deno.serve(async (req) => {
     const [{ data: sch }, { data: conf }] = await Promise.all([db.from("schools").select("name, status").eq("id", atSlug.school_id).single(), db.from("hub_config").select("cfg").eq("school_id", atSlug.school_id).maybeSingle()]);
     if (!sch || sch.status === "ended") return json({ ok: false, noSchool: true, error: "This app isn't available. Contact your school." }, 404);
     const cfg = (conf?.cfg ?? {}) as Cfg;
-    return json({ ok: true, open: !!cfg.mh_open, brand: { name: atSlug.brand_name || sch.name, logo: atSlug.logo_url || null, colour: atSlug.colour || "#1f2937", phone: cfg.contact_phone || null, email: cfg.contact_email || null } });
+    return json({ ok: true, open: cfg.mh_open !== false, brand: { name: atSlug.brand_name || sch.name, logo: atSlug.logo_url || null, colour: atSlug.colour || "#1f2937", phone: cfg.contact_phone || null, email: cfg.contact_email || null } });
   }
 
   // ---------- sign in with the code from the front desk ----------
@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
       db.from("fd_families").select("archived").eq("id", c.family_id).single(),
     ]);
     if (!sch || sch.status === "ended" || !fam || fam.archived) return fail("That code isn't right or has expired. Ask the front desk for a new one.");
-    if (!(conf?.cfg ?? {}).mh_open) return json({ ok: false, error: "Your school hasn't opened the app yet. Try again soon." }, 403);
+    if ((conf?.cfg ?? {}).mh_open === false) return json({ ok: false, error: "Your school hasn't opened the app yet. Try again soon." }, 403);
     const { data: used } = await db.from("mh_codes").update({ used_at: now.toISOString() }).eq("id", c.id).is("used_at", null).select("id");
     if (!used?.length) return fail("That code has already been used. Ask the front desk for a new one.");
     const token = hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
@@ -119,7 +119,7 @@ Deno.serve(async (req) => {
   ]);
   const cfg = (conf?.cfg ?? {}) as Cfg;
   if (!sch || sch.status === "ended" || !fam || fam.archived) return json({ ok: false, signedOut: true, error: "This app isn't available. Contact your school." }, 403);
-  if (!view && !cfg.mh_open) return json({ ok: false, error: "Your school has closed the app for now. Try again soon." }, 403);
+  if (!view && cfg.mh_open === false) return json({ ok: false, error: "Your school has closed the app for now. Try again soon." }, 403);
   const q = quest(cfg);
   const programs = ((setup?.programs ?? []) as { name: string; belts?: string[] }[]).filter((p) => p.name);
   const { data: kidsRaw } = await db.from("os_students").select("id, name, program, rank, status, joined_on, last_seen")

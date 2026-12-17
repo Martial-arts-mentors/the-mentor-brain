@@ -5430,8 +5430,8 @@
   {
    "key": "member_app",
    "name": "Member Hub App",
-   "blurb": "Progress, videos, badges.",
-   "tier": "dfy",
+   "blurb": "Your families’ own app with your name and colours: belts, classes, absences, make-ups and the kids’ game.",
+   "tier": "included",
    "program_key": null,
    "in_platinum": false,
    "active": true,

@@ -88,13 +88,13 @@ numbers, active students falling over 4 weeks, fewer than half of trials joining
    with a free trial and a short description if wanted. For products sold in GHL, add the Stripe price GHL made (Stripe → Product catalogue).
    Programs for the hubs: `instructor_hub`, `admin_hub`, and `core_bundle` (both). Check it once with a real test purchase in GHL:
    the event shows in Connections → Billing events with the school it went to.
+10. **Own address (optional):** to use e.g. `hub.martialartsmentors.com`, add it in Cloudflare Pages → Custom domains, add the CNAME
+   it asks for (pointing to `the-mentor-brain.pages.dev`) where the domain's DNS is kept (GHL), then add the new address to
+   Supabase → Authentication → URL configuration (Site URL and Redirect URLs). Link "Member login" on the GHL site to it.
 11. **Sign-in emails through GHL:** in GHL, give the private integration the extra scope **Edit Conversation Messages** (and View/Edit Contacts), and update `GHL_TOKEN` if GHL issues a new one.
    In Supabase → Authentication → Hooks → **Send Email hook** → HTTPS, URL `https://cicdhquuwkxwmkshtkzg.supabase.co/functions/v1/mb-email-hook`,
    generate the secret, and save it as the Edge Function secret `SEND_EMAIL_HOOK_SECRET` (whole value, starting `v1,whsec_`). Turn the hook on, then sign in once to check.
    To go back to Supabase's own emails, turn the hook off.
-10. **Own address (optional):** to use e.g. `hub.martialartsmentors.com`, add it in Cloudflare Pages → Custom domains, add the CNAME
-   it asks for (pointing to `the-mentor-brain.pages.dev`) where the domain's DNS is kept (GHL), then add the new address to
-   Supabase → Authentication → URL configuration (Site URL and Redirect URLs). Link "Member login" on the GHL site to it.
 9. **GHL orders (optional):** make up a long random key, save it as the Supabase secret `GHL_WEBHOOK_SECRET`, and in a GHL workflow on
    "Order submitted" add a webhook to `https://cicdhquuwkxwmkshtkzg.supabase.co/functions/v1/mb-billing-hook?source=ghl&key=<that key>`.
    Then add each GHL product (its ID or exact name) in Connections → Billing with the course or plan it gives.

@@ -200,7 +200,7 @@ addEventListener('appinstalled', () => { installEvt = null; if (S.me) { draw(); 
 // ---------- shell ----------
 const NAV_MAM = [['clients', 'Clients'], ['actions', 'Actions'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['hubadmin', 'Hub content'], ['practice', 'Practice'], ['templates', 'Templates'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
 const PARENT = { setup: 'clients', school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice', tpl: 'clients' };
-const PARENT_SCHOOL = { fam: 'ahub', setup: 'hub', plans: 'hub', quick: 'hub', tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
+const PARENT_SCHOOL = { party: 'hub', fam: 'ahub', setup: 'hub', plans: 'hub', quick: 'hub', tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
 function shell(inner) {
   const nav = isMam() ? NAV_MAM.concat(isSuper() ? [['super', 'Super admin']] : []) : [['hub', 'My Hub'], ...(hubSchools('instructor_hub').length ? [['ihub', 'Instructor Hub']] : []), ...(hubSchools('admin_hub').length ? [['ahub', 'Admin Hub']] : []),
     ['school', 'My school'], ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
@@ -1315,7 +1315,7 @@ function vMySchool() {
 // ---------- MAM Hub version 1: the hub map, setup wizard, Instructor Hub, Admin Hub, plans (Mark's brief, Dec 2026) ----------
 // Staff details only: nothing here holds student or family data. Every school's content is its own copy, changed by its owner.
 const TIER = { included: 'Included with Business Mastery', core: 'Core upgrade', dfy: 'Done-for-you upgrade', live: 'Live training, run by MAM' };
-const BUILT = { member_app: sid => (hasSys(sid, 'admin_hub') ? '#ahub/' + sid + '/members' : ''), hub: sid => '#school', instructor_hub: sid => '#ihub/' + sid, admin_hub: sid => '#ahub/' + sid, sales_lab: () => '#practice', instructor_academy: () => '#learn', mentoring: () => '#school' };
+const BUILT = { birthday_party: sid => '#party/' + sid, member_app: sid => (hasSys(sid, 'admin_hub') ? '#ahub/' + sid + '/members' : ''), hub: sid => '#school', instructor_hub: sid => '#ihub/' + sid, admin_hub: sid => '#ahub/' + sid, sales_lab: () => '#practice', instructor_academy: () => '#learn', mentoring: () => '#school' };
 const IMET = [['classes', 'Classes taught'], ['trial_classes', 'Trial classes taught'], ['trial_joins', 'Trial students who joined'], ['retention_calls', 'Absent students called'], ['parent_chats', 'Parent conversations'], ['training_mins', 'Minutes of training done']];
 const AMET = [['leads', 'New leads'], ['booked', 'Trials booked'], ['showed', 'Trials that came'], ['joined', 'Joined'], ['holds_saved', 'Holds and cancels saved'], ['calls', 'Follow-up calls made']];
 const RATES = [['booked', 'leads', 'Leads booked'], ['showed', 'booked', 'Trials that came'], ['joined', 'showed', 'Trials who joined']];
@@ -1975,9 +1975,9 @@ const DESK_DEFAULTS = {
 const LISTKEYS = ['promos', 'reasons', 'timeframes', 'heard', 'hold_offers', 'themes', 'curriculum_sections', 'onboarding', 'audit_items', 'signoff_steps', 'levels', 'incident_kinds'];
 const DESK_TABLES = ['hub_config', 'fd_families', 'fd_trials', 'fd_contacts', 'fd_terms', 'fd_enrolments', 'fd_holds', 'fd_cancels', 'ih_curriculum', 'ih_staff', 'ih_audits', 'ih_incidents'];
 async function loadDesk() {
-  if (isMam()) { [...DESK_TABLES, 'mh_codes', 'mh_devices', 'mh_requests', 'mh_game'].forEach(t => { S[t] = []; }); return; }
+  if (isMam()) { [...DESK_TABLES, 'mh_codes', 'mh_devices', 'mh_requests', 'mh_game', 'bp_bookings'].forEach(t => { S[t] = []; }); return; }
   const mine = new Set(mySchoolIds());
-  const T = [...DESK_TABLES, ...MH_TABLES], got = await Promise.all(T.map(t => DB.all(t).catch(() => [])));
+  const T = [...DESK_TABLES, ...MH_TABLES, 'bp_bookings'], got = await Promise.all(T.map(t => DB.all(t).catch(() => [])));
   T.forEach((t, i) => { S[t] = got[i].filter(r => mine.has(r.school_id)); });
   // what the database's policies do, for the demo: staff see their own records and the incidents they reported; leads see all
   if (DB.demo) {
@@ -2909,8 +2909,8 @@ function seRows(key, cols, rows, add = 'Add') {
 }
 // A simple list: one thing per row.
 const seList = (key, label, items, add, ph = '') => seRows(key, [['v', label, 'text', ph, 'w']], (items || []).map(v => ({ v })), add);
-const seUrls = slug => slug ? [['Member app', slug + '/member'], ['Joining form', slug + '/join'], ['Links staff send', slug + '/enrol/…']].map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(siteRoot() + b)}</dd></div>`).join('') : '<div><dt>Not set</dt><dd>Add an address above.</dd></div>';
-const SLUG_NO = ['img', 'fonts', 'vendor', 'demo', 'starter', 'functions', 'api', 'app', 'admin', 'hub', 'www', 'member', 'join', 'enrol', 'hold', 'cancel', 'family', 'index', 'sw', 'config', 'manifest', 'mam', 'login', 'help', 'assets', 'static'];
+const seUrls = slug => slug ? [['Member app', slug + '/member'], ['Joining form', slug + '/join'], ['Party bookings', slug + '/party'], ['Links staff send', slug + '/enrol/…']].map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(siteRoot() + b)}</dd></div>`).join('') : '<div><dt>Not set</dt><dd>Add an address above.</dd></div>';
+const SLUG_NO = ['img', 'fonts', 'vendor', 'demo', 'starter', 'functions', 'api', 'app', 'admin', 'hub', 'www', 'member', 'join', 'enrol', 'hold', 'cancel', 'party', 'family', 'index', 'sw', 'config', 'manifest', 'mam', 'login', 'help', 'assets', 'static'];
 const SETSEC = [['school', 'Address and contact'], ['timetable', 'Timetable'], ['memberships', 'Memberships and offers'], ['trials', 'Trials and fact-find'], ['holds', 'Holds and cancellations'], ['payments', 'Payments'], ['messages', 'Messages'], ['terms', 'Terms']];
 function adminSettings(sid) {
   const c = cfgOf(sid), sec = SETSEC.some(([k]) => k === S.setSec) ? S.setSec : 'school', t = latestTerms(sid);
@@ -3251,11 +3251,207 @@ Object.assign(HUB_FORMS, {
   }
 });
 
+// ---------- Birthday Party System (birthday_party) ----------
+// Families book on the school's own page (/<slug>/party), which adds a request. Staff confirm it, put the team on it,
+// tick off the run sheet and mark the deposit and balance paid. Nothing is sent from MAM Hub: staff send the
+// confirmation from their own phone or email. No card details: families pay on the school's own payment page.
+const PARTY_DEFAULTS = {
+  on: false, lead_days: 7, weeks_ahead: 12, deposit_link: '', blackouts: [],
+  packages: [
+    { name: 'Party Starter', minutes: 60, kids: 12, price: 249, deposit: 100, about: 'An hour of martial arts games and drills led by our instructors, then time in the party area for food and cake.' },
+    { name: 'Black Belt Party', minutes: 90, kids: 20, price: 349, deposit: 100, about: 'Ninety minutes with two instructors: games, board breaking for the birthday child, a certificate, and time in the party area.' }],
+  slots: [{ day: 'Sat', time: '11:00' }, { day: 'Sat', time: '13:30' }, { day: 'Sun', time: '10:00' }, { day: 'Sun', time: '12:30' }],
+  rules: 'Your booking is held once the deposit is paid. The balance is due on the day.\nPlease tell us the final number of children and any allergies three days before.\nAn adult stays with the group for the whole party.\nYou bring the food and cake; we look after the activities and clean up the mats.\nIf you need to move the date, let us know at least seven days before and we will move your deposit.',
+  checklist: ['Numbers and allergies confirmed 3 days before', 'Instructors rostered', 'Mats and party area clean', 'Guest list printed', 'Games and pads ready', 'Free trial offer for every guest', 'Thank-you message sent with the trial offer'],
+  msg_confirm: 'Hi {parent}, {child}’s party at {school} is booked for {date} at {time} ({package}). Your booking details are here: {link}',
+  msg_thanks: 'Hi {parent}, thank you for having {child}’s party with us at {school}. If any of the guests would like to try a class, we would love to have them. Just reply to this message.'
+};
+const PARTY_LISTS = ['packages', 'slots', 'blackouts', 'checklist'];
+const partyCfg = sid => { const p = cfgOf(sid).party || {}, out = { ...PARTY_DEFAULTS };
+  Object.entries(p).forEach(([k, v]) => { if (v !== '' && v != null && !(PARTY_LISTS.includes(k) && Array.isArray(v) && !v.length && k !== 'blackouts')) out[k] = v; }); return out; };
+const partySchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => x.s.status !== 'ended' && hasSys(x.s.id, 'birthday_party')).map(x => x.s));
+const partyLink = (sid, token) => `${siteRoot()}${slugOf(sid) ? slugOf(sid) + '/party' + (token ? '/' + token : '') : 'party.html?s=' + sid + (token ? '&t=' + token : '')}${DB.demo ? (slugOf(sid) ? '?' : '&') + 'demo=1' : ''}`;
+const partiesOf = sid => (S.bp_bookings || []).filter(b => b.school_id === sid && !b.archived);
+const PARTYST = { requested: ['New request', 'warn'], confirmed: ['Booked', 'ok'], done: ['Done', ''], cancelled: ['Cancelled', 'bad'] };
+const partyMoney = b => { const p = b.package || {}; return b.paid_at ? 'Paid in full' : b.deposit_paid_at ? `Deposit paid${p.price ? ', ' + dollars(Math.max(0, (p.price || 0) - (p.deposit || 0))) + ' to pay' : ''}` : p.deposit ? `Deposit of ${dollars(p.deposit)} to pay` : 'Not paid'; };
+// The times families can still pick: each weekly time from lead_days ahead to weeks_ahead out, less blackouts and taken times.
+function partyFree(sid, from = today()) {
+  const c = partyCfg(sid), taken = new Set(partiesOf(sid).filter(b => b.status !== 'cancelled').map(b => b.party_on + ' ' + b.start_time)), out = [];
+  for (let i = Number(c.lead_days) || 0; i <= (Number(c.weeks_ahead) || 12) * 7; i++) {
+    const d = addDays(from, i), day = DAYS[parse(d).getDay()];
+    if ((c.blackouts || []).includes(d)) continue;
+    c.slots.filter(s => s.day === day).forEach(s => { if (!taken.has(d + ' ' + s.time)) out.push({ date: d, time: s.time }); });
+  }
+  return out.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+}
+const hm = t => { const [h, m] = String(t || '').split(':').map(Number); return isNaN(h) ? t : `${h % 12 || 12}${m ? ':' + p2(m) : ''}${h < 12 ? 'am' : 'pm'}`; };
+
+function vParty(arg, tab) {
+  const list = partySchools();
+  if (!list.length) return head('Birthday parties') + '<div class="card"><p>Your school doesn’t have the Birthday Party System yet. Ask MAM to switch it on.</p></div>';
+  const s = pickSchool(list, arg), sid = s.id, lead = leads(sid);
+  if (tab) { S.partyTab = tab; history.replaceState(null, '', '#party/' + sid); }
+  const tabs = [['list', 'Parties'], ['page', 'Booking page'], ...(lead ? [['settings', 'Settings']] : [])];
+  if (!tabs.some(([k]) => k === S.partyTab)) S.partyTab = 'list';
+  const all = partiesOf(sid), asks = all.filter(b => b.status === 'requested').length, c = partyCfg(sid);
+  const body = { list: () => partyList(sid), page: () => partyPage(sid), settings: () => partySettings(sid) }[S.partyTab]();
+  return head('Birthday parties', `${esc(brandOf(sid))} · ${c.on ? 'Taking bookings' : 'Booking page closed'}${asks ? ` · <b>${asks} new request${asks === 1 ? '' : 's'}</b>` : ''}`,
+    `${schoolSwitch(list, sid, 'party')}<button class="btn pri" data-act="party-new" data-school="${sid}">Add a booking</button>`, ['hub/' + sid, 'My Hub'])
+    + `<nav class="ih-tabs" role="tablist" aria-label="Birthday parties">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${S.partyTab === k}" data-act="hub-tab" data-tk="partyTab" data-v="${k}">${t}</button>`).join('')}</nav><div>${body}</div>`;
+}
+function partyRow(b) {
+  const [st, k] = PARTYST[b.status], p = b.package || {}, staff = (b.staff_ids || []).map(id => (S._p[id] || {}).name).filter(Boolean);
+  const ticks = Object.values(b.checklist || {}).filter(Boolean).length, items = partyCfg(b.school_id).checklist.length;
+  return `<div class="trial"><div class="t">${esc(fmtShort(b.party_on))}<br><span class="muted small">${esc(hm(b.start_time))}</span></div>
+    <div class="w"><b><a href="#" data-act="party-open" data-id="${b.id}">${esc(b.child_name)}${b.child_age ? ` turns ${b.child_age}` : ''}</a></b>
+      <span>${esc([p.name, b.kids && b.kids + ' kids', b.parent_name].filter(Boolean).join(' · '))}</span>
+      <span>${esc(partyMoney(b))}${b.status === 'confirmed' ? ` · ${staff.length ? 'Staff: ' + esc(staff.join(', ')) : 'No staff yet'} · Run sheet ${ticks} of ${items}` : ''}</span></div>
+    <div class="tright"><span class="st ${k}">${esc(st)}</span><button type="button" class="chip" data-act="party-open" data-id="${b.id}">Open</button></div></div>`;
+}
+function partyList(sid) {
+  const all = partiesOf(sid), d = today(), by = (a, b) => (a.party_on + a.start_time).localeCompare(b.party_on + b.start_time);
+  const asks = all.filter(b => b.status === 'requested').sort(by), next = all.filter(b => b.status === 'confirmed' && b.party_on >= d).sort(by);
+  const late = all.filter(b => b.status === 'confirmed' && b.party_on < d).sort(by), past = all.filter(b => ['done', 'cancelled'].includes(b.status)).sort(by).reverse().slice(0, 20);
+  const month = next.filter(b => b.party_on <= addDays(d, 30)), money = next.reduce((n, b) => n + (Number((b.package || {}).price) || 0), 0);
+  const sec = (t, rows, empty, help = '') => `<section class="card"><h2>${t}</h2>${help ? `<p class="muted small">${help}</p>` : ''}${rows.length ? `<div class="trials">${rows.map(partyRow).join('')}</div>` : `<p class="muted small">${empty}</p>`}</section>`;
+  return `<div class="kpis">${[[asks.length, 'New requests'], [month.length, 'Next 30 days'], [next.length, 'Booked ahead'], [dollars(money) || '$0', 'Booked ahead, value']].map(([n, l]) => `<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join('')}</div>`
+    + (asks.length ? sec('New requests', asks, '', 'Call or text the family, take the deposit on your payment page, then confirm. A request holds the time so nobody else can book it.') : '')
+    + (late.length ? sec('Finished? Mark these done', late, '') : '')
+    + sec('Coming up', next, 'No parties booked yet. Share your booking page, or add one you took over the phone.')
+    + (past.length ? `<details class="card"><summary><b>Past and cancelled</b></summary><div class="trials">${past.map(partyRow).join('')}</div></details>` : '');
+}
+function partyPage(sid) {
+  const c = partyCfg(sid), lead = leads(sid), link = partyLink(sid), free = partyFree(sid).length;
+  const warn = [!slugOf(sid) && 'Your school needs its own web address first (Admin Hub > Settings > Address and contact).', !c.deposit_link && 'Add your payment page for deposits in Settings so families can pay straight after booking.',
+    !c.slots.length && 'Add the times you run parties in Settings.'].filter(Boolean);
+  return `<section class="card stack"><div class="row between"><h2>${c.on ? 'Your booking page is open' : 'Your booking page is closed'}</h2><span class="fr-tag ${c.on ? 'ok' : ''}">${c.on ? 'Open' : 'Closed'}</span></div>
+    <p class="muted small">Families pick a package and a free time, tell you about the birthday child and agree to your party rules. It comes in here as a request. Then they go to your payment page for the deposit. Nothing about their card is taken here.</p>
+    ${slugOf(sid) ? `<label>Link for your website, socials or a text<input readonly value="${esc(link)}" onclick="this.select()"></label>
+      <div class="row"><button type="button" class="btn pri" data-act="copy" data-text="${esc(link)}">Copy the link</button><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">See what families see</a></div>` : ''}
+    <p class="muted small">${free} free time${free === 1 ? '' : 's'} in the next ${c.weeks_ahead} weeks.</p>
+    ${lead ? `<div class="row"><button type="button" class="btn${c.on ? '' : ' pri'}" data-act="party-onoff" data-school="${sid}">${c.on ? 'Close the booking page' : 'Open the booking page'}</button></div>` : '<p class="muted small">The owner or an admin opens and closes it.</p>'}
+    ${warn.length ? `<div class="hf-warn">${warn.map(esc).join('<br>')}</div>` : ''}</section>`;
+}
+function partySettings(sid) {
+  const c = partyCfg(sid), has = !!(cfgOf(sid).party || {}).packages;
+  const box = (k, l) => `<label>${l}<textarea name="${k}" rows="3">${esc(c[k])}</textarea></label>`;
+  return `<form class="card stack" data-form="party-cfg" data-id="${sid}">
+    ${has ? '' : '<div class="nudge">These are MAM’s starter packages and times. Change anything, then save to make them yours.</div>'}
+    <h2>Packages</h2><p class="muted small">What families choose from. Prices include GST.</p>
+    ${seRows('packages', [['name', 'Name', 'text', 'e.g. Party Starter', 'm'], ['minutes', 'Minutes', 'number', '60', 's'], ['kids', 'Up to (kids)', 'number', '12', 's'], ['price', 'Price ($)', 'number', '249', 's'], ['deposit', 'Deposit ($)', 'number', '100', 's'], ['about', 'What’s included', 'long', '', 'w']], c.packages, 'Add a package')}
+    <h2>Party times</h2><p class="muted small">The times you run parties each week. A time is taken once someone books it.</p>
+    ${seRows('slots', [['day', 'Day', 'day', '', 's'], ['time', 'Start', 'time', '', 's']], c.slots, 'Add a time')}
+    <div class="two"><label>Book at least (days ahead)<input name="lead_days" type="number" min="0" max="60" value="${esc(c.lead_days)}"></label><label>Show times up to (weeks ahead)<input name="weeks_ahead" type="number" min="1" max="52" value="${esc(c.weeks_ahead)}"></label></div>
+    <h3>Days you’re closed</h3>${seRows('blackouts', [['v', 'Date', 'date', '', 'm']], (c.blackouts || []).map(v => ({ v })), 'Add a date')}
+    <h2>Deposit</h2><label>Your payment page for deposits<input name="deposit_link" type="url" value="${esc(c.deposit_link)}" placeholder="https://"><small class="muted">For example a payment link from your billing provider or Stripe. Starts with https://</small></label>
+    <h2>Party rules</h2><p class="muted small">Families tick that they agree before booking.</p><textarea name="rules" rows="6">${esc(c.rules)}</textarea>
+    <h2>Run sheet</h2><p class="muted small">What staff tick off for every party.</p>${seList('checklist', 'Step', c.checklist, 'Add a step')}
+    <h2>Messages</h2><p class="muted small">Staff send these from their own phone or email. {parent}, {child}, {school}, {date}, {time}, {package} and {link} are filled in. No emoji.</p>
+    ${box('msg_confirm', 'Booking confirmed')}${box('msg_thanks', 'After the party')}
+    <div class="row"><button class="btn pri" type="submit">Save</button></div></form>`;
+}
+async function savePartyCfg(f, d) {
+  const sid = f.dataset.id, cur = ((S.hub_config || []).find(x => x.school_id === sid) || {}).cfg || {}, num = v => (v === '' || v == null ? null : Math.max(0, Number(String(v).replace(/[$,]/g, ''))));
+  const packages = seRead(f, 'packages').filter(r => r.name || r.price).map(r => { if (!r.name) throw new Error('Every package needs a name.');
+    return { name: r.name.slice(0, 80), minutes: Math.round(num(r.minutes) || 60), kids: num(r.kids) ? Math.round(num(r.kids)) : null, price: num(r.price), deposit: num(r.deposit), about: r.about.slice(0, 600) }; });
+  if (!packages.length) throw new Error('Add at least one package.');
+  const slots = seRead(f, 'slots').filter(r => r.time).map(r => ({ day: r.day, time: r.time.padStart(5, '0') })).sort((a, b) => SE_DAYS.indexOf(a.day) - SE_DAYS.indexOf(b.day) || a.time.localeCompare(b.time));
+  if (!slots.length) throw new Error('Add at least one party time.');
+  if (d.deposit_link && !/^https:\/\//.test(d.deposit_link)) throw new Error('The payment page needs to start with https://');
+  if (hasEmoji(d.msg_confirm + d.msg_thanks + d.rules)) throw new Error('Take out the emoji: they can’t be saved.');
+  const party = { ...(cur.party || {}), packages, slots, blackouts: [...new Set(seRead(f, 'blackouts').map(r => r.v).filter(Boolean))].sort(), checklist: [...new Set(seRead(f, 'checklist').map(r => r.v).filter(Boolean))],
+    lead_days: Math.min(60, Math.round(num(d.lead_days) || 0)), weeks_ahead: Math.min(52, Math.max(1, Math.round(num(d.weeks_ahead) || 12))), deposit_link: d.deposit_link, rules: d.rules, msg_confirm: d.msg_confirm, msg_thanks: d.msg_thanks };
+  await DB.upsert('hub_config', { school_id: sid, cfg: { ...cur, party } }, 'school_id'); await refresh(); toast('Party settings saved');
+}
+function partyOpen(id) {
+  const b = S.bp_bookings.find(x => x.id === id); if (!b) return;
+  const sid = b.school_id, c = partyCfg(sid), p = b.package || {}, [st, k] = PARTYST[b.status], team = teamOf(sid), lead = leads(sid);
+  const fact = (t, v) => (v ? `<div><dt>${t}</dt><dd>${v}</dd></div>` : '');
+  modal(`${b.child_name}’s party`, `<div class="stack"><div class="row between"><span class="st ${k}">${esc(st)}</span><span class="muted small">${b.source === 'online' ? 'Booked online' : 'Added by staff'} ${esc(ago(b.created_at))}</span></div>
+    <dl class="facts">${fact('When', esc(fmtD(b.party_on) + ', ' + hm(b.start_time)))}${fact('Package', esc([p.name, p.minutes && p.minutes + ' min', p.price != null && dollars(p.price)].filter(Boolean).join(', ')))}
+      ${fact('Birthday child', esc(b.child_name + (b.child_age ? ', turning ' + b.child_age : '')))}${fact('Kids coming', esc(b.kids || ''))}
+      ${fact('Parent', esc(b.parent_name))}${fact('Mobile', `<a href="tel:${esc(b.mobile)}">${esc(b.mobile)}</a>`)}${fact('Email', b.email ? `<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>` : '')}
+      ${fact('Money', esc(partyMoney(b)))}${fact('Rules', b.agreed_at ? 'Agreed ' + esc(fmtShort(b.agreed_at.slice(0, 10))) : '')}</dl>
+    ${b.notes ? `<p><b>From the family:</b> ${esc(b.notes)}</p>` : ''}
+    <div class="row">${b.status === 'requested' ? `<button class="btn pri" data-act="party-set" data-id="${id}" data-v="confirmed">Confirm the booking</button>` : ''}
+      ${b.status === 'confirmed' ? `<button class="btn pri" data-act="party-set" data-id="${id}" data-v="done">Mark the party done</button>` : ''}
+      ${!b.deposit_paid_at && !b.paid_at && b.status !== 'cancelled' ? `<button class="btn" data-act="party-pay" data-id="${id}" data-v="deposit">Deposit paid</button>` : ''}
+      ${!b.paid_at && b.status !== 'cancelled' ? `<button class="btn" data-act="party-pay" data-id="${id}" data-v="all">Paid in full</button>` : ''}
+      <button class="btn" data-act="party-msg" data-id="${id}" data-v="${b.status === 'done' ? 'thanks' : 'confirm'}">${b.status === 'done' ? 'Send a thank-you' : 'Send the details'}</button></div>
+    ${['confirmed', 'done'].includes(b.status) ? `<form class="stack" data-form="party-run" data-id="${id}">
+      <h3>Who’s running it</h3><div class="cks">${team.map(m => ck('staff', m.person_id, esc(m.p.name), (b.staff_ids || []).includes(m.person_id), 'checkbox')).join('') || '<span class="muted small">Add your team in the Admin Hub first.</span>'}</div>
+      <h3>Run sheet</h3><div class="cks">${c.checklist.map((t, i) => ck('ck' + i, '1', esc(t), !!(b.checklist || {})[t], 'checkbox')).join('')}</div>
+      <label>Staff notes<textarea name="staff_notes" rows="2">${esc(b.staff_notes || '')}</textarea></label>
+      <div class="row"><button class="btn" type="submit">Save</button></div></form>` : `<form class="stack" data-form="party-run" data-id="${id}"><label>Staff notes<textarea name="staff_notes" rows="2">${esc(b.staff_notes || '')}</textarea></label><div class="row"><button class="btn" type="submit">Save notes</button></div></form>`}
+    ${['confirmed', 'done'].includes(b.status) ? `<details><summary><b>Add a guest as an enquiry</b></summary><form class="stack" data-form="party-guest" data-id="${id}"><p class="muted small">For a guest whose parent asked about classes. They go on your enquiry list with “Birthday party” as where they heard about you.</p>
+      <div class="two"><label>Child’s name<input name="name" required></label><label>Parent’s name<input name="parent"></label></div><div class="two"><label>Mobile<input name="phone" type="tel" required></label><label>Email<input name="email" type="email"></label></div>
+      <div class="row"><button class="btn" type="submit">Add the enquiry</button></div></form></details>` : ''}
+    <div class="row between"><a class="small" href="${esc(partyLink(sid, b.token))}" target="_blank" rel="noopener">The family’s booking page</a>
+      ${b.status !== 'cancelled' && b.status !== 'done' ? `<button class="link" data-act="party-set" data-id="${id}" data-v="cancelled">Cancel the booking</button>` : lead ? `<button class="link" data-act="party-archive" data-id="${id}">Archive</button>` : ''}</div></div>`, true);
+}
+function partyMsg(b, kind) {
+  const sid = b.school_id, c = partyCfg(sid), p = b.package || {}, link = partyLink(sid, b.token);
+  const text = String(kind === 'thanks' ? c.msg_thanks : c.msg_confirm).replace(/\{parent\}/g, String(b.parent_name || '').split(' ')[0]).replace(/\{child\}/g, b.child_name).replace(/\{school\}/g, brandOf(sid))
+    .replace(/\{date\}/g, fmtD(b.party_on)).replace(/\{time\}/g, hm(b.start_time)).replace(/\{package\}/g, p.name || '').replace(/\{link\}/g, link);
+  S.linkTo = { mobile: b.mobile || '', email: b.email || '', subject: brandOf(sid), link };
+  modal('Send a message', `<div class="stack"><p class="muted small">Send it from your own phone or email. Nothing is sent from MAM Hub. You can change the words before you send.</p>
+    <label>Message<textarea id="linkText" rows="4">${esc(text)}</textarea></label>
+    <div class="row">${b.mobile ? `<button class="btn pri" data-act="link-send" data-v="sms">Text ${esc(b.mobile)}</button>` : ''}${b.email ? '<button class="btn" data-act="link-send" data-v="mail">Email</button>' : ''}
+      <button class="btn" data-act="link-send" data-v="copy">Copy message</button></div></div>`);
+}
+function partyNew(sid) {
+  const c = partyCfg(sid), free = partyFree(sid, today()).slice(0, 200);
+  modal('Add a booking', `<form class="stack" data-form="party-add" data-id="${sid}"><p class="muted small">For a party booked over the phone or at the desk. Pick a free time, or type another date and time.</p>
+    <label>Package<select name="pkg">${c.packages.map((p, i) => `<option value="${i}">${esc(p.name)}${p.price != null ? ' · ' + dollars(p.price) : ''}</option>`).join('')}</select></label>
+    <label>Free time<select name="slot"><option value="">Another date and time</option>${free.map(s => `<option value="${s.date} ${s.time}">${esc(DAYS[parse(s.date).getDay()] + ' ' + fmtD(s.date) + ', ' + hm(s.time))}</option>`).join('')}</select></label>
+    <div class="two"><label>Or a date<input name="date" type="date"></label><label>Start<input name="time" type="time"></label></div>
+    <div class="two"><label>Birthday child<input name="child_name" required></label><label>Turning<input name="child_age" type="number" min="1" max="18"></label></div>
+    <div class="two"><label>Parent<input name="parent_name" required></label><label>Kids coming<input name="kids" type="number" min="1" max="60"></label></div>
+    <div class="two"><label>Mobile<input name="mobile" type="tel" required></label><label>Email<input name="email" type="email"></label></div>
+    <label>Notes<textarea name="notes" rows="2" placeholder="Allergies, theme, anything else"></textarea></label>
+    <div class="row"><button class="btn pri" type="submit">Add the booking</button></div></form>`);
+}
+Object.assign(HUB_ACT, {
+  'party-new': el => partyNew(el.dataset.school),
+  'party-open': el => partyOpen(el.dataset.id),
+  'party-msg': el => partyMsg(S.bp_bookings.find(x => x.id === el.dataset.id), el.dataset.v),
+  'party-set': el => busy(el, async () => {
+    const v = el.dataset.v, b = S.bp_bookings.find(x => x.id === el.dataset.id);
+    if (v === 'cancelled' && !confirm(`Cancel ${b.child_name}’s party? The time becomes free again. Refund any deposit on your payment system.`)) return;
+    await DB.update('bp_bookings', { id: b.id }, { status: v }); await refresh();
+    toast({ confirmed: 'Booked. Send the family the details.', done: 'Marked done', cancelled: 'Cancelled' }[v]);
+    if (v === 'confirmed') partyMsg(S.bp_bookings.find(x => x.id === b.id), 'confirm'); else partyOpen(b.id);
+  }),
+  'party-pay': el => busy(el, async () => { const now = new Date().toISOString(), b = S.bp_bookings.find(x => x.id === el.dataset.id);
+    await DB.update('bp_bookings', { id: b.id }, el.dataset.v === 'all' ? { paid_at: now, deposit_paid_at: b.deposit_paid_at || now } : { deposit_paid_at: now }); await refresh(); partyOpen(b.id); toast('Saved'); }),
+  'party-archive': el => busy(el, async () => { if (!confirm('Archive this booking? It stays in your records but leaves the list.')) return; await DB.update('bp_bookings', { id: el.dataset.id }, { archived: true }); close(); await refresh(); }),
+  'party-onoff': el => busy(el, async () => { const sid = el.dataset.school, cur = ((S.hub_config || []).find(x => x.school_id === sid) || {}).cfg || {}, on = !partyCfg(sid).on;
+    if (on && !slugOf(sid)) throw new Error('Give your school its own web address first (Admin Hub > Settings).');
+    const party = { ...PARTY_DEFAULTS, ...(cur.party || {}), on }; await DB.upsert('hub_config', { school_id: sid, cfg: { ...cur, party } }, 'school_id'); await refresh(); toast(on ? 'Your booking page is open' : 'Booking page closed'); })
+});
+Object.assign(HUB_FORMS, {
+  'party-cfg': savePartyCfg,
+  'party-run': async (f, d) => { const b = S.bp_bookings.find(x => x.id === f.dataset.id), items = partyCfg(b.school_id).checklist, ch = {};
+    items.forEach((t, i) => { if (f.elements['ck' + i] && f.elements['ck' + i].checked) ch[t] = true; });
+    const row = { staff_notes: d.staff_notes || null }; if (f.elements.staff || f.querySelector('[name=ck0]')) Object.assign(row, { checklist: ch, staff_ids: [...f.querySelectorAll('[name=staff]:checked')].map(x => x.value) });
+    await DB.update('bp_bookings', { id: b.id }, row); await refresh(); toast('Saved'); },
+  'party-guest': async (f, d) => { const b = S.bp_bookings.find(x => x.id === f.dataset.id);
+    try { await DB.insert('os_students', { school_id: b.school_id, name: d.name, parent_name: d.parent || null, phone: d.phone, email: d.email || null, source: 'Birthday party', status: 'lead' }); }
+    catch (e) { throw new Error(/row-level|policy|permission/i.test(String(e.message || e)) ? 'Your school needs the Admin Hub or School OS to keep an enquiry list.' : (e.message || String(e))); }
+    f.reset(); await refresh(); toast(`${d.name} added as an enquiry`); },
+  'party-add': async (f, d) => { const sid = f.dataset.id, c = partyCfg(sid), p = c.packages[Number(d.pkg)] || c.packages[0];
+    const [date, time] = d.slot ? d.slot.split(' ') : [d.date, d.time]; if (!date || !/^\d{1,2}:\d{2}$/.test(time || '')) throw new Error('Pick a free time, or type a date and start time.');
+    if (partiesOf(sid).some(b => b.status !== 'cancelled' && b.party_on === date && b.start_time === time.padStart(5, '0')) && !confirm('There’s already a party at that time. Book this one too?')) return;
+    const b = await DB.insert('bp_bookings', { school_id: sid, status: 'confirmed', source: 'staff', package: p, party_on: date, start_time: time.padStart(5, '0'), child_name: d.child_name, child_age: d.child_age ? Number(d.child_age) : null,
+      kids: d.kids ? Number(d.kids) : null, parent_name: d.parent_name, mobile: d.mobile, email: d.email || null, notes: d.notes || null });
+    close(); await refresh(); toast('Party booked'); partyMsg(S.bp_bookings.find(x => x.id === b.id) || b, 'confirm'); }
+});
+
 // ---------- draw ----------
 function draw() {
   const [want, arg, arg2] = location.hash.slice(1).split('/');
   const views = isMam() ? { clients: vClients, actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2) }
-    : { hub: () => vHub(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
+    : { hub: () => vHub(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
   views.setup = () => vSetup(arg);
   Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg), practice: vPractice, pcall: () => vPracticeCall(arg) });
   if (isMam()) Object.assign(views, { courses: vCourses, course: () => vCourse(arg), templates: vTemplates, hubadmin: vHubAdmin });

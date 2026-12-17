@@ -5572,6 +5572,13 @@
    "switched_on": true,
    "updated_at": "2026-12-10T09:00:00.000Z",
    "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
+  },
+  {
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "system_key": "birthday_party",
+   "switched_on": true,
+   "updated_at": "2026-12-15T09:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
   }
  ],
  "system_requests": [
@@ -7442,6 +7449,7 @@
    "updated_at": "2026-12-05T14:00:00.000Z",
    "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
    "cfg": {
+    "party": {"on": true, "deposit_link": "https://pay.example.com/northside-party-deposit"},
     "classes": [
      {
       "day": "Mon",
@@ -8206,6 +8214,117 @@
    "created_by": "873c7535-96c1-4285-856e-249ce0a3ea42",
    "updated_at": "2026-12-12T23:00:00.000Z",
    "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  }
+ ],
+ "bp_bookings": [
+  {
+   "id": "b0a1c0de-0001-4a00-8000-000000000001",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "token": "b0a1c0de-1001-4a00-8000-000000000001",
+   "status": "requested",
+   "package": {
+    "name": "Party Starter",
+    "minutes": 60,
+    "kids": 12,
+    "price": 249,
+    "deposit": 100
+   },
+   "party_on": "2027-01-09",
+   "start_time": "11:00",
+   "child_name": "Mia Tran",
+   "child_age": 7,
+   "kids": 14,
+   "parent_name": "Linh Tran",
+   "mobile": "0412 555 301",
+   "email": "linh@example.com",
+   "notes": "Two kids with a nut allergy. Ninja theme if possible.",
+   "staff_notes": null,
+   "staff_ids": [],
+   "checklist": {},
+   "deposit_paid_at": null,
+   "paid_at": null,
+   "agreed_at": "2026-12-16T08:12:00.000Z",
+   "family_id": null,
+   "source": "online",
+   "archived": false,
+   "created_at": "2026-12-16T08:12:00.000Z",
+   "created_by": null,
+   "updated_at": "2026-12-16T08:12:00.000Z",
+   "updated_by": null
+  },
+  {
+   "id": "b0a1c0de-0002-4a00-8000-000000000002",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "token": "b0a1c0de-1002-4a00-8000-000000000002",
+   "status": "confirmed",
+   "package": {
+    "name": "Black Belt Party",
+    "minutes": 90,
+    "kids": 20,
+    "price": 349,
+    "deposit": 100
+   },
+   "party_on": "2026-12-19",
+   "start_time": "13:30",
+   "child_name": "Oscar Reid",
+   "child_age": 9,
+   "kids": 18,
+   "parent_name": "Hannah Reid",
+   "mobile": "0413 555 302",
+   "email": null,
+   "notes": null,
+   "staff_notes": null,
+   "staff_ids": [
+    "873c7535-96c1-4285-856e-249ce0a3ea42"
+   ],
+   "checklist": {
+    "Instructors rostered": true
+   },
+   "deposit_paid_at": "2026-12-03T02:00:00.000Z",
+   "paid_at": null,
+   "agreed_at": "2026-12-02T22:40:00.000Z",
+   "family_id": null,
+   "source": "online",
+   "archived": false,
+   "created_at": "2026-12-02T22:40:00.000Z",
+   "created_by": null,
+   "updated_at": "2026-12-02T22:40:00.000Z",
+   "updated_by": null
+  },
+  {
+   "id": "b0a1c0de-0003-4a00-8000-000000000003",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "token": "b0a1c0de-1003-4a00-8000-000000000003",
+   "status": "done",
+   "package": {
+    "name": "Party Starter",
+    "minutes": 60,
+    "kids": 12,
+    "price": 249,
+    "deposit": 100
+   },
+   "party_on": "2026-12-13",
+   "start_time": "11:00",
+   "child_name": "Ava Singh",
+   "child_age": 6,
+   "kids": 10,
+   "parent_name": "Priya Singh",
+   "mobile": "0414 555 303",
+   "email": "priya@example.com",
+   "notes": null,
+   "staff_notes": null,
+   "staff_ids": [],
+   "checklist": {},
+   "deposit_paid_at": "2026-11-20T02:00:00.000Z",
+   "paid_at": "2026-12-13T02:00:00.000Z",
+   "agreed_at": null,
+   "family_id": null,
+   "source": "staff",
+   "archived": false,
+   "created_at": "2026-11-19T05:00:00.000Z",
+   "created_by": null,
+   "updated_at": "2026-11-19T05:00:00.000Z",
+   "updated_by": null
   }
  ]
 }

@@ -54,7 +54,7 @@
 
   // ---------------- demo (this browser only) ----------------
   function local() {
-    const KEY = 'mentor-brain-demo-v13', AS = 'mentor-brain-demo-as';
+    const KEY = 'mentor-brain-demo-v14', AS = 'mentor-brain-demo-as';
     let D = null;
     const save = () => localStorage.setItem(KEY, JSON.stringify(D));
     const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(16).slice(2) + Date.now());
@@ -105,7 +105,7 @@
       }
     }
     // What 0014 does on the front desk and instructor tables: who changed it and when, tokens that never change, defaults.
-    const DESK = ['hub_config', 'fd_families', 'fd_trials', 'fd_terms', 'fd_enrolments', 'fd_holds', 'fd_cancels', 'ih_curriculum', 'ih_staff', 'ih_audits', 'ih_incidents'];
+    const DESK = ['hub_config', 'fd_families', 'fd_trials', 'fd_terms', 'fd_enrolments', 'fd_holds', 'fd_cancels', 'ih_curriculum', 'ih_staff', 'ih_audits', 'ih_incidents', 'bp_bookings'];
     function deskStamp(t, r, before) {
       const now = new Date().toISOString(), me = meId();
       if (before) {
@@ -113,10 +113,10 @@
         if (before.signed_at && (r.signature !== before.signature || r.signed_name !== before.signed_name || r.signed_at !== before.signed_at)) { Object.assign(r, before); throw new Error('A signed form can’t be changed.'); }
       } else {
         if (!['hub_config', 'ih_staff', 'ih_curriculum'].includes(t)) r.created_by = me; else delete r.created_at;
-        if (['fd_enrolments', 'fd_holds', 'fd_cancels'].includes(t)) r.token = r.token || uid();
+        if (['fd_enrolments', 'fd_holds', 'fd_cancels', 'bp_bookings'].includes(t)) r.token = r.token || uid();
         const dflt = { hub_config: { cfg: {} }, fd_families: { factfind: {}, archived: false }, fd_trials: { status: 'booked', rec: {} }, fd_enrolments: { status: 'sent', draft: {}, plan: {}, expires_at: new Date(Date.now() + 30 * 864e5).toISOString() },
           fd_holds: { status: 'pending', within_terms: true }, fd_cancels: { notice_days: 30, early_stop: false }, ih_curriculum: { sections: [], published: false, archived: false }, ih_staff: { onboarding: {}, signoffs: {} },
-          ih_incidents: { status: 'open', parent_told: {}, ambulance: false, hospital: false, child_safety: false, notifiable: false }, ih_audits: { scores: {} } }[t] || {};
+          ih_incidents: { status: 'open', parent_told: {}, ambulance: false, hospital: false, child_safety: false, notifiable: false }, ih_audits: { scores: {} }, bp_bookings: { status: 'requested', source: 'online', package: {}, staff_ids: [], checklist: {}, archived: false } }[t] || {};
         Object.entries(dflt).forEach(([k, v]) => { if (r[k] == null) r[k] = v; });
       }
       if (!['fd_terms', 'ih_audits'].includes(t)) { r.updated_at = now; r.updated_by = me; }

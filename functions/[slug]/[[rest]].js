@@ -3,9 +3,10 @@
 //   /<slug>/member.webmanifest      that school's app name, colour and icon, so it installs as their own app
 //   /<slug>/join                    the open joining form (family.html)
 //   /<slug>/enrol|hold|cancel/<t>   the links staff send (family.html)
+//   /<slug>/party, /<slug>/party/<t> birthday party booking, and each family's own booking (party.html)
 // Anything else (the staff hub, images, scripts) is served as normal. The pages read the slug from the address;
 // the mb-member and mb-family edge functions check the school and keep every family to their own school.
-const PAGES = { member: '/member', join: '/family', enrol: '/family', hold: '/family', cancel: '/family' };
+const PAGES = { member: '/member', join: '/family', enrol: '/family', hold: '/family', cancel: '/family', party: '/party' };
 const TOKEN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 
@@ -15,7 +16,7 @@ export async function onRequest({ request, params, env, next }) {
   const [page, token] = rest;
   if (page === 'member.webmanifest' && !token) return manifest(slug, env, request);
   if (!PAGES[page]) return next();
-  if (token ? !(['enrol', 'hold', 'cancel'].includes(page) && TOKEN.test(token)) : ['enrol', 'hold', 'cancel'].includes(page)) return next();
+  if (token ? !(['enrol', 'hold', 'cancel', 'party'].includes(page) && TOKEN.test(token)) : ['enrol', 'hold', 'cancel'].includes(page)) return next();
   const res = await env.ASSETS.fetch(new URL(PAGES[page], request.url));
   const out = new Response(res.body, res);
   out.headers.set('Cache-Control', 'no-cache');

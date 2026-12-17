@@ -145,13 +145,14 @@ Deno.serve(async (req) => {
       db.from("mh_requests").select("id, student_id, kind, data, status, created_at").eq("family_id", famId).order("created_at", { ascending: false }).limit(20),
     ]);
     // Gradings (0027): classes count again from the last grading they passed; an upcoming grading shows with its own page.
-    const { data: grs } = ids.length ? await db.from("gr_entries").select("student_id, event_id, token, reply, to_belt, result").in("student_id", ids).eq("archived", false) : { data: [] as { student_id: string; event_id: string; token: string; reply: string; to_belt: string; result: string | null }[] };
+    const { data: grs } = ids.length ? await db.from("gr_entries").select("student_id, event_id, token, reply, program, slot, from_belt, to_belt, result").in("student_id", ids).eq("archived", false) : { data: [] as { student_id: string; event_id: string; token: string; reply: string; program: string | null; slot: string | null; from_belt: string | null; to_belt: string; result: string | null }[] };
     const evIds = [...new Set((grs ?? []).map((x) => x.event_id))];
-    const { data: grEv } = evIds.length ? await db.from("gr_events").select("id, name, on_date, start_time, status").in("id", evIds).eq("archived", false) : { data: [] as { id: string; name: string; on_date: string; start_time: string; status: string }[] };
+    const { data: grEv } = evIds.length ? await db.from("gr_events").select("id, name, on_date, start_time, slots, status").in("id", evIds).eq("archived", false) : { data: [] as { id: string; name: string; on_date: string; start_time: string; slots: { id?: string; start?: string; belts?: string[] }[]; status: string }[] };
     const evOf = (id: string) => (grEv ?? []).find((e) => e.id === id);
     const lastPass = (kid: string) => (grs ?? []).filter((x) => x.student_id === kid && x.result === "pass").map((x) => evOf(x.event_id)?.on_date ?? "").filter(Boolean).sort().pop() ?? "";
     const nextGrading = (kid: string) => { const x = (grs ?? []).find((r) => r.student_id === kid && !r.result && r.reply !== "no" && evOf(r.event_id)?.status === "planned" && (evOf(r.event_id)?.on_date ?? "") >= ymd(now));
-      const e = x && evOf(x.event_id); return x && e ? { name: e.name, on_date: e.on_date, start_time: e.start_time, to_belt: x.to_belt, reply: x.reply, t: x.token, s: setup?.slug || schoolId } : null; };
+      const e = x && evOf(x.event_id); const sl = x && e && Array.isArray(e.slots) ? (e.slots.find((v) => x.slot && v.id === x.slot) || e.slots.find((v) => (v.belts ?? []).includes((x.program ?? "") + "|" + (x.from_belt ?? "")))) : null;
+      return x && e ? { name: e.name, on_date: e.on_date, start_time: sl?.start || e.start_time, to_belt: x.to_belt, reply: x.reply, t: x.token, s: setup?.slug || schoolId } : null; };
     const vid = (v: unknown) => /^https:\/\/\S+$/.test(String(v ?? "")) ? String(v) : null;
     const out = kids.map((k) => {
       const days = (ins ?? []).filter((x) => x.student_id === k.id).map((x) => x.day), r = rankOf(k);

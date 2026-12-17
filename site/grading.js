@@ -20,7 +20,8 @@
   // ---------- talking to the school ----------
   const DEMOKEY = 'mentor-brain-demo-v18';
   // What mb-grading sends back, from one entry and its grading.
-  const shape = (e, x, ev, brand, pay) => ({ ok: true, brand, pay_link: pay || null, grading: { name: ev.name, on_date: ev.on_date, start_time: ev.start_time, end_time: ev.end_time, place: ev.place, fee: ev.fee, notes: ev.notes, done: ev.status === 'done' },
+  const slotOf = (ev, x) => (ev.slots || []).find(v => x.slot && v.id === x.slot) || (ev.slots || []).find(v => (v.belts || []).includes((x.program || '') + '|' + (x.from_belt || '')));
+  const shape = (e, x, ev, brand, pay, sl = slotOf(ev, x)) => ({ ok: true, brand, pay_link: pay || null, grading: { name: ev.name, on_date: ev.on_date, start_time: sl ? sl.start : ev.start_time, end_time: sl ? sl.end || null : ev.end_time, place: ev.place, fee: ev.fee, notes: ev.notes, done: ev.status === 'done' },
     entry: { student: x.student_name, from_belt: x.from_belt, to_belt: x.to_belt, reply: x.reply, paid: !!x.paid_at, can_reply: ev.status === 'planned' && !x.result && ev.on_date >= e,
       result: ev.status === 'done' ? x.result : null, note: ev.status === 'done' ? x.result_note : null, scores: ev.status === 'done' ? x.scores || {} : {} } });
   function demoCall(b) {

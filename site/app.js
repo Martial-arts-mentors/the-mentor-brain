@@ -3229,7 +3229,9 @@ Object.assign(HUB_ACT, {
   'inc-status': el => busy(el, async () => { await DB.update('ih_incidents', { id: el.dataset.id }, { status: el.dataset.v, ...(el.dataset.v === 'reviewed' ? { reviewed_by: S.me.id, reviewed_at: new Date().toISOString() } : {}) }); close(); await refresh(); }),
   'inc-void': el => busy(el, async () => { const why = prompt('Why is this report void? (It stays on record.)'); if (!why || !why.trim()) return; await DB.update('ih_incidents', { id: el.dataset.id }, { status: 'void', void_reason: why.trim() }); close(); await refresh(); })
 });
-Object.assign(HUB_CHANGE, {});
+Object.assign(HUB_CHANGE, {
+  'gr-slot': el => busy(el, async () => { await DB.update('gr_entries', { id: el.dataset.id }, { slot: el.value || null }); await refresh(); grEntry(el.dataset.id); toast('Time slot saved'); })
+});
 Object.assign(HUB_ACT, {
   'hub-tab': el => { S.desk = null; S.chk = null; S[el.dataset.tk] = el.dataset.v; draw(); },
   'desk-new': el => deskOpen(el.dataset.k, el.dataset.school, el.dataset.fam || null),
@@ -3842,7 +3844,7 @@ Object.assign(HUB_FORMS, {
 // part of the syllabus, then finish: students who passed move up a belt. Certificates and the grading sheet print from here.
 // Nothing is sent from MAM Hub, and no card details: families pay on the school's own payment page.
 const GR_DEFAULTS = {
-  fee: null, pay_link: '', nearly: 75,
+  fee: null, pay_link: '', nearly: 75, per_row: 6, panel: 3,
   bring: 'Full uniform, clean, with your current belt. Please arrive 15 minutes early. Family are welcome to watch.',
   msg_invite: 'Hi {parent}, {student} is ready to grade for {belt} at {school} on {date} at {time}. Please let us know if they can make it: {link}',
   msg_pass: 'Hi {parent}, congratulations: {student} passed their grading and has earned their {belt}. {note} Their result is here: {link}',
@@ -3854,6 +3856,16 @@ const grEvents = sid => (S.gr_events || []).filter(e => e.school_id === sid && !
 const grEntries = eid => (S.gr_entries || []).filter(x => x.event_id === eid && !x.archived).sort((a, b) => String(a.program).localeCompare(String(b.program)) || String(a.from_belt).localeCompare(String(b.from_belt)) || a.student_name.localeCompare(b.student_name));
 const grLink = (sid, token) => `${siteRoot()}${slugOf(sid) ? slugOf(sid) + '/grading/' + token : 'grading.html?s=' + sid + '&t=' + token}${DB.demo ? (slugOf(sid) ? '?' : '&') + 'demo=1' : ''}`;
 const grBelt = b => (!b ? '' : /belt|stripe|tip|dan|kyu|grade/i.test(b) ? b : b + ' belt');
+// Time slots (0029): each slot is for chosen belts ('Program|Belt'); a student goes in their belt's slot unless moved.
+const grKey = x => (x.program || '') + '|' + (x.from_belt || '');
+const grKeyName = k => { const [p, b] = k.split('|'); return (p ? p + ': ' : '') + (b || 'No belt'); };
+const grSlotOf = (e, x) => (e.slots || []).find(v => x.slot && v.id === x.slot) || (e.slots || []).find(v => (v.belts || []).includes(grKey(x)));
+const grSlotName = v => hm(v.start) + (v.end ? ' to ' + hm(v.end) : '') + (v.label ? ' · ' + v.label : '');
+const grWhen = (e, x) => { const v = x && grSlotOf(e, x); return v ? v.start : e.start_time; };
+const grBeltKeys = (sid, e) => ((setupOf(sid) || {}).programs || []).filter(p => p.name && (!(e && (e.programs || []).length) || e.programs.includes(p.name)))
+  .flatMap(p => ['', ...(p.belts || []).filter(Boolean)].filter((b, i) => i > 0 || !(p.belts || []).length).map(b => p.name + '|' + b));
+// Where a belt sits in its program, for lining students up (highest first).
+const grRankI = (sid, x) => { const p = ((setupOf(sid) || {}).programs || []).find(q => q.name === x.program); return p ? (p.belts || []).indexOf(x.from_belt) : -1; };
 const GRREPLY = { waiting: ['No reply yet', 'warn'], yes: ['Coming', 'ok'], no: ['Can’t come', 'err'] };
 const GRRES = { pass: ['Passed', 'ok'], not_yet: ['Not yet', 'warn'], absent: ['Absent', 'err'] };
 // Class counts read further back than the rest of the hub (a year and a half), once per school.
@@ -3922,6 +3934,7 @@ function grSettings(sid) {
       <label>Show “nearly ready” at (% of the minimum)<input name="nearly" type="number" min="10" max="99" value="${esc(c.nearly)}"></label></div>
     <label>Your payment page<input name="pay_link" type="url" value="${esc(c.pay_link)}" placeholder="https://"><small class="muted">Families go here to pay the fee. Starts with https://</small></label>
     ${box('bring', 'What to bring and when to arrive (new gradings start with this)', 3)}
+    <h2>Floor plan</h2><div class="two"><label>Students in each row<input name="per_row" type="number" min="2" max="12" value="${esc(c.per_row)}"></label><label>Seats on the panel<input name="panel" type="number" min="1" max="8" value="${esc(c.panel)}"></label></div>
     <h2>Messages</h2><p class="muted small">Staff send these from their own phone or email. {parent}, {student}, {belt}, {school}, {date}, {time}, {place}, {fee}, {note} and {link} are filled in. No emoji.</p>
     ${box('msg_invite', 'Invitation')}${box('msg_pass', 'Passed')}${box('msg_not_yet', 'Not yet')}<div class="row"><button class="btn pri" type="submit">Save</button></div></form>`;
 }
@@ -3936,11 +3949,13 @@ function grView(e) {
   return `<div class="row"><button class="link" data-act="gr-back">&larr; All gradings</button></div>
     <section class="card stack"><div class="row between"><h2>${esc(e.name)}</h2><span class="st ${done ? '' : 'ok'}">${done ? 'Finished' : 'Planned'}</span></div>
       <dl class="facts"><div><dt>When</dt><dd>${esc(DAYS[parse(e.on_date).getDay()] + ' ' + fmtD(e.on_date) + ', ' + hm(e.start_time) + (e.end_time ? ' to ' + hm(e.end_time) : ''))}</dd></div>
-        ${e.place ? `<div><dt>Where</dt><dd>${esc(e.place)}</dd></div>` : ''}<div><dt>Programs</dt><dd>${esc((e.programs || []).join(', ') || 'All')}</dd></div><div><dt>Fee</dt><dd>${e.fee != null ? esc(dollars(e.fee)) : 'None'}</dd></div></dl>
+        ${e.place ? `<div><dt>Where</dt><dd>${esc(e.place)}</dd></div>` : ''}<div><dt>Programs</dt><dd>${esc((e.programs || []).join(', ') || 'All')}</dd></div>${(e.slots || []).length ? `<div><dt>Time slots</dt><dd>${e.slots.map(v => esc(grSlotName(v)) + '<br><span class="muted small">' + esc(v.belts.map(grKeyName).join(', ') || 'No belts ticked') + '</span>').join('<br>')}</dd></div>` : ''}<div><dt>Fee</dt><dd>${e.fee != null ? esc(dollars(e.fee)) : 'None'}</dd></div></dl>
       ${e.notes ? `<p class="muted small">${esc(e.notes)}</p>` : ''}
-      <div class="row">${!done ? `<button class="btn pri" data-act="gr-invite" data-id="${e.id}">Invite students</button>` : ''}${xs.length ? `<button class="btn" data-act="gr-sheet" data-id="${e.id}">Print the grading sheet</button>` : ''}
+      <div class="row">${!done ? `<button class="btn pri" data-act="gr-invite" data-id="${e.id}">Invite students</button>` : ''}${xs.length ? `<button class="btn" data-act="gr-sheet" data-id="${e.id}">Print the grading sheet</button><button class="btn" data-act="gr-floor" data-id="${e.id}">Print the floor plan</button>` : ''}
         ${xs.some(x => x.result === 'pass') ? `<button class="btn" data-act="gr-certs" data-id="${e.id}">Print certificates</button>` : ''}${lead && !done ? `<button class="btn" data-act="gr-edit" data-id="${e.id}">Edit</button>` : ''}</div></section>
-    ${xs.length ? `<section class="card"><div class="row between"><h2>Students <span class="muted small">${xs.length}</span></h2><span class="muted small">${xs.filter(x => x.reply === 'yes').length} coming · ${xs.filter(x => x.reply === 'waiting').length} no reply yet</span></div><div class="trials">${xs.map(row).join('')}</div></section>`
+    ${xs.length ? ((e.slots || []).length ? [...e.slots.map(v => [grSlotName(v), xs.filter(x => grSlotOf(e, x) === v)]), ['No time slot yet', xs.filter(x => !grSlotOf(e, x))]].filter(([, ys], i) => ys.length || i < e.slots.length)
+        .map(([t, ys]) => `<section class="card"><div class="row between"><h2>${esc(t)} <span class="muted small">${ys.length}</span></h2><span class="muted small">${ys.filter(x => x.reply === 'yes').length} coming · ${ys.filter(x => x.reply === 'waiting').length} no reply yet</span></div>${ys.length ? `<div class="trials">${ys.map(row).join('')}</div>` : '<p class="muted small">Nobody in this slot yet.</p>'}</section>`).join('')
+      : `<section class="card"><div class="row between"><h2>Students <span class="muted small">${xs.length}</span></h2><span class="muted small">${xs.filter(x => x.reply === 'yes').length} coming · ${xs.filter(x => x.reply === 'waiting').length} no reply yet</span></div><div class="trials">${xs.map(row).join('')}</div></section>`)
       : '<section class="card"><p class="muted small">Nobody invited yet. Invite the students who are ready.</p></section>'}
     ${lead && (toMove.length || (!done && e.on_date <= d)) ? `<section class="card stack"><h2>Finish the grading</h2>
       <p class="muted small">${toMove.length ? `${plural(toMove.length, 'student')} passed and will move up to their new belt.` : 'No passes recorded yet.'}${noResult ? ` ${plural(noResult, 'student')} still ${noResult === 1 ? 'has' : 'have'} no result.` : ''} Then send each family their result.</p>
@@ -3957,7 +3972,18 @@ function grEdit(sid, id) {
     <label>Fee ($)<input name="fee" type="number" min="0" step="0.01" value="${esc(e ? e.fee ?? '' : c.fee ?? '')}"></label>
     ${progs.length ? `<fieldset class="stack"><legend>Programs grading that day <span class="muted small">(none ticked means all)</span></legend><div class="cks">${progs.map((p, i) => ck('prog_' + i, p.name, p.name, !!(e && (e.programs || []).includes(p.name)), 'checkbox')).join('')}</div></fieldset>` : ''}
     <label>For families: what to bring and when to arrive<textarea name="notes" rows="3">${esc(e ? e.notes || '' : c.bring)}</textarea></label>
-    <div class="row"><button class="btn pri" type="submit">${e ? 'Save' : 'Plan it'}</button></div></form>`);
+    ${grSlotFields(sid, e)}
+    <div class="row"><button class="btn pri" type="submit">${e ? 'Save' : 'Plan it'}</button></div></form>`, true);
+}
+function grSlotFields(sid, e) {
+  const keys = grBeltKeys(sid, e), have = (e && e.slots) || [], rows = [...have, ...Array.from({ length: Math.max(2, 4 - have.length) }, () => ({}))];
+  if (!keys.length) return '';
+  return `<details class="stack"${have.length ? ' open' : ''}><summary><b>Time slots by belt</b> <span class="muted small">(optional)</span></summary>
+    <p class="muted small">Split the day into slots and tick the belts in each. Each family is told their child’s time. Leave a slot’s start time empty to remove it.</p>
+    ${rows.map((v, i) => `<fieldset class="stack"><legend>Slot ${i + 1}</legend><input type="hidden" name="sl_${i}_id" value="${esc(v.id || '')}">
+      <div class="two"><label>Starts<input type="time" name="sl_${i}_start" value="${esc(v.start || '')}"></label><label>Finishes<input type="time" name="sl_${i}_end" value="${esc(v.end || '')}"></label></div>
+      <label>Name <span class="muted small">(optional, e.g. Juniors)</span><input name="sl_${i}_label" maxlength="40" value="${esc(v.label || '')}"></label>
+      <div class="cks">${keys.map((k, j) => ck(`sl_${i}_b_${j}`, k, grKeyName(k), (v.belts || []).includes(k), 'checkbox')).join('')}</div></fieldset>`).join('')}</details>`;
 }
 function grInvite(eid) {
   const e = S.gr_events.find(x => x.id === eid), sid = e.school_id, have = new Set(grEntries(eid).map(x => x.student_id));
@@ -3975,8 +4001,9 @@ function grEntry(id) {
   const cur = (S.ih_curriculum || []).find(c => c.school_id === sid && c.program === x.program && c.belt === x.from_belt), parts = ((cur && cur.sections) || []).map(s => s.name).filter(Boolean);
   const fact = (t, v) => (v ? `<div><dt>${t}</dt><dd>${v}</dd></div>` : '');
   modal(`${x.student_name}: ${x.from_belt || 'No belt'} to ${x.to_belt}`, `<div class="stack"><div class="row between"><span class="st ${rc}">${rt}</span>${x.result ? `<span class="st ${GRRES[x.result][1]}">${GRRES[x.result][0]}</span>` : ''}</div>
-    <dl class="facts">${fact('Grading', esc(e.name + ', ' + fmtD(e.on_date)))}${fact('Program', esc(x.program))}${fact('Classes', x.classes != null ? esc(String(x.classes)) + ' since their last grading' : '')}
+    <dl class="facts">${fact('Grading', esc(e.name + ', ' + fmtD(e.on_date) + ', ' + hm(grWhen(e, x))))}${fact('Program', esc(x.program))}${fact('Classes', x.classes != null ? esc(String(x.classes)) + ' since their last grading' : '')}
       ${fact('Parent', esc(x.parent_name))}${fact('Mobile', x.mobile ? `<a href="tel:${esc(x.mobile)}">${esc(x.mobile)}</a>` : '')}${fact('Email', x.email ? `<a href="mailto:${esc(x.email)}">${esc(x.email)}</a>` : '')}${fact('Fee', e.fee != null && Number(e.fee) > 0 ? esc(dollars(e.fee) + (x.paid_at ? ', paid' : ', not paid yet')) : '')}</dl>
+    ${(e.slots || []).length && !x.result ? `<label>Time slot<select data-act="gr-slot" data-id="${id}"><option value="">${esc((((e.slots || []).find(v => (v.belts || []).includes(grKey(x)))) ? 'For their belt: ' + grSlotName(e.slots.find(v => v.belts.includes(grKey(x)))) : 'None for their belt'))}</option>${e.slots.map(v => `<option value="${esc(v.id)}"${x.slot === v.id ? ' selected' : ''}>${esc(grSlotName(v))}</option>`).join('')}</select></label>` : ''}
     ${!x.result ? `<div class="row"><button class="btn" data-act="gr-msg" data-id="${id}" data-v="invite">Send the invitation</button>${x.reply !== 'yes' ? `<button class="btn" data-act="gr-reply" data-id="${id}" data-v="yes">They’re coming</button>` : ''}${x.reply !== 'no' ? `<button class="btn" data-act="gr-reply" data-id="${id}" data-v="no">They can’t come</button>` : ''}
       ${!x.paid_at && e.fee != null && Number(e.fee) > 0 ? `<button class="btn" data-act="gr-paid" data-id="${id}">Paid</button>` : ''}</div>` : ''}
     <form class="stack" data-form="gr-result" data-id="${id}"><h3>Result</h3>
@@ -3991,7 +4018,7 @@ function grMsg(x, kind) {
   const sid = x.school_id, e = S.gr_events.find(v => v.id === x.event_id) || {}, link = grLink(sid, x.token), c = grCfg(sid);
   const key = kind === 'invite' ? 'msg_invite' : x.result === 'pass' ? 'msg_pass' : 'msg_not_yet';
   const text = String(c[key]).replace(/\{parent\}/g, String(x.parent_name || '').split(' ')[0] || 'there').replace(/\{student\}/g, x.student_name.split(' ')[0]).replace(/\{belt\}/g, grBelt(x.to_belt))
-    .replace(/\{school\}/g, brandOf(sid)).replace(/\{date\}/g, DAYS[parse(e.on_date).getDay()] + ' ' + fmtD(e.on_date)).replace(/\{time\}/g, hm(e.start_time)).replace(/\{place\}/g, e.place || '')
+    .replace(/\{school\}/g, brandOf(sid)).replace(/\{date\}/g, DAYS[parse(e.on_date).getDay()] + ' ' + fmtD(e.on_date)).replace(/\{time\}/g, hm(grWhen(e, x))).replace(/\{place\}/g, e.place || '')
     .replace(/\{fee\}/g, e.fee != null ? dollars(e.fee) : '').replace(/\{note\}/g, (x.result_note || '').trim()).replace(/\{link\}/g, link).replace(/[ \t]{2,}/g, ' ').replace(/ ([.,])/g, '$1');
   S.linkTo = { mobile: x.mobile || '', email: x.email || '', subject: brandOf(sid), link };
   modal('Send a message', `<div class="stack"><p class="muted small">Send it from your own phone or email. Nothing is sent from MAM Hub. You can change the words before you send.</p>
@@ -4010,13 +4037,38 @@ function grCerts(eid) {
     xs.map(x => `<div class="c">${st.logo_url ? `<img src="${esc(st.logo_url)}" alt="">` : ''}<h1>${esc(brandOf(sid))}</h1><p>This certifies that</p><div class="n">${esc(x.student_name)}</div><p>has been awarded the rank of</p><div class="b">${esc(grBelt(x.to_belt))}</div>
       <p>${esc(x.program ? x.program + ', ' : '')}${esc(fmtD(e.on_date))}</p><div class="sig"><div>Chief instructor</div><div>Date</div></div></div>`).join(''));
 }
+// The floor plan: one page per time slot. The panel at the front, students lined up in rows facing the panel,
+// highest belt at the right end of the front row (as the students face the panel), families at the back. Printed with the school's name only.
+const GR_COLOURS = [['white', '#ffffff'], ['yellow', '#f5d000'], ['orange', '#f08a00'], ['green', '#1f9d3a'], ['blue', '#1f5fd1'], ['purple', '#7b3fc4'], ['red', '#d1271f'], ['brown', '#7a4a1f'], ['grey', '#8a8a8a'], ['gray', '#8a8a8a'], ['black', '#111111'], ['pink', '#ef7fb0']];
+const grColour = b => { const m = GR_COLOURS.find(([k]) => new RegExp('\\b' + k + '\\b', 'i').test(b || '')); return m ? m[1] : '#cccccc'; };
+function grFloor(eid) {
+  const e = S.gr_events.find(v => v.id === eid), sid = e.school_id, c = grCfg(sid), per = Math.min(12, Math.max(2, Number(c.per_row) || 6)), panel = Math.min(8, Math.max(1, Number(c.panel) || 3));
+  const xs = grEntries(eid).filter(x => x.reply !== 'no' && x.result !== 'absent');
+  const groups = (e.slots || []).length ? [...e.slots.map(v => [grSlotName(v), xs.filter(x => grSlotOf(e, x) === v)]), ['No time slot', xs.filter(x => !grSlotOf(e, x))]].filter(([, ys]) => ys.length) : [[hm(e.start_time), xs]];
+  const page = ([t, ys]) => {
+    const order = ys.slice().sort((a, b) => (a.program || '').localeCompare(b.program || '') || grRankI(sid, b) - grRankI(sid, a) || a.student_name.localeCompare(b.student_name));
+    const rows = []; for (let i = 0; i < order.length; i += per) rows.push(order.slice(i, i + per));
+    return `<section class="pg"><div class="top"><h1>${esc(brandOf(sid))}: ${esc(e.name)}</h1><p>${esc(DAYS[parse(e.on_date).getDay()] + ' ' + fmtD(e.on_date))} · ${esc(t)}${e.place ? ' · ' + esc(e.place) : ''} · ${plural(ys.length, 'student')}</p></div>
+      <div class="panel">${Array.from({ length: panel }, (_, i) => `<span>Panel ${i + 1}</span>`).join('')}</div><div class="table">Panel table</div>
+      <div class="mat"><div class="flag">Front of the mat</div>${rows.map((r, i) => `<div class="row"><b class="rn">Row ${i + 1}</b>${r.slice().reverse().map((x, j) => `<div class="st"><span class="belt" style="background:${grColour(x.from_belt)}"></span><em>${i * per + r.length - j}</em><b>${esc(x.student_name)}</b><span>${esc(x.from_belt || 'No belt')} to ${esc(x.to_belt)}</span>${x.program ? `<i>${esc(x.program)}</i>` : ''}</div>`).join('')}</div>`).join('') || '<p>No students.</p>'}</div>
+      <div class="wait">Waiting and warm-up area</div><div class="fam">Families watching</div><p class="key">Students face the panel. Highest belt at the right end of the front row, as the students see it; each row lines up behind the one in front.</p></section>`; };
+  grPrint('Floor plan', `@page{size:A4 landscape;margin:10mm}.pg{page-break-after:always;font-size:10pt}.pg:last-child{page-break-after:auto}h1{font-size:16pt;margin:0}.top p{margin:1mm 0 4mm;color:#444}
+    .panel{display:flex;justify-content:center;gap:6mm}.panel span{border:1px solid #333;border-radius:50%;width:18mm;height:18mm;display:flex;align-items:center;justify-content:center;font-size:8pt}
+    .table{margin:2mm auto 4mm;width:${Math.max(60, panel * 26)}mm;border:2px solid #111;text-align:center;padding:2mm;font-weight:700}
+    .mat{border:2px dashed #555;padding:4mm;position:relative;min-height:60mm}.flag{position:absolute;top:-3mm;left:50%;transform:translateX(-50%);background:#fff;padding:0 2mm;font-size:8pt;color:#555}
+    .row{display:flex;justify-content:center;gap:3mm;margin:3mm 0;align-items:stretch}.rn{width:14mm;font-size:8pt;color:#555;align-self:center}
+    .st{border:1.5px solid #222;border-radius:2mm;padding:1.5mm 1.5mm 1.5mm 4mm;width:32mm;display:flex;flex-direction:column;font-size:8pt;position:relative;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .st .belt{position:absolute;left:0;top:0;bottom:0;width:2.5mm;border-right:1px solid #222}.st em{position:absolute;right:1.5mm;top:1mm;font-style:normal;font-weight:700;color:#777}.st b{font-size:9.5pt;padding-right:5mm}.st i{color:#555}
+    .wait{margin-top:4mm;border:1px solid #999;padding:2mm;text-align:center;color:#555}.fam{margin-top:3mm;border:1px solid #999;padding:4mm;text-align:center;font-weight:700;background:#f3f3f3}.key{color:#555;font-size:8pt}`,
+    groups.map(page).join(''));
+}
 function grSheet(eid) {
   const e = S.gr_events.find(v => v.id === eid), sid = e.school_id, xs = grEntries(eid).filter(x => x.reply !== 'no');
-  const groups = groupBy(xs, x => (x.program || '') + '|' + (x.from_belt || ''));
+  const groups = groupBy(xs.slice().sort((a, b) => ((grSlotOf(e, a) || {}).start || '').localeCompare((grSlotOf(e, b) || {}).start || '')), x => ((grSlotOf(e, x) || {}).start || '') + '|' + (x.program || '') + '|' + (x.from_belt || ''));
   grPrint('Grading sheet', '@page{size:A4;margin:12mm}h1{font-size:18pt;margin:0}h2{font-size:13pt;margin:8mm 0 2mm}p{margin:1mm 0 4mm;color:#444}table{width:100%;border-collapse:collapse;font-size:10pt}th,td{border:1px solid #999;padding:2mm;text-align:left;vertical-align:top}th{background:#eee}td.x{width:16mm}',
     `<h1>${esc(brandOf(sid))}: ${esc(e.name)}</h1><p>${esc(DAYS[parse(e.on_date).getDay()] + ' ' + fmtD(e.on_date) + ', ' + hm(e.start_time))}${e.place ? ', ' + esc(e.place) : ''}</p>`
-    + Object.entries(groups).map(([k, rows]) => { const [prog, belt] = k.split('|'), cur = (S.ih_curriculum || []).find(c => c.school_id === sid && c.program === prog && c.belt === belt), parts = ((cur && cur.sections) || []).map(s => s.name).filter(Boolean);
-      return `<h2>${esc([prog, (belt || 'No belt') + ' to ' + rows[0].to_belt].filter(Boolean).join(': '))}</h2><table><tr><th>Student</th>${parts.map(p => `<th>${esc(p)}</th>`).join('')}<th>Result</th><th>Notes</th></tr>
+    + Object.entries(groups).map(([k, rows]) => { const [at, prog, belt] = k.split('|'), cur = (S.ih_curriculum || []).find(c => c.school_id === sid && c.program === prog && c.belt === belt), parts = ((cur && cur.sections) || []).map(s => s.name).filter(Boolean);
+      return `<h2>${at ? esc(hm(at)) + ' · ' : ''}${esc([prog, (belt || 'No belt') + ' to ' + rows[0].to_belt].filter(Boolean).join(': '))}</h2><table><tr><th>Student</th>${parts.map(p => `<th>${esc(p)}</th>`).join('')}<th>Result</th><th>Notes</th></tr>
         ${rows.map(x => `<tr><td>${esc(x.student_name)}</td>${parts.map(() => '<td class="x"></td>').join('')}<td class="x"></td><td style="width:45mm"></td></tr>`).join('')}</table>`; }).join(''));
 }
 Object.assign(HUB_ACT, {
@@ -4029,6 +4081,7 @@ Object.assign(HUB_ACT, {
   'gr-entry': el => grEntry(el.dataset.id),
   'gr-msg': el => grMsg(S.gr_entries.find(x => x.id === el.dataset.id), el.dataset.v),
   'gr-sheet': el => grSheet(el.dataset.id),
+  'gr-floor': el => grFloor(el.dataset.id),
   'gr-certs': el => grCerts(el.dataset.id),
   'gr-reply': el => busy(el, async () => { await DB.update('gr_entries', { id: el.dataset.id }, { reply: el.dataset.v, replied_at: new Date().toISOString() }); await refresh(); grEntry(el.dataset.id); toast('Saved'); }),
   'gr-paid': el => busy(el, async () => { await DB.update('gr_entries', { id: el.dataset.id }, { paid_at: new Date().toISOString() }); await refresh(); grEntry(el.dataset.id); toast('Marked paid'); }),
@@ -4044,12 +4097,22 @@ Object.assign(HUB_FORMS, {
   'gr-cfg': async (f, d) => { const sid = f.dataset.id, cur = ((S.hub_config || []).find(x => x.school_id === sid) || {}).cfg || {};
     if (d.pay_link && !/^https:\/\//.test(d.pay_link)) throw new Error('The payment page needs to start with https://');
     if (hasEmoji(d.bring + d.msg_invite + d.msg_pass + d.msg_not_yet)) throw new Error('Take out the emoji: they can’t be saved.');
-    const grading = { ...(cur.grading || {}), fee: d.fee === '' ? null : Math.max(0, Number(d.fee)), nearly: Math.min(99, Math.max(10, Math.round(Number(d.nearly) || 75))), pay_link: d.pay_link, bring: d.bring, msg_invite: d.msg_invite, msg_pass: d.msg_pass, msg_not_yet: d.msg_not_yet };
+    const grading = { ...(cur.grading || {}), fee: d.fee === '' ? null : Math.max(0, Number(d.fee)), nearly: Math.min(99, Math.max(10, Math.round(Number(d.nearly) || 75))), pay_link: d.pay_link, per_row: Math.min(12, Math.max(2, Math.round(Number(d.per_row) || 6))), panel: Math.min(8, Math.max(1, Math.round(Number(d.panel) || 3))), bring: d.bring, msg_invite: d.msg_invite, msg_pass: d.msg_pass, msg_not_yet: d.msg_not_yet };
     await DB.upsert('hub_config', { school_id: sid, cfg: { ...cur, grading } }, 'school_id'); await refresh(); toast('Grading settings saved'); },
   'gr-save': async (f, d) => { const sid = f.dataset.school, programs = Object.keys(d).filter(k => k.startsWith('prog_')).map(k => d[k]);
     if (d.end_time && d.end_time <= d.start_time) throw new Error('The finish time needs to be after the start.');
     if (hasEmoji(d.name + d.notes)) throw new Error('Take out the emoji: they can’t be saved.');
-    const row = { name: d.name, on_date: d.on_date, start_time: d.start_time.padStart(5, '0'), end_time: d.end_time ? d.end_time.padStart(5, '0') : null, place: d.place || null, fee: d.fee === '' ? null : Math.max(0, Number(d.fee)), programs, notes: d.notes || null };
+    const slots = [], seen = {};
+    for (let i = 0; d['sl_' + i + '_id'] !== undefined; i++) {
+      const st = d[`sl_${i}_start`], en = d[`sl_${i}_end`]; if (!st) continue;
+      if (en && en <= st) throw new Error(`Slot ${i + 1} needs to finish after it starts.`);
+      const belts = Object.keys(d).filter(k => k.startsWith(`sl_${i}_b_`)).map(k => d[k]);
+      belts.forEach(b => { if (seen[b]) throw new Error(`${grKeyName(b)} is in two slots. Tick it in one.`); seen[b] = 1; });
+      slots.push({ id: d[`sl_${i}_id`] || Math.random().toString(36).slice(2, 10), start: st.padStart(5, '0'), end: en ? en.padStart(5, '0') : null, label: (d[`sl_${i}_label`] || '').trim(), belts });
+    }
+    slots.sort((a, b) => a.start.localeCompare(b.start));
+    if (hasEmoji(slots.map(v => v.label).join(' '))) throw new Error('Take out the emoji: they can’t be saved.');
+    const row = { name: d.name, on_date: d.on_date, start_time: (slots[0] ? slots[0].start : d.start_time).padStart(5, '0'), end_time: d.end_time ? d.end_time.padStart(5, '0') : null, place: d.place || null, fee: d.fee === '' ? null : Math.max(0, Number(d.fee)), programs, notes: d.notes || null, slots };
     const e = f.dataset.id ? (await DB.update('gr_events', { id: f.dataset.id }, row))[0] : await DB.insert('gr_events', { school_id: sid, ...row });
     close(); S.grOpen = e.id; S.grTab = 'gradings'; await refresh(); toast(f.dataset.id ? 'Saved' : 'Grading planned'); },
   'gr-add': async (f, d) => { const e = S.gr_events.find(v => v.id === f.dataset.id), sid = e.school_id, ids = Object.keys(d).filter(k => k.startsWith('k_')).map(k => k.slice(2));

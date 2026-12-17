@@ -42,9 +42,9 @@ Deno.serve(async (req) => {
   const pay = /^https:\/\//.test(String(g.pay_link ?? "")) ? clean(g.pay_link, 500) : null;
 
   const load = async () => {
-    const { data: x } = await db.from("gr_entries").select("id, event_id, student_name, from_belt, to_belt, reply, paid_at, result, result_note, scores").eq("school_id", sid).eq("token", t).eq("archived", false).maybeSingle();
+    const { data: x } = await db.from("gr_entries").select("id, event_id, student_name, program, slot, from_belt, to_belt, reply, paid_at, result, result_note, scores").eq("school_id", sid).eq("token", t).eq("archived", false).maybeSingle();
     if (!x) return null;
-    const { data: ev } = await db.from("gr_events").select("name, on_date, start_time, end_time, place, fee, notes, status").eq("id", x.event_id).eq("archived", false).maybeSingle();
+    const { data: ev } = await db.from("gr_events").select("name, on_date, start_time, end_time, slots, place, fee, notes, status").eq("id", x.event_id).eq("archived", false).maybeSingle();
     return ev ? { x, ev } : null;
   };
   let got = await load();
@@ -66,8 +66,11 @@ Deno.serve(async (req) => {
   } else if (act !== "get") return json({ ok: false, error: "Unknown request." }, 400);
 
   const { x, ev } = got, done = ev.status === "done";
+  // Their child's time slot (0029): the one staff put them in, or the one for their belt.
+  const slots = (Array.isArray(ev.slots) ? ev.slots : []) as { id?: string; start?: string; end?: string; belts?: string[] }[];
+  const sl = slots.find((v) => x.slot && v.id === x.slot) || slots.find((v) => (v.belts ?? []).includes((x.program ?? "") + "|" + (x.from_belt ?? "")));
   return json({ ok: true, brand, pay_link: pay,
-    grading: { name: ev.name, on_date: ev.on_date, start_time: ev.start_time, end_time: ev.end_time, place: ev.place, fee: ev.fee, notes: ev.notes, done },
+    grading: { name: ev.name, on_date: ev.on_date, start_time: sl?.start || ev.start_time, end_time: sl ? sl.end || null : ev.end_time, place: ev.place, fee: ev.fee, notes: ev.notes, done },
     entry: { student: x.student_name, from_belt: x.from_belt, to_belt: x.to_belt, reply: x.reply, paid: !!x.paid_at, can_reply: canReply(got),
       result: done ? x.result : null, note: done ? x.result_note : null, scores: done ? x.scores ?? {} : {} } });
 });

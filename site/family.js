@@ -216,7 +216,7 @@
   const names = () => (R.students || []).map(s => s.name).join(', ');
   function hold() {
     if (R.needs_ok) return fail(`${R.brand.name} is looking at this hold and will be in touch before you sign.`);
-    const why = { medical: 'Sick or injured', away: 'Going away', other: 'Something else' }[R.reason];
+    const why = { medical: 'Sick or injured', away: 'Going away', other: 'Something else' }[R.reason] || R.reason;
     signForm('Membership hold', [['Who', names()], ['Why', why], ['From', fmtD(R.start_on)], ['Back on', fmtD(R.back_on)]],
       '<p class="small">Training and payments pause for these dates and start again on the day back, unless you let us know otherwise.</p>', 'Your hold is signed. See you when you’re back.');
   }

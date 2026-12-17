@@ -1983,7 +1983,7 @@ function holdOpen(id) {
   const btn = (act, t, pri) => `<button class="btn${pri ? ' pri' : ''}" data-act="${act}" data-id="${h.id}">${t}</button>`;
   const acts = { pending: lead ? btn('hold-approve', 'Approve', 1) + btn('hold-decline', 'Decline') : '<span class="muted small">Waiting for the owner or an admin to approve.</span>', approved: btn('hold-send', 'Send for signing', 1),
     signed: btn('hold-paused', 'Billing paused', 1), paused: btn('hold-start', 'Start the hold now', 1), on_hold: btn('hold-back', 'Back from hold', 1) }[h.status] || '';
-  modal('Hold: ' + famName(fam), `<div class="stack"><dl class="facts">${[['Status', st], ['Who', h.student_ids.map(kidName).join(', ')], ['Why', { medical: 'Sick or injured', away: 'Going away', other: 'Something else' }[h.reason] + (h.reason_note ? ': ' + h.reason_note : '')],
+  modal('Hold: ' + famName(fam), `<div class="stack"><dl class="facts">${[['Status', st], ['Who', h.student_ids.map(kidName).join(', ')], ['Why', holdWhy(h.reason) + (h.reason_note ? ': ' + h.reason_note : '')],
     ['Certificate', { received: 'Received', to_follow: 'To follow' }[h.certificate]], ['Dates', `${fmtD(h.start_on)} to ${fmtD(h.back_on)}`], ['Inside the terms', h.within_terms ? 'Yes' : 'No'], ['Offered', h.offered], ['In their words', h.their_words], ['Staff notes', h.staff_notes],
     ['Dealt with by', by(h.dealt_by)], ['Decided by', h.decided_by ? `${by(h.decided_by)}, ${fmtWhen(h.decided_at)}` : '']].filter(([, v]) => v).map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
     ${sigImg(h)}<div class="row">${acts}<a class="btn" href="#fam/${h.school_id}/${h.family_id}" data-act="close">Family card</a></div>
@@ -2409,7 +2409,12 @@ function vFamily(sid, fid) {
 // ---------- holds and cancellations: tiles that filter, and the next step on each row ----------
 const HOLDST = { pending: ['Waiting for approval', 'warn'], approved: ['Approved: to sign', 'warn'], signed: ['Signed: pause billing', 'err'], paused: ['Billing paused', ''], on_hold: ['On hold', ''], resumed: ['Back', 'ok'], declined: ['Declined', 'gone'], makeups: ['Make-ups instead', 'ok'] };
 const CANST = { saved: ['Saved: staying', 'ok'], to_sign: ['Waiting for signature', 'warn'], pending: ['Early stop to approve', 'warn'], approved_early: ['Early stop approved', 'err'], notice: ['Notice running', 'err'], withdrawn: ['Withdrawn: staying', 'ok'], duplicate: ['Duplicate', 'gone'], stopped: ['Billing stopped', 'gone'] };
-const HOLD_WHY = { medical: 'Sick or injured', away: 'Going away', other: 'Something else' };
+const HOLD_WHY = { medical: 'Sick or injured', away: 'Going away', other: 'Something else' }; // holds saved before reasons could be changed
+const holdWhy = r => HOLD_WHY[r] || r || '';
+// The school's hold reasons (Admin Hub > Settings > Holds): for each, how many weeks are inside its terms (none: always needs
+// the owner's approval) and whether staff ask for a medical certificate.
+const holdReasons = sid => { const c = cfgOf(sid), list = Array.isArray(c.hold_reasons) ? c.hold_reasons.filter(r => r && r.label) : [];
+  return list.length ? list : [{ label: 'Sick or injured', weeks: Number(c.hold_max_weeks) || 8, cert: true }, { label: 'Going away', weeks: null }, { label: 'Something else', weeks: null }]; };
 function holdsTab(sid) {
   const C = deskCounts(sid), since = addDays(today(), -90), recent = r => r.created_at.slice(0, 10) >= since, lead = leads(sid);
   const T = [['approve', 'To approve', C.approve], ['sign', 'Waiting to sign', C.sign], ['billing', 'Billing to change', C.billing], ['onhold', 'On hold', C.hs.filter(h => ['paused', 'on_hold'].includes(h.status))],
@@ -2423,7 +2428,7 @@ function holdsTab(sid) {
     const next = h ? { pending: lead ? btn('hold-approve', r.id, 'Approve', 1) : '', approved: btn('hold-send', r.id, 'Send the link', 1), signed: btn('hold-paused', r.id, 'Billing paused', 1), paused: r.start_on <= today() ? btn('hold-start', r.id, 'Start the hold', 1) : '', on_hold: btn('hold-back', r.id, 'Back from hold', 1) }[r.status]
       : { pending: lead ? btn('cancel-approve', r.id, 'Approve early stop', 1) : '', to_sign: btn('cancel-send', r.id, 'Send the link', 1), notice: btn('cancel-stopped', r.id, 'Billing stopped', 1), approved_early: btn('cancel-stopped', r.id, 'Billing stopped', 1) }[r.status];
     return `<div class="trial"><div class="t"><span class="kind ${h ? 'h' : 'c'}">${h ? 'Hold' : 'Cancel'}</span></div><div class="w"><b><a href="#fam/${sid}/${r.family_id}">${esc(famName(famOf(r.family_id)))}</a></b>
-      <span>${esc(r.student_ids.map(kidName).join(', '))} · ${h ? `${esc(fmtShort(r.start_on))} to ${esc(fmtShort(r.back_on))} · ${esc(HOLD_WHY[r.reason])}` : `${esc(r.reason)}${r.last_payment_on ? ' · last payment ' + esc(fmtShort(r.last_payment_on)) : ''}`}</span></div>
+      <span>${esc(r.student_ids.map(kidName).join(', '))} · ${h ? `${esc(fmtShort(r.start_on))} to ${esc(fmtShort(r.back_on))} · ${esc(holdWhy(r.reason))}` : `${esc(r.reason)}${r.last_payment_on ? ' · last payment ' + esc(fmtShort(r.last_payment_on)) : ''}`}</span></div>
       <div class="tright"><span class="st ${k}">${esc(st)}</span>${next || ''}${btn(h ? 'hold-open' : 'cancel-open', r.id, 'Open')}</div></div>`; };
   return `<div class="ls-bar"><button class="btn pri" data-act="desk-new" data-k="hold" data-school="${sid}">Start a hold</button><button class="btn" data-act="desk-new" data-k="cancel" data-school="${sid}">Start a cancellation</button></div>
     <div class="ls-tiles">${T.map(([k, t, l]) => `<button type="button" class="ls-t${l.length ? '' : ' zero'}" data-act="hc-filter" data-v="${k}" aria-pressed="${k === S.hcF}"><b>${l.length}</b><span>${t}</span></button>`).join('')}</div>
@@ -2432,13 +2437,13 @@ function holdsTab(sid) {
 }
 const recentHolds = fid => (S.fd_holds || []).filter(h => h.family_id === fid && !['declined', 'makeups'].includes(h.status) && h.back_on >= addDays(today(), -365));
 function holdPage(D) {
-  const sid = D.sid, c = cfgOf(sid), max = Number(c.hold_max_weeks) || 8, f = D.fid && famOf(D.fid);
+  const sid = D.sid, c = cfgOf(sid), R = holdReasons(sid), f = D.fid && famOf(D.fid);
   let h = famStep(1, D, { title: f ? 'The family' : 'Find the family', kids: ['active'], kidLabel: 'Who’s going on hold?', noKids: 'Nobody in this family is training right now.', help: 'Members and families on hold.',
-    after: fm => { const p = recentHolds(fm.id); return p.length ? `<p class="hf-warn">Earlier hold${p.length > 1 ? 's' : ''} in the last year: ${p.map(x => `${esc(fmtShort(x.start_on))} to ${esc(fmtShort(x.back_on))} (${esc(HOLD_WHY[x.reason])})`).join('; ')}</p>` : ''; } });
+    after: fm => { const p = recentHolds(fm.id); return p.length ? `<p class="hf-warn">Earlier hold${p.length > 1 ? 's' : ''} in the last year: ${p.map(x => `${esc(fmtShort(x.start_on))} to ${esc(fmtShort(x.back_on))} (${esc(holdWhy(x.reason))})`).join('; ')}</p>` : ''; } });
   if (!f) return `<form class="hf" data-form="hold">${h}</form>`;
-  h += hstep(2, 'Why do they want to pause?', `<div class="hf-pick">${pk('reason', 'medical', 'Sick or injured', `Up to ${plural(max, 'week')} is inside your terms`)}${pk('reason', 'away', 'Going away', 'Needs approval')}${pk('reason', 'other', 'Something else', 'Needs approval')}</div>
-    <div data-if="medical" hidden><p class="hf-q">Medical certificate</p><div class="cks">${ck('certificate', 'received', 'Received')}${ck('certificate', 'to_follow', 'To follow')}</div></div>
-    <div data-if="other" hidden><label>What’s the reason?<input name="reason_note"></label></div>
+  h += hstep(2, 'Why do they want to pause?', `<div class="hf-pick">${R.map((r, i) => pk('reason', 'r' + i, esc(r.label), Number(r.weeks) > 0 ? `Up to ${plural(Number(r.weeks), 'week')} is inside your terms` : 'Needs approval')).join('')}</div>
+    <div data-ifcert hidden><p class="hf-q">Medical certificate</p><div class="cks">${ck('certificate', 'received', 'Received')}${ck('certificate', 'to_follow', 'To follow')}</div></div>
+    <label>More about the reason (optional)<input name="reason_note"></label>
     ${sayBox('Before we pause, would make-up classes or a change of days help you keep going?')}
     <label>What you offered instead<input name="offered" list="hoffers" placeholder="${esc(c.hold_offers.join(', '))}"><datalist id="hoffers">${c.hold_offers.map(o => `<option value="${esc(o)}">`).join('')}</datalist></label>
     <label class="check"><input type="checkbox" name="makeups"> They took the make-up classes instead, so no hold is needed (it’s just recorded)</label>`);
@@ -2451,24 +2456,23 @@ function holdPage(D) {
   return `<form class="hf" data-form="hold" data-live="hold" data-id="${f.id}">${h}${deskFoot('Preview', 'Choose the reason and dates to see whether this is inside your terms.')}</form>`;
 }
 function holdFacts(f, d) {
-  const sid = famOf(f.dataset.id).school_id, max = Number(cfgOf(sid).hold_max_weeks) || 8;
+  const sid = famOf(f.dataset.id).school_id, r = holdReasons(sid)[Number(String(d.reason || '').slice(1))] || null, max = r ? Number(r.weeks) || 0 : 0;
   const wks = d.start_on && d.back_on ? Math.round(daysBetween(d.start_on, d.back_on) / 7 * 10) / 10 : 0;
-  return { max, wks, inside: d.reason === 'medical' && wks > 0 && wks <= max };
+  return { r, max, wks, inside: !!r && max > 0 && wks > 0 && wks <= max };
 }
 async function saveHold(f, d) {
   const fam = famOf(f.dataset.id), sid = fam.school_id, ids = pickedKids(d, fam.id), H = holdFacts(f, d);
   if (!ids.length) throw new Error('Tap who’s going on hold.');
-  if (!d.reason) throw new Error('Choose why they want to pause.');
-  if (d.reason === 'other' && !d.reason_note) throw new Error('Add the reason.');
+  if (!d.reason || !H.r) throw new Error('Choose why they want to pause.');
   if (!d.makeups && !(H.wks > 0)) throw new Error('Check the dates: the hold must end after it starts.');
   if (!d.makeups && (d.their_words || '').length < 5) throw new Error('Add what the family told you.');
   const status = d.makeups ? 'makeups' : H.inside ? 'approved' : 'pending', names = ids.map(kidName);
   if (!previewed(f)) return preview(f, {
     next: status === 'makeups' ? 'This is only recorded. Nothing goes to the family.' : status === 'approved' ? `<b>Inside your terms.</b> After saving, send the family the link to sign.` : `<b>Outside your terms.</b> It goes to the owner to approve first. The family gets the link once it’s approved.`,
     msg: status === 'makeups' ? null : { to: fam.mobile, text: msgText(sid, 'hold', fam, names, '[link]') },
-    fam: status === 'makeups' ? [] : [['Students', names.join(', ')], ['Reason', HOLD_WHY[d.reason] + (d.reason_note ? ': ' + d.reason_note : '')], ['Hold', `${fmtD(d.start_on)} to ${fmtD(d.back_on)} (${H.wks} weeks)`], ['What you told us', d.their_words]],
+    fam: status === 'makeups' ? [] : [['Students', names.join(', ')], ['Reason', H.r.label + (d.reason_note ? ': ' + d.reason_note : '')], ['Hold', `${fmtD(d.start_on)} to ${fmtD(d.back_on)} (${H.wks} weeks)`], ['What you told us', d.their_words]],
     staff: [['Offered', d.offered], ['Certificate', { received: 'Received', to_follow: 'To follow' }[d.certificate]], ['Notes', d.staff_notes], ['Dealt with by', (S._p[d.dealt_by] || {}).name]] });
-  const h = await DB.insert('fd_holds', { school_id: sid, family_id: fam.id, student_ids: ids, reason: d.reason, reason_note: d.reason_note || null, certificate: d.certificate || null, offered: d.offered || null,
+  const h = await DB.insert('fd_holds', { school_id: sid, family_id: fam.id, student_ids: ids, reason: H.r.label, reason_note: d.reason_note || null, certificate: H.r.cert && d.certificate || null, offered: d.offered || null,
     start_on: d.start_on, back_on: d.back_on || d.start_on, their_words: d.their_words || null, staff_notes: d.staff_notes || null, dealt_by: d.dealt_by || S.me.id, within_terms: H.inside, status });
   S.desk = null; S.hcF = null; await refresh();
   if (status === 'approved') sendLink(sid, 'hold', h.token, fam, ids); else toast(status === 'makeups' ? 'Saved: make-ups instead' : 'Saved: waiting for the owner’s approval');
@@ -2540,11 +2544,11 @@ const LIVE = {
     sum.className = 'hf-terms' + (ok ? ' in' : '');
     sum.innerHTML = !plan.length ? 'Tick who’s joining.' : ok ? `${plan.map(p => `<b>${esc(p.name)}</b>: ${esc(p.membership)}${p.weekly != null ? ' ' + dollars(p.weekly) + ' a week' : ''}`).join('<br>')}<br>${wk ? `Total ${dollars(wk)} a week. ` : ''}${d.startup ? `Start-up ${dollars(d.startup)}. ` : ''}${d.start_on ? 'First class ' + esc(dayLabel(d.start_on)) + '.' : ''}` : 'Choose a membership for each student.'; },
   hold: f => { const d = formData(f), H = holdFacts(f, d), sum = f.querySelector('[data-sum]');
-    f.querySelectorAll('[data-if]').forEach(x => { x.hidden = x.dataset.if !== d.reason; }); f.querySelector('[data-dates]').hidden = !!d.makeups;
+    f.querySelector('[data-ifcert]').hidden = !(H.r && H.r.cert); f.querySelector('[data-dates]').hidden = !!d.makeups;
     f.querySelector('[data-len]').innerHTML = d.start_on && d.back_on ? (H.wks > 0 ? `<b>${H.wks} week${H.wks === 1 ? '' : 's'}</b>: paused from ${esc(dayLabel(d.start_on))}, back and billing restarts ${esc(dayLabel(d.back_on))}.` : '<span class="err">The hold must end after it starts.</span>') : '';
     sum.className = 'hf-terms' + (d.makeups ? '' : !d.reason || !H.wks ? '' : H.inside ? ' in' : ' out');
     sum.innerHTML = d.makeups ? 'This is only recorded. Nothing is sent to the family.' : !d.reason || !(H.wks > 0) ? 'Choose the reason and dates to see whether this is inside your terms.'
-      : H.inside ? `<b>Inside your terms</b> (${H.wks} weeks). The family can sign straight away.` : `<b>Outside your terms:</b> ${d.reason === 'medical' ? `${H.wks} weeks is over your ${H.max}-week limit` : d.reason === 'away' ? 'going away isn’t a hold under your terms' : 'only sickness or injury is a hold under your terms'}. It goes to the owner to approve first.`;
+      : H.inside ? `<b>Inside your terms</b> (${H.wks} weeks). The family can sign straight away.` : `<b>Outside your terms:</b> ${H.max ? `${H.wks} weeks is over your ${H.max}-week limit for ${esc(H.r.label.toLowerCase())}` : `${esc(H.r.label.toLowerCase())} isn’t a hold under your terms`}. It goes to the owner to approve first.`;
     f.querySelector('[type=submit]').textContent = d.makeups ? 'Save' : 'Preview'; },
   cancel: f => { const d = formData(f), F = cancelFacts(f, d), sum = f.querySelector('[data-sum]'), sayEl = f.querySelector('[data-say]'), fam = famOf(f.dataset.id);
     const first = (famKids(fam.id).find(k => d['kid_' + k.id]) || {}).name || 'them';
@@ -2773,6 +2777,7 @@ const SE_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 function seCell([k, label, type, extra], v) {
   const val = v == null ? '' : v, a = `data-c="${k}" aria-label="${esc(label)}"`;
   if (type === 'day') return `<select ${a}>${SE_DAYS.map(d => `<option${d === val ? ' selected' : ''}>${d}</option>`).join('')}</select>`;
+  if (type === 'yesno') return `<select ${a}><option value="no">Don’t ask</option><option value="yes"${val === 'yes' ? ' selected' : ''}>Ask for one</option></select>`;
   if (type === 'long') return `<textarea ${a} rows="3" placeholder="${esc(extra || '')}">${esc(val)}</textarea>`;
   return `<input ${a} type="${type || 'text'}" value="${esc(val)}" placeholder="${esc(extra || '')}"${type === 'number' ? ' min="0" step="0.01"' : ''}>`;
 }
@@ -2813,7 +2818,9 @@ function adminSettings(sid) {
         <div><h3>When they want a change by</h3>${seList('timeframes', 'Timeframe', c.timeframes, 'Add a timeframe')}</div>
         <div><h3>How they heard about you</h3>${seList('heard', 'Where', c.heard, 'Add a source')}</div></div>`),
     holds: () => wrap('Holds and cancellations', 'Your rules. Staff see them on every hold and cancellation, and families see the notice on what they sign.',
-      `<div class="three">${inp('hold_max_weeks', 'Medical holds inside your terms: up to (weeks)', 'number')}${inp('notice_days', 'Cancellation notice (days)', 'number')}${inp('uniform_months', 'Uniform owed if they leave within (months)', 'number')}</div>
+      `<h3>Hold reasons</h3><p class="muted small">What staff pick on the hold form. A hold inside your terms up to the weeks you set can be signed straight away; anything longer, or a reason with no weeks, goes to the owner to approve first.</p>
+      ${seRows('hold_reasons', [['label', 'Reason', 'text', 'e.g. Sick or injured', 'm'], ['weeks', 'Inside your terms up to (weeks)', 'number', 'Blank: needs approval', 's'], ['cert', 'Medical certificate', 'yesno', '', 's']], holdReasons(sid).map(r => ({ ...r, cert: r.cert ? 'yes' : 'no' })), 'Add a reason')}
+      <div class="two">${inp('notice_days', 'Cancellation notice (days)', 'number')}${inp('uniform_months', 'Uniform owed if they leave within (months)', 'number')}</div>
       <h3>What you offer instead of a hold</h3>${seList('hold_offers', 'Offer', c.hold_offers, 'Add an offer')}
       <h3>Cancellation reasons</h3><p class="muted small">For each reason, what you offer to keep them and what staff say. {student} is filled in.</p>
       ${seRows('cancel_reasons', [['label', 'Reason', 'text', 'e.g. Cost', 'm'], ['offer', 'What you offer', 'text', 'e.g. A smaller membership', 'm'], ['say', 'What staff say', 'long', '', 'w']], c.cancel_reasons || [], 'Add a reason')}`),
@@ -2839,6 +2846,12 @@ async function saveSetSec(f) {
   if (has('classes')) next.classes = seRead(f, 'classes').filter(r => r.time || r.name).map(r => { if (!/^\d{1,2}:\d{2}$/.test(r.time)) throw new Error(`Add a start time for ${r.day} ${r.name || 'class'}.`);
     return { day: r.day, time: r.time.padStart(5, '0'), name: r.name, cap: r.cap === '' ? null : Math.round(num(r.cap)) }; }).sort((a, b) => SE_DAYS.indexOf(a.day) - SE_DAYS.indexOf(b.day) || a.time.localeCompare(b.time));
   if (has('memberships')) next.memberships = seRead(f, 'memberships').filter(r => r.name || r.weekly).map(r => { if (!r.name) throw new Error('Every membership needs a name.'); return { name: r.name, weekly: num(r.weekly), startup: num(r.startup) }; });
+  if (has('hold_reasons')) {
+    next.hold_reasons = seRead(f, 'hold_reasons').filter(r => r.label).map(r => { if (r.label.length > 60) throw new Error('Keep each hold reason under 60 characters.');
+      const w = num(r.weeks); return { label: r.label, weeks: w ? Math.round(w) : null, cert: r.cert === 'yes' }; });
+    if (!next.hold_reasons.length) throw new Error('Add at least one hold reason.');
+    if (new Set(next.hold_reasons.map(r => r.label.toLowerCase())).size < next.hold_reasons.length) throw new Error('Two hold reasons have the same name.');
+  }
   if (has('cancel_reasons')) next.cancel_reasons = seRead(f, 'cancel_reasons').filter(r => r.label).map(r => ({ label: r.label, offer: r.offer, say: r.say }));
   if (f.elements.slug) {
     const v = f.elements.slug.value.trim().toLowerCase();

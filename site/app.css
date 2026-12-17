@@ -283,3 +283,5 @@ td.ok{color:var(--ok)}td.err{color:var(--err)}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 details.signup{border-top:1px solid var(--line);padding-top:10px}
 details.signup summary{cursor:pointer;color:var(--lime);font-weight:600}
+.hnode.new{border-color:var(--lime);box-shadow:0 0 0 3px var(--brand-soft)}.hnode.new em{color:var(--lime)}
+.quicknew{border-color:var(--lime)}

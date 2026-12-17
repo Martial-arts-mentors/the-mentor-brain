@@ -18,6 +18,7 @@ nothing is sent). Use "View as" in the demo bar to see it as a MAM owner or as a
 | Setup | A school's owner/admin | About 20 minutes: school name, logo and colour; programs and ages; belt ranks; staff (added straight onto the team); invites by text or email from the owner's own phone; choose a plan |
 | Instructor Hub | Owner, admins, instructors (school has the hub) | Lesson plans copied from MAM's and changed freely by the owner; the instructor training path (hub courses with levels); each instructor's weekly scorecard against the owner's targets and rewards; the team |
 | Admin Hub | Owner, admins, front desk (school has the hub) | Today's checklist (ticked by whoever did it); the script library with the school's name, staff name and program filled in; the front desk training path and Practice; the weekly front desk scorecard with booked, came and joined rates against the 80/80/80 industry benchmark |
+| Quick start | A school's owner/admin, when a module switches on | About 2 minutes per module, using the school's details from setup: add MAM's content for it, see and invite who uses it, and set weekly targets from MAM's suggestions. "Use MAM's defaults and finish" does it in one tap. The module shows "New: set up in 2 minutes" in the brain and on My Hub until it's done; MAM's school page shows modules not set up yet. A new module plugs in with one entry in `QUICK` in `site/app.js` |
 | Plans and billing | A school's owner/admin | Their subscriptions; plans to start (with a free trial where set, or a founding price for that school only) through Stripe Checkout; Manage billing or cancel through Stripe's portal |
 | Hub content | MAM staff (owners/admins write) | MAM's lesson plan, script and checklist templates (draft or published; "Load MAM's starter drafts" adds 41 to check); the module catalogue; schools' requests about a module |
 | Clients | MAM staff | Every client school, worst health first: plan, coach, Business Mastery week, last call, open and overdue actions, health and why; this month's new schools, free trials, cancellations and module requests |
@@ -68,7 +69,7 @@ numbers, active students falling over 4 weeks, fewer than half of trials joining
 
 ## Set-up checklist
 1. **Supabase:** done. Project "Martial Arts mentors" (`cicdhquuwkxwmkshtkzg`, Sydney); its URL and publishable key are in
-   `site/config.js`. Migrations 0001 to 0009 were applied on 16 Dec 2026 and 0010 to 0012 on 17 Dec 2026, and `mb-ghl`, `mb-ai`, `mb-practice`, `mb-billing`, `mb-billing-hook` and `mb-signup` deployed, and recorded in `mb_admin.schema_migrations`.
+   `site/config.js`. Migrations 0001 to 0009 were applied on 16 Dec 2026 and 0010 to 0013 on 17 Dec 2026, and `mb-ghl`, `mb-ai`, `mb-practice`, `mb-billing`, `mb-billing-hook` and `mb-signup` deployed, and recorded in `mb_admin.schema_migrations`.
 2. **GitHub → Settings → Secrets and variables → Actions:** variable `SUPABASE_PROJECT_REF` = `cicdhquuwkxwmkshtkzg`; secrets `SUPABASE_DB_PASSWORD`
    and `SUPABASE_ACCESS_TOKEN`. Then merge to `main` (or run the "Supabase" workflow) to apply the migrations and deploy the `mb-*` functions.
 3. **First owner:** in the Supabase SQL editor run

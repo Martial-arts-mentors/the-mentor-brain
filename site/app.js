@@ -179,7 +179,7 @@ const go = h => { if (location.hash === '#' + h) draw(); else location.hash = h;
 // ---------- shell ----------
 const NAV_MAM = [['clients', 'Clients'], ['actions', 'Actions'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['hubadmin', 'Hub content'], ['practice', 'Practice'], ['templates', 'Templates'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
 const PARENT = { setup: 'clients', school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice', tpl: 'clients' };
-const PARENT_SCHOOL = { setup: 'hub', plans: 'hub', tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
+const PARENT_SCHOOL = { setup: 'hub', plans: 'hub', quick: 'hub', tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
 function shell(inner) {
   const nav = isMam() ? NAV_MAM : [['hub', 'My Hub'], ...(hubSchools('instructor_hub').length ? [['ihub', 'Instructor Hub']] : []), ...(hubSchools('admin_hub').length ? [['ahub', 'Admin Hub']] : []),
     ['school', 'My school'], ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
@@ -1352,14 +1352,16 @@ function vHub(arg) {
   const node = h => {
     const on = hasSys(sid, h.key), link = on && BUILT[h.key] ? BUILT[h.key](sid) : '';
     const asked = S.sysReq.some(r => r.school_id === sid && r.system_key === h.key && r.status === 'open');
-    const state = on ? (link ? 'Open' : 'Switched on: MAM is setting it up') : asked ? 'You asked about this' : TIER[h.tier];
+    const fresh = on && QUICK[h.key] && !quickDone(sid, h.key) && owner;
+    const state = fresh ? 'New: set up in 2 minutes' : on ? (link ? 'Open' : 'Switched on: MAM is setting it up') : asked ? 'You asked about this' : TIER[h.tier];
+    if (fresh) return `<a class="hnode on new ${h.tier}" href="#quick/${sid}/${h.key}"><b>${esc(h.name)}</b><span>${esc(h.blurb)}</span><em>${esc(state)}</em></a>`;
     return link ? `<a class="hnode on ${h.tier}" href="${link}"><b>${esc(h.name)}</b><span>${esc(h.blurb)}</span><em>${esc(state)}</em></a>`
       : `<button class="hnode ${on ? 'on' : 'off'} ${h.tier}" data-act="sys-info" data-school="${sid}" data-k="${h.key}"><b>${esc(h.name)}</b><span>${esc(h.blurb)}</span><em>${esc(state)}</em></button>`;
   };
   const by = t => S.hubSys.filter(h => h.active && h.tier === t);
   const brain = S.hubSys.find(h => h.key === 'hub');
   return head('My Hub', esc(brandOf(sid)), `${schoolSwitch(list, sid, 'hub')}${owner ? `<a class="btn" href="#plans/${sid}">Plans and billing</a>` : ''}${helpBtn('hub')}`) +
-    (owner && (!st || !st.done_at) ? `<div class="nudge row between"><span>Finish setting up your school: step ${st ? st.step : 1} of 6. About 20 minutes all up.</span><a class="btn pri" href="#setup/${sid}">${st && st.step > 1 ? 'Carry on' : 'Start setup'}</a></div>` : '') +
+    (owner && (!st || !st.done_at) ? `<div class="nudge row between"><span>Finish setting up your school: step ${st ? st.step : 1} of 6. About 20 minutes all up.</span><a class="btn pri" href="#setup/${sid}">${st && st.step > 1 ? 'Carry on' : 'Start setup'}</a></div>` : '') + quickBanner(sid) +
     `<div class="hubmap">
       <div class="hrow core">${by('core').map(node).join('')}</div>
       <div class="hbrain"><a class="brain" href="#school"><img src="img/icon.svg" alt=""><b>MAM Hub</b><span>${esc(brain ? brain.blurb : '')}</span><em>Included with Business Mastery</em></a>
@@ -1460,7 +1462,7 @@ function hubPage(key, arg) {
   if (leads(sid)) tabs.push(['team', 'Team']);
   const tk = view + 'Tab'; if (!tabs.some(([k]) => k === S[tk])) S[tk] = tabs[0][0];
   const body = { lessons: () => lessonsTab(sid), today: () => todayTab(sid), scripts: () => scriptsTab(sid), training: () => trainingTab(sid, hub), score: () => scoreTab(sid, hub), team: () => teamTab(sid) }[S[tk]]();
-  return head(title, esc(brandOf(sid)), `${schoolSwitch(list, sid, view)}${helpBtn(view)}`) +
+  return head(title, esc(brandOf(sid)), `${schoolSwitch(list, sid, view)}${helpBtn(view)}`) + quickBanner(sid, key) +
     `<div class="seg ostabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${S[tk] === k}" class="${S[tk] === k ? 'on' : ''}" data-act="hub-tab" data-tk="${tk}" data-v="${k}">${t}</button>`).join('')}</div>
     <div class="gap-top">${body}</div>`;
 }
@@ -1582,7 +1584,8 @@ function sysCard(sid) {
   const now = S.sysNow[sid] || {}, st = setupOf(sid), adm = isMamAdmin();
   return `<div class="card stack"><div class="row between"><h2>Hub modules</h2><span class="muted small">${st ? (st.done_at ? 'Setup finished ' + esc(ago(st.done_at)) : 'Setup at step ' + st.step + ' of 6') : 'Setup not started'}</span></div>
     <div class="list">${S.hubSys.filter(h => h.active).map(h => { const x = now[h.key] || {}, asked = S.sysReq.find(r => r.school_id === sid && r.system_key === h.key && r.status === 'open');
-      return `<div class="item"><span class="grow"><span class="t">${esc(h.name)}</span><span class="s">${esc(TIER[h.tier])}${x.why ? ' · ' + esc(x.why) : ''}${asked ? ' · asked about it' : ''}</span></span>
+      const notSet = x.has && QUICK[h.key] && !quickDone(sid, h.key);
+      return `<div class="item"><span class="grow"><span class="t">${esc(h.name)}</span><span class="s">${esc(TIER[h.tier])}${x.why ? ' · ' + esc(x.why) : ''}${asked ? ' · asked about it' : ''}${notSet ? ' · not set up by the school yet' : ''}</span></span>${notSet ? pill('Not set up', 'warn') : ''}
         ${x.has ? pill('On', 'ok') : pill('Off')}${adm && h.tier !== 'included' ? `<button class="link" data-act="sys-set" data-school="${sid}" data-k="${h.key}" data-on="${x.has ? '0' : '1'}">${x.has ? 'Switch off' : 'Switch on'}</button>` : ''}</div>`; }).join('')}</div>
     <p class="muted small">Paying for a plan switches its modules on by itself. Switching one on or off here wins over that.</p></div>`;
 }
@@ -1703,16 +1706,95 @@ const HUB_FORMS = {
   }
 };
 
+// ---------- module quick start: about 2 minutes to set up a module the school has just got, with MAM's defaults filled in ----------
+// Each module lists its steps once here; a new module plugs in by adding an entry. The school's details (name, programs, belts,
+// staff) come from the main setup and are never asked again. "Use MAM's defaults" does every step in one tap.
+// school_setup.modules records when each module was set up (0013).
+const SUGGEST = {
+  instructor: { classes: 10, trial_classes: 3, trial_joins: 2, retention_calls: 5, parent_chats: 5, training_mins: 60 },
+  admin: { booked: 10, showed: 8, joined: 6, holds_saved: 1, calls: 30 }
+};
+const QUICK = {
+  instructor_hub: { view: 'ihub', hub: 'instructor', roles: ['instructor', 'admin'], role: 'instructor', kinds: ['lesson'],
+    what: 'Lesson plans for every class, the instructor training path, and a weekly scorecard for each instructor.' },
+  admin_hub: { view: 'ahub', hub: 'admin', roles: ['desk', 'admin'], role: 'desk', kinds: ['script', 'check'],
+    what: 'The front desk’s daily checklist, scripts with your school’s details filled in, their training path and a weekly scorecard.' }
+};
+const KINDNAME = { lesson: 'lesson plans', script: 'scripts', check: 'checklist items' };
+const quickDone = (sid, key) => !!((setupOf(sid) || {}).modules || {})[key];
+// Modules this school has, with a quick start its owner hasn't done yet.
+const quickDue = sid => leads(sid) && !isMam() ? Object.keys(QUICK).filter(k => hasSys(sid, k) && !quickDone(sid, k)) : [];
+const sysName = key => (S.hubSys.find(h => h.key === key) || {}).name || key;
+function quickBanner(sid, only) {
+  const due = quickDue(sid).filter(k => !only || k === only); if (!due.length) return '';
+  return due.map(k => `<div class="nudge row between quicknew"><span><b>New: ${esc(sysName(k))}</b> is switched on for your school. Set it up in about 2 minutes.</span>
+    <a class="btn pri" href="#quick/${sid}/${k}">Set it up</a></div>`).join('');
+}
+function vQuick(sid, key) {
+  const q = QUICK[key], s = S._s[sid];
+  if (!q || !s || !leads(sid)) return head('Quick start', '', '', ['hub', 'My Hub']) + '<div class="card"><p>Only the school’s owner sets up a module.</p></div>';
+  if (!hasSys(sid, key)) return head(sysName(key), '', '', ['hub', 'My Hub']) + '<div class="card"><p>Your school doesn’t have this yet.</p></div>';
+  const progs = ((setupOf(sid) || {}).programs || []).map(p => p.name).filter(Boolean);
+  const team = teamOf(sid), users = team.filter(x => q.roles.includes(x.role) || x.role === 'owner');
+  // 1. MAM's content
+  const content = q.kinds.map(k => { const fresh = newTemplates(sid, k), have = itemsOf(sid, k).length, secs = [...new Set(fresh.map(t => t.section))];
+    return `<label class="check"><input type="checkbox" name="adopt_${k}" ${fresh.length ? 'checked' : 'disabled'}> <span>${fresh.length
+      ? `Add MAM’s ${fresh.length} ${KINDNAME[k]}${secs.length ? ` <span class="muted small">(${esc(secs.join(', '))})</span>` : ''}`
+      : have ? `You have ${have} ${KINDNAME[k]} already` : `MAM is still writing the ${KINDNAME[k]}`}</span></label>`; }).join('');
+  // 3. targets, MAM's suggestions unless the school has its own
+  const targets = metricsOf(q.hub).filter(([m]) => SUGGEST[q.hub][m] != null).map(([m, t]) => { const x = targetOf(sid, q.hub, m);
+    return `<label>${esc(t)}<input type="number" min="0" name="t_${m}" value="${x && x.target != null ? x.target : SUGGEST[q.hub][m]}"></label>`; }).join('');
+  return head('Set up ' + sysName(key), esc(brandOf(sid)), '', ['hub', 'My Hub']) + `<div class="card stack quick">
+    <p>${esc(q.what)} Your school’s details${progs.length ? ` and programs (${esc(progs.join(', '))})` : ''} are used from your setup. You can change anything later.</p>
+    <div class="row"><button class="btn pri" data-act="quick-all" data-school="${sid}" data-k="${key}">Use MAM’s defaults and finish</button><span class="muted small">or go through the 3 steps below</span></div>
+  </div>
+  <form data-form="quick" data-id="${sid}" data-k="${key}" class="stack gap-top">
+    <div class="card stack"><h2>1. MAM’s ${q.kinds.map(k => KINDNAME[k]).join(' and ')}</h2><p class="muted small">They become your own copies to change as you like.</p>${content}</div>
+    <div class="card stack"><h2>2. Who uses it</h2>
+      <div class="list">${users.map(x => `<div class="item"><span class="grow"><span class="t">${esc(x.p.name)}</span><span class="s">${esc(SROLE[x.role])}${x.p.user_id || x.p.id === S.me.id ? '' : ' · hasn’t signed in yet'}</span></span>
+        ${x.p.id !== S.me.id && !x.p.user_id ? `<a class="btn sm" href="mailto:${esc(x.p.email)}?subject=${encodeURIComponent('You’re on the team at ' + brandOf(sid))}&body=${encodeURIComponent(inviteText(sid, x.p))}">Email invite</a>` : ''}</div>`).join('')}</div>
+      <p class="muted small">Everyone with the role ${esc(q.roles.map(r => SROLE[r]).join(' or '))} gets it, and you as owner. Add someone now:</p>
+      <div class="two"><label>Name<input name="name"></label><label>Email<input name="email" type="email"></label></div>
+      <div class="two"><label>Mobile<input name="mobile" type="tel"></label><label>Role<select name="role">${opts(Object.fromEntries(q.roles.map(r => [r, SROLE[r]])), q.role)}</select></label></div></div>
+    <div class="card stack"><h2>3. Weekly targets</h2><p class="muted small">MAM’s suggestions to start. Change them, or clear one to have no target. Rewards can be added later.</p>
+      <div class="numgrid">${targets}</div></div>
+    <div class="row"><button class="btn pri" type="submit">Finish setting up</button><a class="btn" href="#hub/${sid}">Later</a></div>
+  </form>`;
+}
+async function quickApply(sid, key, d) {
+  const q = QUICK[key], said = [];
+  for (const k of q.kinds) if (d['adopt_' + k] && newTemplates(sid, k).length) { const n = await DB.rpc('hub_adopt', { p_school: sid, p_kind: k }); said.push(`${n} ${KINDNAME[k]}`); }
+  if (d.name && d.email) { await DB.rpc('hub_add_staff', { p_school: sid, p_name: d.name, p_email: d.email, p_mobile: d.mobile || '', p_role: d.role || q.role }); said.push(d.name + ' added'); }
+  for (const [m] of metricsOf(q.hub)) {
+    if (!(('t_' + m) in d)) continue;
+    const had = targetOf(sid, q.hub, m), t = String(d['t_' + m]).trim();
+    if (t === '' && !had) continue;
+    await DB.upsert('hub_targets', { school_id: sid, hub: q.hub, metric: m, target: t === '' ? null : Number(t), reward: had ? had.reward : null }, 'school_id,hub,metric');
+  }
+  const st = setupOf(sid);
+  await DB.upsert('school_setup', { school_id: sid, ...(st ? {} : { brand_name: (S._s[sid] || {}).name }), modules: { ...((st || {}).modules || {}), [key]: new Date().toISOString() } }, 'school_id');
+  await refresh(); go(q.view + '/' + sid);
+  toast(`${sysName(key)} is set up${said.length ? ': ' + said.join(', ') : ''}`);
+}
+Object.assign(HUB_ACT, {
+  'quick-all': el => busy(el, async () => {
+    const q = QUICK[el.dataset.k], d = {}; q.kinds.forEach(k => { d['adopt_' + k] = true; });
+    metricsOf(q.hub).forEach(([m]) => { const x = targetOf(el.dataset.school, q.hub, m); if (SUGGEST[q.hub][m] != null) d['t_' + m] = x && x.target != null ? x.target : SUGGEST[q.hub][m]; });
+    await quickApply(el.dataset.school, el.dataset.k, d);
+  })
+});
+HUB_FORMS.quick = (f, d) => quickApply(f.dataset.id, f.dataset.k, d);
+
 // ---------- draw ----------
 function draw() {
   const [want, arg, arg2] = location.hash.slice(1).split('/');
   const views = isMam() ? { clients: vClients, actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2) }
-    : { hub: () => vHub(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg), plans: () => vPlans(arg) };
+    : { hub: () => vHub(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
   views.setup = () => vSetup(arg);
   Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg), practice: vPractice, pcall: () => vPracticeCall(arg) });
   if (isMam()) Object.assign(views, { courses: vCourses, course: () => vCourse(arg), templates: vTemplates, hubadmin: vHubAdmin });
   views.tpl = () => vInstall(arg);
-  S.view = views[want] && (want !== 'school' || !isMam() || arg) && (want !== 'week' || (arg && arg2)) && (!['course', 'lesson', 'quiz', 'cert', 'pcall', 'tpl', 'setup', 'plans'].includes(want) || arg) ? want : Object.keys(views)[0];
+  S.view = views[want] && (want !== 'school' || !isMam() || arg) && (want !== 'week' || (arg && arg2)) && (!['course', 'lesson', 'quiz', 'cert', 'pcall', 'tpl', 'setup', 'plans', 'quick'].includes(want) || arg) && (want !== 'quick' || arg2) ? want : Object.keys(views)[0];
   if (S.view !== 'setup') S.setupStep = null;
   if (S.view !== 'quiz' || (S.quizShown && S.quizShown.module_id !== arg)) S.quizShown = null;
   if (S.view === 'lesson' && S._viewed !== location.hash) { S._viewed = location.hash; logView(arg); }

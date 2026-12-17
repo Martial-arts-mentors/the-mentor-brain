@@ -5350,7 +5350,10 @@
    "step": 6,
    "done_at": "2026-12-02T00:00:00.000Z",
    "updated_at": "2026-12-01T00:00:00.000Z",
-   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "modules": {
+    "instructor_hub": "2026-12-02T00:00:00.000Z"
+   }
   },
   {
    "school_id": "55f287b9-09b2-4922-9fa5-505535f50eb8",
@@ -5361,7 +5364,8 @@
    "step": 2,
    "done_at": null,
    "updated_at": "2026-12-01T00:00:00.000Z",
-   "updated_by": "67eb6d5e-4b23-40d3-b5b4-063cfda97d34"
+   "updated_by": "67eb6d5e-4b23-40d3-b5b4-063cfda97d34",
+   "modules": {}
   }
  ],
  "hub_items": [

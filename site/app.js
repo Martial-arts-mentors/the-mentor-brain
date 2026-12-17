@@ -47,6 +47,11 @@ const ICON = {
   templates: '<path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6"/><path d="M8 14h8M8 17h5"/>',
   os: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 4v5M16 4v5"/><path d="M8 14l2 2 4-4"/>',
   practice: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+  addons: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14.5v6M14.5 17.5h6"/>',
+  party: '<path d="M4 21h16v-8H4z"/><path d="M4 16h16"/><path d="M12 13V9"/><path d="M12 9c-1.2-1-1.2-2.6 0-4 1.2 1.4 1.2 3 0 4z"/>',
+  camp: '<path d="M3 20h18"/><path d="M12 4L4 20M12 4l8 16"/><path d="M12 13l-3 7h6z"/>',
+  lessons: '<circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="7" r="2.5"/><path d="M3.5 20v-3a4.5 4.5 0 0 1 9 0v3M11.5 20v-3a4.5 4.5 0 0 1 9 0v3"/>',
+  grading: '<circle cx="12" cy="9" r="5"/><path d="M8.5 12.5L7 21l5-2.5 5 2.5-1.5-8.5"/>',
   bm: '<path d="M4 5.5C6.5 4.3 9.5 4.3 12 6c2.5-1.7 5.5-1.7 8-.5V19c-2.5-1.2-5.5-1.2-8 .5-2.5-1.7-5.5-1.7-8-.5z"/><path d="M12 6v13.5"/>'
 };
 const BMSTATUS = { none: 'Not started', started: 'Working on it', implemented: 'Implemented' };
@@ -198,12 +203,15 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = 
 addEventListener('appinstalled', () => { installEvt = null; if (S.me) { draw(); toast('MAM Hub is on your home screen'); } });
 
 // ---------- shell ----------
-const NAV_MAM = [['clients', 'Clients'], ['actions', 'Actions'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['hubadmin', 'Hub content'], ['practice', 'Practice'], ['templates', 'Templates'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
+const NAV_MAM = [['clients', 'Clients'], ['actions', 'Actions'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['addons', 'Add-ons'], ['hubadmin', 'Hub content'], ['practice', 'Practice'], ['templates', 'Templates'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
 const PARENT = { setup: 'clients', school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice', tpl: 'clients' };
-const PARENT_SCHOOL = { party: 'hub', camp: 'hub', lessons: 'hub', fam: 'ahub', setup: 'hub', plans: 'hub', quick: 'hub', tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
+// Each add-on a school has switched on gets its own place in the menu (built ones only), after "Add-ons".
+const ADDON_NAV = [['birthday_party', 'party', 'Birthday parties'], ['holiday_camp', 'camp', 'Holiday camps'], ['private_lessons', 'lessons', 'Private lessons'], ['grading', 'grading', 'Gradings']];
+const addonNav = () => ADDON_NAV.filter(([key]) => schoolsOf(S.me.id).some(x => x.s.status !== 'ended' && hasSys(x.s.id, key))).map(([, k, t]) => [k, t]);
+const PARENT_SCHOOL = { fam: 'ahub', setup: 'hub', plans: 'hub', quick: 'hub', tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
 function shell(inner) {
   const nav = isMam() ? NAV_MAM.concat(isSuper() ? [['super', 'Super admin']] : []) : [['hub', 'My Hub'], ...(hubSchools('instructor_hub').length ? [['ihub', 'Instructor Hub']] : []), ...(hubSchools('admin_hub').length ? [['ahub', 'Admin Hub']] : []),
-    ['school', 'My school'], ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
+    ...addonNav(), ['addons', 'Add-ons'], ['school', 'My school'], ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
   const on = isMam() ? (PARENT[S.view] || S.view) : (PARENT_SCHOOL[S.view] || S.view);
   const overdue = isMam() ? S.actions.filter(isOverdue).length : 0, asking = isMam() ? S.requests.filter(r => r.status === 'pending').length : 0;
   const demoBar = DB.demo ? `<div class="demo">Demo: sample schools and people, stored in this browser only. Nothing is sent.
@@ -211,7 +219,7 @@ function shell(inner) {
     <button data-act="demo-reset">Reset demo</button></div>` : '';
   // Phones: a top bar with the page name, a tab bar with the main pages, and "More" for the rest and the account.
   const badge = k => k === 'actions' && overdue ? overdue : k === 'courses' && asking ? asking : 0;
-  const SHORT = { bm: 'Mastery', connections: 'Connect', ihub: 'Instructors', ahub: 'Front desk', hubadmin: 'Hub' };
+  const SHORT = { party: 'Parties', camp: 'Camps', lessons: 'Privates', bm: 'Mastery', connections: 'Connect', ihub: 'Instructors', ahub: 'Front desk', hubadmin: 'Hub' };
   const tabs = nav.slice(0, 4), rest = nav.slice(4), restBadge = rest.some(([k]) => badge(k));
   const here = (nav.find(([k]) => k === on) || [, 'MAM Hub'])[1];
   const mobile = `<header class="mtop"><img src="img/icon.svg" alt=""><b>${esc(here)}</b></header>
@@ -3821,11 +3829,41 @@ Object.assign(HUB_FORMS, {
     close(); await refresh(); toast('Lesson booked'); plMsg(S.pl_lessons.find(x => x.id === l.id) || l, 'confirm'); }
 });
 
+// ---------- add-ons: every module a school can add, in one place ----------
+// Schools: what they have (open it) and what they could add (price, and ask MAM). MAM: switch each one on or off per school.
+function vAddons(arg) {
+  const by = t => S.hubSys.filter(h => h.active && h.tier === t), mods = [...by('addon'), ...by('dfy'), ...by('core')];
+  const price = h => sysPrice(h) || 'Price to come';
+  if (isMam()) {
+    const adm = isMamAdmin(), schools = S.schools.filter(s => s.status !== 'ended');
+    return head('Add-ons', 'Every module a school can add. Switch one on for a school here; paying for a plan also switches its modules on.') + mods.map(h => {
+      const on = schools.filter(s => hasSys(s.id, h.key));
+      return `<section class="card stack"><div class="row between"><div><h2>${esc(h.name)}</h2><p class="muted small">${esc(h.blurb)}</p></div><div class="tright"><b>${esc(price(h))}</b><span class="muted small">${esc(TIER[h.tier])}${BUILT[h.key] ? '' : ' · MAM builds it for each school'}</span></div></div>
+        ${schools.length ? `<div class="list">${schools.map(sc => { const has = hasSys(sc.id, h.key), x = ((S.sysNow[sc.id] || {})[h.key]) || {};
+          return `<div class="item"><span class="grow"><span class="t">${esc(sc.name)}</span>${x.why ? `<span class="s">${esc(x.why)}</span>` : ''}</span>${has ? pill('On', 'ok') : pill('Off')}
+            ${adm ? `<button class="link" data-act="sys-set" data-school="${sc.id}" data-k="${h.key}" data-on="${has ? '0' : '1'}">${has ? 'Switch off' : 'Switch on'}</button>` : ''}</div>`; }).join('')}</div>
+          <p class="muted small">${plural(on.length, 'school')} ${on.length === 1 ? 'has' : 'have'} it.</p>` : '<div class="empty">No schools yet.</div>'}</section>`; }).join('');
+  }
+  const list = schoolsOf(S.me.id).map(x => x.s).filter(s => s.status !== 'ended');
+  if (!list.length) return head('Add-ons') + '<div class="card"><p>You’re not linked to a school yet.</p></div>';
+  const sc = pickSchool(list, arg), sid = sc.id, owner = leads(sid);
+  const card = h => { const on = hasSys(sid, h.key), link = on && BUILT[h.key] ? BUILT[h.key](sid) : '', fresh = on && QUICK[h.key] && !quickDone(sid, h.key) && owner;
+    const asked = S.sysReq.some(r => r.school_id === sid && r.system_key === h.key && r.status === 'open');
+    const btn = fresh ? `<a class="btn pri sm" href="#quick/${sid}/${h.key}">Set it up</a>` : link ? `<a class="btn sm" href="${link}">Open</a>`
+      : on ? '<span class="muted small">MAM is setting it up</span>' : asked ? '<span class="muted small">You asked about this</span>'
+      : `<button class="btn sm${owner ? ' pri' : ''}" data-act="sys-info" data-school="${sid}" data-k="${h.key}">${owner ? 'Add this' : 'Find out more'}</button>`;
+    return `<div class="item"><span class="grow"><span class="t">${esc(h.name)}</span><span class="s">${esc(h.blurb)}${on ? '' : ' · ' + esc(price(h))}</span></span>${on ? pill('On', 'ok') : ''}${btn}</div>`; };
+  const have = mods.filter(h => hasSys(sid, h.key)), more = mods.filter(h => !hasSys(sid, h.key));
+  return head('Add-ons', esc(brandOf(sid)), `${schoolSwitch(list, sid, 'addons')}${owner ? `<a class="btn" href="#plans/${sid}">Plans and billing</a>` : ''}`)
+    + `<section class="card stack"><h2>Switched on</h2>${have.length ? `<div class="list">${have.map(card).join('')}</div>` : '<div class="empty">None yet.</div>'}</section>`
+    + (more.length ? `<section class="card stack"><h2>You can add</h2><p class="muted small">Add-ons are built and ready to switch on. Done-for-you upgrades are set up by MAM with your school’s details.</p><div class="list">${more.map(card).join('')}</div></section>` : '');
+}
+
 // ---------- draw ----------
 function draw() {
   const [want, arg, arg2] = location.hash.slice(1).split('/');
-  const views = isMam() ? { clients: vClients, actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2) }
-    : { hub: () => vHub(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), lessons: () => vLessons(arg, arg2), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
+  const views = isMam() ? { clients: vClients, actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, addons: () => vAddons(arg), school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2) }
+    : { hub: () => vHub(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), lessons: () => vLessons(arg, arg2), addons: () => vAddons(arg), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
   views.setup = () => vSetup(arg);
   Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg), practice: vPractice, pcall: () => vPracticeCall(arg) });
   if (isMam()) Object.assign(views, { courses: vCourses, course: () => vCourse(arg), templates: vTemplates, hubadmin: vHubAdmin });

@@ -3062,6 +3062,246 @@
    "created_at": "2026-11-26T06:00:00.000Z",
    "updated_at": "2026-12-15T06:00:00.000Z",
    "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "bd4ef22e-751d-5f7f-ba07-dd4ef5dbae70",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Mia Lee (sample)",
+   "age": 8,
+   "parent_name": "Jordan Lee",
+   "phone": "0400 111 201",
+   "email": "jordan.lee@example.com",
+   "program": "Kids Karate",
+   "plan": null,
+   "source": "Google search",
+   "status": "booked",
+   "trial_at": "2026-12-17T07:00:00.000Z",
+   "joined_on": null,
+   "ended_on": null,
+   "reason": null,
+   "last_seen": null,
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": false,
+   "created_at": "2026-12-14T05:20:00.000Z",
+   "updated_at": "2026-12-14T05:20:00.000Z",
+   "updated_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "family_id": "8ce84162-3f89-54c3-99f0-aee4dc3c708c",
+   "dob": "2018-04-12",
+   "medical": null,
+   "membership": null,
+   "rank": null
+  },
+  {
+   "id": "8de3d20f-59b8-5d88-aa19-1f80fb191cfd",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Ravi Patel (sample)",
+   "age": 9,
+   "parent_name": "Sam Patel",
+   "phone": "0400 111 202",
+   "email": "sam.patel@example.com",
+   "program": "Kids Karate",
+   "plan": null,
+   "source": "Facebook or Instagram",
+   "status": "booked",
+   "trial_at": "2026-12-15T07:00:00.000Z",
+   "joined_on": null,
+   "ended_on": null,
+   "reason": null,
+   "last_seen": null,
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": false,
+   "created_at": "2026-12-10T14:00:00.000Z",
+   "updated_at": "2026-12-10T14:00:00.000Z",
+   "updated_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "family_id": "0e72bdec-3fef-537c-bc79-2608c8175d57",
+   "dob": "2017-09-03",
+   "medical": null,
+   "membership": null,
+   "rank": null
+  },
+  {
+   "id": "c9f91f14-5e7f-55fb-b633-090747ec83dd",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Ava Nguyen (sample)",
+   "age": 7,
+   "parent_name": "Chris Nguyen",
+   "phone": "0400 111 203",
+   "email": "chris.nguyen@example.com",
+   "program": "Little Dragons",
+   "plan": null,
+   "source": "Friend or family",
+   "status": "came",
+   "trial_at": "2026-12-13T06:00:00.000Z",
+   "joined_on": null,
+   "ended_on": null,
+   "reason": null,
+   "last_seen": null,
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": false,
+   "created_at": "2026-12-06T14:00:00.000Z",
+   "updated_at": "2026-12-06T14:00:00.000Z",
+   "updated_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "family_id": "78929229-ea22-5fb6-8b62-8ddd44fc7421",
+   "dob": "2019-01-22",
+   "medical": null,
+   "membership": null,
+   "rank": null
+  },
+  {
+   "id": "d8a3013a-fa1e-5b5a-b51c-d4b4dbdfa874",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Leo Brown (sample)",
+   "age": 10,
+   "parent_name": "Taylor Brown",
+   "phone": "0400 111 204",
+   "email": "taylor.brown@example.com",
+   "program": "Kids Karate",
+   "plan": null,
+   "source": "Google Maps",
+   "status": "came",
+   "trial_at": "2026-12-10T07:00:00.000Z",
+   "joined_on": null,
+   "ended_on": null,
+   "reason": null,
+   "last_seen": null,
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": false,
+   "created_at": "2026-12-03T14:00:00.000Z",
+   "updated_at": "2026-12-03T14:00:00.000Z",
+   "updated_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "family_id": "c45a5f44-be6e-501f-96c1-6d075d8c9020",
+   "dob": "2016-06-30",
+   "medical": null,
+   "membership": null,
+   "rank": null
+  },
+  {
+   "id": "b8b18597-1054-5d73-a4f2-7d619745c06e",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Ella Smith (sample)",
+   "age": 11,
+   "parent_name": "Morgan Smith",
+   "phone": "0400 111 205",
+   "email": "morgan.smith@example.com",
+   "program": "Kids Karate",
+   "plan": null,
+   "source": "A current member",
+   "status": "active",
+   "trial_at": null,
+   "joined_on": "2026-05-30",
+   "ended_on": null,
+   "reason": null,
+   "last_seen": "2026-12-14",
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": true,
+   "created_at": "2026-05-29T14:00:00.000Z",
+   "updated_at": "2026-05-29T14:00:00.000Z",
+   "updated_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "family_id": "af401871-654c-55f9-b291-3076c5bf403e",
+   "dob": "2015-02-11",
+   "medical": null,
+   "membership": "Twice a week",
+   "rank": "Green"
+  },
+  {
+   "id": "61ab0f6d-85d0-5f7a-980c-d8564da32cf8",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Jack Smith (sample)",
+   "age": 9,
+   "parent_name": "Morgan Smith",
+   "phone": "0400 111 205",
+   "email": "morgan.smith@example.com",
+   "program": "Kids Karate",
+   "plan": null,
+   "source": "A current member",
+   "status": "active",
+   "trial_at": null,
+   "joined_on": "2026-05-30",
+   "ended_on": null,
+   "reason": null,
+   "last_seen": "2026-12-14",
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": true,
+   "created_at": "2026-05-29T14:00:00.000Z",
+   "updated_at": "2026-05-29T14:00:00.000Z",
+   "updated_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "family_id": "af401871-654c-55f9-b291-3076c5bf403e",
+   "dob": "2017-08-19",
+   "medical": null,
+   "membership": "Twice a week",
+   "rank": "Orange"
+  },
+  {
+   "id": "2fe56be0-c2e0-5759-bcf0-f588433744f6",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Noah Jones (sample)",
+   "age": 12,
+   "parent_name": "Casey Jones",
+   "phone": "0400 111 206",
+   "email": "casey.jones@example.com",
+   "program": "Kids Karate",
+   "plan": null,
+   "source": null,
+   "status": "active",
+   "trial_at": null,
+   "joined_on": "2026-02-19",
+   "ended_on": null,
+   "reason": null,
+   "last_seen": "2026-12-11",
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": true,
+   "created_at": "2026-02-18T14:00:00.000Z",
+   "updated_at": "2026-02-18T14:00:00.000Z",
+   "updated_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "family_id": "27a0e22f-65b5-5385-82b4-8281899500b0",
+   "dob": "2014-11-05",
+   "medical": null,
+   "membership": "Once a week",
+   "rank": "Blue"
+  },
+  {
+   "id": "383ef2b6-b06a-5705-a7aa-b5eecd3eacc9",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Zoe White (sample)",
+   "age": 6,
+   "parent_name": "Riley White",
+   "phone": "0400 111 207",
+   "email": "riley.white@example.com",
+   "program": "Little Dragons",
+   "plan": null,
+   "source": "Walked or drove past",
+   "status": "lead",
+   "trial_at": "2026-12-14T06:00:00.000Z",
+   "joined_on": null,
+   "ended_on": null,
+   "reason": null,
+   "last_seen": null,
+   "next_step": null,
+   "next_on": null,
+   "notes": null,
+   "imported": false,
+   "created_at": "2026-12-08T14:00:00.000Z",
+   "updated_at": "2026-12-08T14:00:00.000Z",
+   "updated_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "family_id": "edaa1d09-2364-57ac-8f62-4614ea7b42bf",
+   "dob": "2020-03-14",
+   "medical": null,
+   "membership": null,
+   "rank": null
   }
  ],
  "os_events": [
@@ -5286,6 +5526,13 @@
    "created_at": "2026-12-01T00:00:00.000Z",
    "updated_at": "2026-12-01T00:00:00.000Z",
    "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
+  },
+  {
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "system_key": "admin_hub",
+   "switched_on": true,
+   "updated_at": "2026-11-25T14:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
   }
  ],
  "system_requests": [
@@ -5352,7 +5599,8 @@
    "updated_at": "2026-12-01T00:00:00.000Z",
    "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
    "modules": {
-    "instructor_hub": "2026-12-02T00:00:00.000Z"
+    "instructor_hub": "2026-12-02T00:00:00.000Z",
+    "admin_hub": "2026-12-01T14:00:00.000Z"
    }
   },
   {
@@ -7147,6 +7395,778 @@
    "metric": "training_mins",
    "target": 60,
    "reward": null
+  }
+ ],
+ "hub_config": [
+  {
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "updated_at": "2026-12-05T14:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "cfg": {
+    "classes": [
+     {
+      "day": "Mon",
+      "time": "16:00",
+      "name": "Little Dragons",
+      "cap": 12
+     },
+     {
+      "day": "Mon",
+      "time": "17:00",
+      "name": "Kids Karate",
+      "cap": 20
+     },
+     {
+      "day": "Tue",
+      "time": "18:30",
+      "name": "Adults",
+      "cap": 20
+     },
+     {
+      "day": "Wed",
+      "time": "16:00",
+      "name": "Little Dragons",
+      "cap": 12
+     },
+     {
+      "day": "Wed",
+      "time": "17:00",
+      "name": "Kids Karate",
+      "cap": 20
+     },
+     {
+      "day": "Thu",
+      "time": "17:00",
+      "name": "Kids Karate",
+      "cap": 20
+     },
+     {
+      "day": "Thu",
+      "time": "18:30",
+      "name": "Adults",
+      "cap": 20
+     },
+     {
+      "day": "Sat",
+      "time": "09:00",
+      "name": "Kids Karate",
+      "cap": 20
+     }
+    ],
+    "memberships": [
+     {
+      "name": "Once a week",
+      "weekly": 30,
+      "startup": 99
+     },
+     {
+      "name": "Twice a week",
+      "weekly": 42,
+      "startup": 99
+     },
+     {
+      "name": "Unlimited",
+      "weekly": 52,
+      "startup": 99
+     }
+    ],
+    "promos": [
+     "First month half price",
+     "Free uniform"
+    ],
+    "billing_name": "Sample Billing Co",
+    "billing_link": "https://example.com/sample-direct-debit-sign-up",
+    "contact_phone": "07 0000 0000",
+    "contact_email": "hello@example.com",
+    "child_line": "1800 000 000 (sample)",
+    "regulator": "1300 000 000 (sample)"
+   }
+  }
+ ],
+ "fd_terms": [
+  {
+   "id": "ddda2abf-67a0-513b-8dfc-41e84f3ac6ef",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "version": 1,
+   "created_at": "2026-11-15T14:00:00.000Z",
+   "created_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "body": "SAMPLE TERMS: replace with your own.\n\n1. Memberships are paid weekly by direct debit.\n2. To cancel, give 30 days notice in writing.\n3. Medical holds of up to 8 weeks are available with a certificate.\n4. Students follow the instructor's safety directions at all times.\n5. Martial arts involve physical contact and some risk of injury."
+  }
+ ],
+ "fd_families": [
+  {
+   "id": "8ce84162-3f89-54c3-99f0-aee4dc3c708c",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "first_name": "Jordan",
+   "last_name": "Lee",
+   "mobile": "0400 111 201",
+   "email": "jordan.lee@example.com",
+   "address": null,
+   "emergency_name": null,
+   "emergency_phone": null,
+   "factfind": {
+    "reason": "Confidence",
+    "why": "She is shy at school and we want her to back herself.",
+    "why_now": "Starting a new school next year",
+    "importance": "8",
+    "when": "3 months",
+    "decides": "Both parents",
+    "all_there": "Yes",
+    "experience": "No, first time",
+    "days": "Mon or Wed after school"
+   },
+   "heard": "Google search",
+   "referred_by": null,
+   "notes": null,
+   "archived": false,
+   "created_at": "2026-12-14T05:20:00.000Z",
+   "created_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "updated_at": "2026-12-07T14:00:00.000Z",
+   "updated_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566"
+  },
+  {
+   "id": "0e72bdec-3fef-537c-bc79-2608c8175d57",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "first_name": "Sam",
+   "last_name": "Patel",
+   "mobile": "0400 111 202",
+   "email": "sam.patel@example.com",
+   "address": null,
+   "emergency_name": null,
+   "emergency_phone": null,
+   "factfind": {},
+   "heard": "Facebook or Instagram",
+   "referred_by": null,
+   "notes": null,
+   "archived": false,
+   "created_at": "2026-12-10T14:00:00.000Z",
+   "created_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "updated_at": "2026-12-07T14:00:00.000Z",
+   "updated_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566"
+  },
+  {
+   "id": "78929229-ea22-5fb6-8b62-8ddd44fc7421",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "first_name": "Chris",
+   "last_name": "Nguyen",
+   "mobile": "0400 111 203",
+   "email": "chris.nguyen@example.com",
+   "address": null,
+   "emergency_name": null,
+   "emergency_phone": null,
+   "factfind": {},
+   "heard": "Friend or family",
+   "referred_by": "The Smith family",
+   "notes": null,
+   "archived": false,
+   "created_at": "2026-12-06T14:00:00.000Z",
+   "created_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "updated_at": "2026-12-07T14:00:00.000Z",
+   "updated_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566"
+  },
+  {
+   "id": "c45a5f44-be6e-501f-96c1-6d075d8c9020",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "first_name": "Taylor",
+   "last_name": "Brown",
+   "mobile": "0400 111 204",
+   "email": "taylor.brown@example.com",
+   "address": null,
+   "emergency_name": null,
+   "emergency_phone": null,
+   "factfind": {},
+   "heard": "Google Maps",
+   "referred_by": null,
+   "notes": null,
+   "archived": false,
+   "created_at": "2026-12-03T14:00:00.000Z",
+   "created_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "updated_at": "2026-12-07T14:00:00.000Z",
+   "updated_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566"
+  },
+  {
+   "id": "af401871-654c-55f9-b291-3076c5bf403e",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "first_name": "Morgan",
+   "last_name": "Smith",
+   "mobile": "0400 111 205",
+   "email": "morgan.smith@example.com",
+   "address": "5 Sample Avenue, Brisbane",
+   "emergency_name": "Jess Smith",
+   "emergency_phone": "0400 111 295",
+   "factfind": {},
+   "heard": "A current member",
+   "referred_by": null,
+   "notes": null,
+   "archived": false,
+   "created_at": "2026-05-29T14:00:00.000Z",
+   "created_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "updated_at": "2026-12-07T14:00:00.000Z",
+   "updated_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566"
+  },
+  {
+   "id": "27a0e22f-65b5-5385-82b4-8281899500b0",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "first_name": "Casey",
+   "last_name": "Jones",
+   "mobile": "0400 111 206",
+   "email": "casey.jones@example.com",
+   "address": null,
+   "emergency_name": null,
+   "emergency_phone": null,
+   "factfind": {},
+   "heard": null,
+   "referred_by": null,
+   "notes": null,
+   "archived": false,
+   "created_at": "2026-02-18T14:00:00.000Z",
+   "created_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "updated_at": "2026-12-07T14:00:00.000Z",
+   "updated_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566"
+  },
+  {
+   "id": "edaa1d09-2364-57ac-8f62-4614ea7b42bf",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "first_name": "Riley",
+   "last_name": "White",
+   "mobile": "0400 111 207",
+   "email": "riley.white@example.com",
+   "address": null,
+   "emergency_name": null,
+   "emergency_phone": null,
+   "factfind": {},
+   "heard": "Walked or drove past",
+   "referred_by": null,
+   "notes": null,
+   "archived": false,
+   "created_at": "2026-12-08T14:00:00.000Z",
+   "created_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "updated_at": "2026-12-07T14:00:00.000Z",
+   "updated_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566"
+  }
+ ],
+ "fd_trials": [
+  {
+   "id": "e2c488f8-3ac4-56ea-bde4-b8349a7512f5",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "family_id": "8ce84162-3f89-54c3-99f0-aee4dc3c708c",
+   "student_id": "bd4ef22e-751d-5f7f-ba07-dd4ef5dbae70",
+   "class_label": "Kids Karate",
+   "at": "2026-12-17T07:00:00.000Z",
+   "status": "booked",
+   "remove_reason": null,
+   "remove_note": null,
+   "outcome": null,
+   "next_on": null,
+   "rec": {},
+   "notes": null,
+   "rebooked_from": null,
+   "created_at": "2026-12-14T05:20:00.000Z",
+   "created_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "updated_at": "2026-12-14T05:20:00.000Z",
+   "updated_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566"
+  },
+  {
+   "id": "ff34e285-95a9-5393-8ce6-670f57ddcf70",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "family_id": "0e72bdec-3fef-537c-bc79-2608c8175d57",
+   "student_id": "8de3d20f-59b8-5d88-aa19-1f80fb191cfd",
+   "class_label": "Kids Karate",
+   "at": "2026-12-15T07:00:00.000Z",
+   "status": "booked",
+   "remove_reason": null,
+   "remove_note": null,
+   "outcome": null,
+   "next_on": null,
+   "rec": {},
+   "notes": null,
+   "rebooked_from": null,
+   "created_at": "2026-12-10T14:00:00.000Z",
+   "created_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "updated_at": "2026-12-10T14:00:00.000Z",
+   "updated_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566"
+  },
+  {
+   "id": "7e5ec3a1-1e1f-53c7-b855-56aa05f191d3",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "family_id": "78929229-ea22-5fb6-8b62-8ddd44fc7421",
+   "student_id": "c9f91f14-5e7f-55fb-b633-090747ec83dd",
+   "class_label": "Little Dragons",
+   "at": "2026-12-13T06:00:00.000Z",
+   "status": "attended",
+   "remove_reason": null,
+   "remove_note": null,
+   "outcome": null,
+   "next_on": "2026-12-16",
+   "rec": {},
+   "notes": null,
+   "rebooked_from": null,
+   "created_at": "2026-12-06T14:00:00.000Z",
+   "created_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "updated_at": "2026-12-06T14:00:00.000Z",
+   "updated_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566"
+  },
+  {
+   "id": "26388247-e5b8-539b-b201-d87b58538d4f",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "family_id": "c45a5f44-be6e-501f-96c1-6d075d8c9020",
+   "student_id": "d8a3013a-fa1e-5b5a-b51c-d4b4dbdfa874",
+   "class_label": "Kids Karate",
+   "at": "2026-12-10T07:00:00.000Z",
+   "status": "attended",
+   "remove_reason": null,
+   "remove_note": null,
+   "outcome": "rec_sent",
+   "next_on": null,
+   "rec": {},
+   "notes": null,
+   "rebooked_from": null,
+   "created_at": "2026-12-03T14:00:00.000Z",
+   "created_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "updated_at": "2026-12-03T14:00:00.000Z",
+   "updated_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566"
+  },
+  {
+   "id": "c6a01d13-6653-5719-9321-7ae72c5c3ad9",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "family_id": "edaa1d09-2364-57ac-8f62-4614ea7b42bf",
+   "student_id": "383ef2b6-b06a-5705-a7aa-b5eecd3eacc9",
+   "class_label": "Little Dragons",
+   "at": "2026-12-14T06:00:00.000Z",
+   "status": "absent",
+   "remove_reason": null,
+   "remove_note": null,
+   "outcome": null,
+   "next_on": "2026-12-16",
+   "rec": {},
+   "notes": null,
+   "rebooked_from": null,
+   "created_at": "2026-12-08T14:00:00.000Z",
+   "created_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "updated_at": "2026-12-08T14:00:00.000Z",
+   "updated_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566"
+  }
+ ],
+ "fd_contacts": [
+  {
+   "id": "4ce0c762-15aa-58f0-b3c7-7d4bbee3c52e",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "family_id": "c45a5f44-be6e-501f-96c1-6d075d8c9020",
+   "trial_id": "26388247-e5b8-539b-b201-d87b58538d4f",
+   "outcome": "rec_sent",
+   "note": "Loved it. Twice a week recommended.",
+   "next_on": null,
+   "at": "2026-12-10T08:00:00.000Z",
+   "by": "ed220b26-89a2-5553-8d1d-a91f1c12f566"
+  },
+  {
+   "id": "d1a02629-ccab-59e3-be70-93c3e1ae911c",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "family_id": "edaa1d09-2364-57ac-8f62-4614ea7b42bf",
+   "trial_id": "c6a01d13-6653-5719-9321-7ae72c5c3ad9",
+   "outcome": "no_answer",
+   "note": null,
+   "next_on": "2026-12-16",
+   "at": "2026-12-14T08:00:00.000Z",
+   "by": "ed220b26-89a2-5553-8d1d-a91f1c12f566"
+  }
+ ],
+ "fd_enrolments": [
+  {
+   "id": "bd3df59a-94ec-5bb7-8ed8-c7f84a71a563",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "family_id": "c45a5f44-be6e-501f-96c1-6d075d8c9020",
+   "token": "f9ef7a02-db1c-5c11-bf80-2f016276b013",
+   "plan": {
+    "students": [
+     {
+      "id": "d8a3013a-fa1e-5b5a-b51c-d4b4dbdfa874",
+      "name": "Leo Brown (sample)",
+      "membership": "Twice a week",
+      "weekly": 42,
+      "program": "Kids Karate"
+     }
+    ],
+    "startup": 99,
+    "start_on": "2026-12-18",
+    "promo": "First month half price",
+    "note": ""
+   },
+   "status": "signed",
+   "draft": {},
+   "submitted": {
+    "first_name": "Taylor",
+    "last_name": "Brown",
+    "mobile": "0400 111 204",
+    "email": "taylor.brown@example.com",
+    "address": "1 Sample Street, Brisbane",
+    "emergency_name": "Pat Brown",
+    "emergency_phone": "0400 111 299",
+    "heard": "Google Maps",
+    "students": [
+     {
+      "id": "d8a3013a-fa1e-5b5a-b51c-d4b4dbdfa874",
+      "name": "Leo Brown (sample)",
+      "dob": "2016-06-30",
+      "program": "Kids Karate",
+      "days": "Mon and Thu",
+      "medical": "Mild asthma: has a puffer in his bag"
+     }
+    ]
+   },
+   "terms_id": "ddda2abf-67a0-513b-8dfc-41e84f3ac6ef",
+   "signed_name": "Taylor Brown",
+   "signature": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAAAyCAAAAAD+Co+5AAABLklEQVR4nO2YQRaCQAxDOcnc/5a6URmgTdpUxMdrdthJ81Vkpi6PP9dyNQBTA1bVgFU1YFUNWFUDVnUbwPFSOkD1vRUEHEMjHKrxoxDg1D4XtBplwgjgpnkmaLM2YZyXBgB3neNBqnHkAA99o0G6cb4IAPJk2ycbN1cU0OoZCTLXCEYGaLcMBNkrAr7dEgLokVBCr059+wUMMF1wcmjB64sBQTcYBDAw4bEIAVEzGCTXcoDkzYJPCflA1WoJAWEOuD8JYOrGBoD0kSD/wj2j9aIPyJ91335G5gD13YL7MtuTB6jvt6rPMTqAZ59Y4j4b8BdnvqDPBFRPzZlzffS0PQGK48M8r2SMwXllBixPbqoPGeevuDj6njMz3+afhcvUgFU1YFUNWFUDVtWAVT0BeJosayUiUeIAAAAASUVORK5CYII=",
+   "signed_at": "2026-12-15T10:00:00.000Z",
+   "photo_ok": true,
+   "payment_done_at": null,
+   "payment_done_by": null,
+   "expires_at": "2027-01-08T14:00:00.000Z",
+   "created_at": "2026-12-10T14:00:00.000Z",
+   "created_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "updated_at": "2026-12-15T10:00:00.000Z",
+   "updated_by": null
+  }
+ ],
+ "fd_holds": [
+  {
+   "id": "2e333cce-c5f0-54dd-9357-8dbc12690c69",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "family_id": "af401871-654c-55f9-b291-3076c5bf403e",
+   "student_ids": [
+    "b8b18597-1054-5d73-a4f2-7d619745c06e",
+    "61ab0f6d-85d0-5f7a-980c-d8564da32cf8"
+   ],
+   "reason": "away",
+   "reason_note": null,
+   "certificate": null,
+   "offered": "Make-up classes",
+   "start_on": "2026-12-26",
+   "back_on": "2027-01-16",
+   "their_words": "We are visiting family overseas for three weeks over the holidays.",
+   "staff_notes": "Offered make-ups first; they would rather pause.",
+   "dealt_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "within_terms": false,
+   "status": "pending",
+   "token": "009e0985-048e-58f8-8c82-5c6bc877955b",
+   "signed_name": null,
+   "signature": null,
+   "signed_at": null,
+   "decided_by": null,
+   "decided_at": null,
+   "created_at": "2026-12-15T00:00:00.000Z",
+   "created_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "updated_at": "2026-12-15T00:00:00.000Z",
+   "updated_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566"
+  }
+ ],
+ "fd_cancels": [
+  {
+   "id": "77d4b5c1-81c4-57ed-855b-83b4d14e1a14",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "family_id": "27a0e22f-65b5-5385-82b4-8281899500b0",
+   "student_ids": [
+    "2fe56be0-c2e0-5759-bcf0-f588433744f6"
+   ],
+   "reason": "Class times don’t suit",
+   "their_words": "Noah has started weekend football and Saturdays were his day.",
+   "offered": "Change days or times",
+   "outcome": "cancelling",
+   "saved_with": null,
+   "notice_days": 30,
+   "notice_on": "2026-12-06",
+   "last_class_on": "2027-01-05",
+   "last_payment_on": "2027-01-05",
+   "uniform_balance": null,
+   "early_stop": false,
+   "status": "notice",
+   "staff_notes": null,
+   "dealt_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "token": "4633e4f5-9f91-5b55-a63d-6bd4d56be775",
+   "signed_name": "Casey Jones",
+   "signature": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAKAAAAAyCAAAAAD+Co+5AAABLklEQVR4nO2YQRaCQAxDOcnc/5a6URmgTdpUxMdrdthJ81Vkpi6PP9dyNQBTA1bVgFU1YFUNWFUDVnUbwPFSOkD1vRUEHEMjHKrxoxDg1D4XtBplwgjgpnkmaLM2YZyXBgB3neNBqnHkAA99o0G6cb4IAPJk2ycbN1cU0OoZCTLXCEYGaLcMBNkrAr7dEgLokVBCr059+wUMMF1wcmjB64sBQTcYBDAw4bEIAVEzGCTXcoDkzYJPCflA1WoJAWEOuD8JYOrGBoD0kSD/wj2j9aIPyJ91335G5gD13YL7MtuTB6jvt6rPMTqAZ59Y4j4b8BdnvqDPBFRPzZlzffS0PQGK48M8r2SMwXllBixPbqoPGeevuDj6njMz3+afhcvUgFU1YFUNWFUDVtWAVT0BeJosayUiUeIAAAAASUVORK5CYII=",
+   "signed_at": "2026-12-06T09:00:00.000Z",
+   "decided_by": null,
+   "decided_at": null,
+   "created_at": "2026-12-06T08:00:00.000Z",
+   "created_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "updated_at": "2026-12-06T09:00:00.000Z",
+   "updated_by": null
+  }
+ ],
+ "ih_curriculum": [
+  {
+   "id": "d3c9f253-e7ce-5d55-971d-b2be9c1f6b53",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "program": "Kids Karate",
+   "belt": "White",
+   "ord": 0,
+   "min_classes": 24,
+   "next_belt": "Yellow",
+   "sections": [
+    {
+     "name": "Stances",
+     "moves": [
+      {
+       "name": "Ready stance",
+       "video": ""
+      },
+      {
+       "name": "Front stance",
+       "video": ""
+      },
+      {
+       "name": "Horse stance",
+       "video": ""
+      }
+     ]
+    },
+    {
+     "name": "Hand techniques",
+     "moves": [
+      {
+       "name": "Straight punch",
+       "video": ""
+      },
+      {
+       "name": "Rising block",
+       "video": ""
+      },
+      {
+       "name": "Downward block",
+       "video": ""
+      }
+     ]
+    },
+    {
+     "name": "Kicks",
+     "moves": [
+      {
+       "name": "Front snap kick",
+       "video": ""
+      },
+      {
+       "name": "Knee strike",
+       "video": ""
+      }
+     ]
+    },
+    {
+     "name": "Self defence",
+     "moves": [
+      {
+       "name": "Wrist release, same side",
+       "video": ""
+      },
+      {
+       "name": "Stranger danger: yell and run",
+       "video": ""
+      }
+     ]
+    },
+    {
+     "name": "Life skill",
+     "moves": [
+      {
+       "name": "Respect: bow on and off the mat",
+       "video": ""
+      }
+     ]
+    }
+   ],
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-11-25T14:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "71e4d17e-1504-5a15-ab93-0727c5300af6",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "program": "Kids Karate",
+   "belt": "Yellow",
+   "ord": 1,
+   "min_classes": 30,
+   "next_belt": "Orange",
+   "sections": [
+    {
+     "name": "Stances",
+     "moves": [
+      {
+       "name": "Back stance",
+       "video": ""
+      }
+     ]
+    },
+    {
+     "name": "Kicks",
+     "moves": [
+      {
+       "name": "Roundhouse kick",
+       "video": ""
+      },
+      {
+       "name": "Side kick",
+       "video": ""
+      }
+     ]
+    },
+    {
+     "name": "Forms",
+     "moves": [
+      {
+       "name": "First form",
+       "video": ""
+      }
+     ]
+    },
+    {
+     "name": "Life skill",
+     "moves": [
+      {
+       "name": "Focus: eyes, ears, body",
+       "video": ""
+      }
+     ]
+    }
+   ],
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-11-25T14:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "id": "0d53fabc-f157-535e-812f-a5e376f45ea0",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "program": "Kids Karate",
+   "belt": "Orange",
+   "ord": 2,
+   "min_classes": null,
+   "next_belt": "Green",
+   "sections": [
+    {
+     "name": "Stances",
+     "moves": []
+    },
+    {
+     "name": "Hand techniques",
+     "moves": []
+    },
+    {
+     "name": "Kicks",
+     "moves": []
+    },
+    {
+     "name": "Self defence",
+     "moves": []
+    },
+    {
+     "name": "Sparring",
+     "moves": []
+    },
+    {
+     "name": "Forms",
+     "moves": []
+    },
+    {
+     "name": "Life skill",
+     "moves": []
+    }
+   ],
+   "published": false,
+   "archived": false,
+   "updated_at": "2026-11-25T14:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  }
+ ],
+ "ih_staff": [
+  {
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "level": "Instructor",
+   "wwcc_number": "SAMPLE-0001",
+   "wwcc_expiry": "2027-01-25",
+   "first_aid_expiry": "2028-01-20",
+   "onboarding": {
+    "Welcome and tour": "2026-09-17",
+    "Working with children check number on file": "2026-09-17",
+    "Uniform issued": "2026-09-17",
+    "How a class runs": "2026-09-22",
+    "The curriculum": "2026-09-27"
+   },
+   "signoffs": {
+    "Kids Karate": {
+     "Course done": "2026-09-27",
+     "Shadowed 4 classes": "2026-10-07",
+     "Taught 2 parts with feedback": "2026-10-17"
+    }
+   },
+   "updated_at": "2026-11-25T14:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "level": "Head instructor",
+   "wwcc_number": "SAMPLE-0002",
+   "wwcc_expiry": "2028-11-15",
+   "first_aid_expiry": "2026-12-11",
+   "onboarding": {},
+   "signoffs": {},
+   "updated_at": "2026-11-25T14:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  }
+ ],
+ "ih_audits": [
+  {
+   "id": "1607e0d4-b1da-5e44-bdda-bee1548a756b",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "class_label": "Kids Karate 5pm",
+   "on_day": "2026-12-02",
+   "scores": {},
+   "pct": 81,
+   "notes": "Great energy. Tighten the warm-up and use names more.",
+   "created_at": "2026-12-01T14:00:00.000Z",
+   "created_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  }
+ ],
+ "ih_incidents": [
+  {
+   "id": "86dc2367-8de4-5de8-9d19-cb6f62df314c",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "kind": "Injury",
+   "severity": "minor",
+   "at": "2026-12-12T07:25:00.000Z",
+   "place": "Kids Karate 5pm",
+   "person_name": "Ella Smith (sample)",
+   "person_type": "student",
+   "person_age": 11,
+   "what": "Rolled her ankle landing a jumping kick on the mat edge.",
+   "injury": "Sore ankle, no swelling",
+   "body_part": "Left ankle",
+   "first_aid": "Ice pack and rest",
+   "first_aid_by": "Drew Walker",
+   "ambulance": false,
+   "hospital": false,
+   "witnesses": "Class assistant",
+   "parent_told": {
+    "how": "person",
+    "when": "",
+    "by": "Drew Walker",
+    "said": "Thanked us, will rest it."
+   },
+   "child_safety": false,
+   "notifiable": false,
+   "regulator_ref": null,
+   "actions": "Mats pushed together before kicking drills.",
+   "status": "reviewed",
+   "void_reason": null,
+   "reviewed_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "reviewed_at": "2026-12-12T23:00:00.000Z",
+   "created_at": "2026-12-12T08:00:00.000Z",
+   "created_by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "updated_at": "2026-12-12T23:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
   }
  ]
 }

@@ -287,3 +287,18 @@ details.signup summary{cursor:pointer;color:var(--lime);font-weight:600}
 .quicknew{border-color:var(--lime)}
 .msheet .install{width:100%;margin-top:10px}.side .me .install{display:block;margin-top:6px}
 .steps-ios{padding-left:20px;margin:0}
+/* Admin Hub end to end and Instructor Hub records (0014) */
+.three{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}.tile .facts{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+.kidrow{border:1px solid var(--line-2);border-radius:10px;padding:8px 12px;margin:6px 0}
+.radios{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:4px 12px}.chips{gap:6px}
+.reasons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px}
+.reason{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line-2);border-radius:10px;padding:10px 12px;cursor:pointer;font-weight:400}
+.reason input{margin-top:4px}.reason>span{display:flex;flex-direction:column;gap:4px}.reason:has(input:checked){border-color:var(--lime);background:var(--brand-soft)}
+.reason .say{font-size:13px;color:var(--ink-2);font-style:italic}
+img.sig{max-width:320px;width:100%;background:#fff;border-radius:8px;border:1px solid var(--line-2)}
+.moves{margin:4px 0 8px;padding-left:18px;font-size:14px}.lesson h4{margin:10px 0 2px;font-size:13px;color:var(--ink-2)}
+details.card>summary{cursor:pointer;font-weight:600}
+.item.muted .t{color:var(--ink-2)}button.item{color:inherit;font:inherit}
+input[type=search]{min-width:min(100%,280px)}
+.item{flex-wrap:wrap}.item>.grow{flex:1 1 auto;min-width:min(100%,220px)}

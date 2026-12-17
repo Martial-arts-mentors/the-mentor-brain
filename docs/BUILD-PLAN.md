@@ -185,11 +185,19 @@ Each phase ends with something Mark can use. Screens are previewed on Mark's log
 
 ### MAM Hub version 1 (Mark's brief) — built 17 Dec 2026
 - The school's view is now the hub: the brain with every module around it, lit when the school has it. MAM switches modules on as they are built; schools start them themselves (Stripe, with free trials and founding prices) or ask about them.
-- Setup wizard, Instructor Hub, Admin Hub, typed-in weekly scorecards with owner targets and rewards, the owner's view of who is trained, MAM's hub content and a monthly summary on Clients. No student data. Installable on a phone.
+- Setup wizard, Instructor Hub, Admin Hub, typed-in weekly scorecards with owner targets and rewards, the owner's view of who is trained, MAM's hub content and a monthly summary on Clients. No student data (added later, see below). Installable on a phone.
 - D4 answered: GHL keeps selling, but **Stripe is the access switch**: its events unlock and lock modules for sales made in GHL too, matched to a school by the buyer's email (a new buyer gets a new school).
 - One Supabase project and one app for MAM and every school (roles decide what each person sees). AMA OS and ADA Hub stay separate.
 - The School OS is parked: hidden unless MAM has set a school to it.
 - Next: content (MAM checks and publishes the starter drafts, adds the course videos), SMS sign-in, push notifications, the AI help assistant, then the next modules (Grading, Member Hub app).
+
+### Hubs built out end to end (after AMA OS) — built 17 Dec 2026
+- **Admin Hub** now runs the front desk from first enquiry to the end of a membership: fact finding and trial booking from the school's timetable, trial outcomes and follow-up calls, digital enrolment with terms and a signature, the family card, holds checked against the school's rules, and cancellations with the save conversation and notice worked out. Billing stays in each school's own provider: staff mark when they have set it up, paused or stopped it.
+- **Instructor Hub** adds the curriculum by program and belt, instructor records (level, WWCC, first aid, onboarding, sign-offs, class audits), monthly themes, and safety (numbers, protocol, incident reports).
+- Everything the school says or charges is set by the owner in Settings; the starting wording and lists are generic examples, with no AMA names or figures.
+- Families fill in forms on a page under the school's own brand (`family.html`, through `mb-family`). Links are sent by staff from their own phone or email; MAM Hub still sends nothing itself.
+- This is the first time hubs hold student data, so it follows School OS: only the school's own team can read it; MAM can't.
+- Next: send the links through the school's GHL once wording is approved, grading from the curriculum, and the Member Hub app.
 
 **Not built:** a replacement for the Skool community. Skool stays, and Mentor Brain links to it.
 

@@ -54,7 +54,7 @@
 
   // ---------------- demo (this browser only) ----------------
   function local() {
-    const KEY = 'mentor-brain-demo-v17', AS = 'mentor-brain-demo-as';
+    const KEY = 'mentor-brain-demo-v18', AS = 'mentor-brain-demo-as';
     let D = null;
     const save = () => localStorage.setItem(KEY, JSON.stringify(D));
     const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(16).slice(2) + Date.now());
@@ -105,7 +105,7 @@
       }
     }
     // What 0014 does on the front desk and instructor tables: who changed it and when, tokens that never change, defaults.
-    const DESK = ['hub_config', 'fd_families', 'fd_trials', 'fd_terms', 'fd_enrolments', 'fd_holds', 'fd_cancels', 'ih_curriculum', 'ih_staff', 'ih_audits', 'ih_incidents', 'bp_bookings', 'hc_camps', 'hc_bookings', 'pl_lessons', 'gr_events', 'gr_entries'];
+    const DESK = ['hub_config', 'fd_families', 'fd_trials', 'fd_terms', 'fd_enrolments', 'fd_holds', 'fd_cancels', 'ih_curriculum', 'ih_staff', 'ih_audits', 'ih_incidents', 'bp_bookings', 'hc_camps', 'hc_bookings', 'pl_lessons', 'gr_events', 'gr_entries', 'kc_setup', 'kc_plans'];
     function deskStamp(t, r, before) {
       const now = new Date().toISOString(), me = meId();
       if (before) {
@@ -116,7 +116,7 @@
         if (['fd_enrolments', 'fd_holds', 'fd_cancels', 'bp_bookings', 'hc_bookings', 'pl_lessons', 'gr_entries'].includes(t)) r.token = r.token || uid();
         const dflt = { hub_config: { cfg: {} }, fd_families: { factfind: {}, archived: false }, fd_trials: { status: 'booked', rec: {} }, fd_enrolments: { status: 'sent', draft: {}, plan: {}, expires_at: new Date(Date.now() + 30 * 864e5).toISOString() },
           fd_holds: { status: 'pending', within_terms: true }, fd_cancels: { notice_days: 30, early_stop: false }, ih_curriculum: { sections: [], published: false, archived: false }, ih_staff: { onboarding: {}, signoffs: {} },
-          ih_incidents: { status: 'open', parent_told: {}, ambulance: false, hospital: false, child_safety: false, notifiable: false }, ih_audits: { scores: {} }, bp_bookings: { status: 'requested', source: 'online', package: {}, staff_ids: [], checklist: {}, archived: false }, hc_camps: { open: false, archived: false }, pl_lessons: { status: 'booked', source: 'online', lesson: {}, archived: false }, gr_events: { status: 'planned', programs: [], archived: false }, gr_entries: { reply: 'waiting', scores: {}, belt_done: false, archived: false }, hc_bookings: { status: 'booked', source: 'online', attendance: {}, whole: false, photo_ok: false, archived: false } }[t] || {};
+          ih_incidents: { status: 'open', parent_told: {}, ambulance: false, hospital: false, child_safety: false, notifiable: false }, ih_audits: { scores: {} }, bp_bookings: { status: 'requested', source: 'online', package: {}, staff_ids: [], checklist: {}, archived: false }, hc_camps: { open: false, archived: false }, pl_lessons: { status: 'booked', source: 'online', lesson: {}, archived: false }, gr_events: { status: 'planned', programs: [], archived: false }, gr_entries: { reply: 'waiting', scores: {}, belt_done: false, archived: false }, kc_setup: { terms: [], map: {} }, kc_plans: { archived: false }, hc_bookings: { status: 'booked', source: 'online', attendance: {}, whole: false, photo_ok: false, archived: false } }[t] || {};
         Object.entries(dflt).forEach(([k, v]) => { if (r[k] == null) r[k] = v; });
       }
       // What 0027's guard does: when a result is recorded, who and when.

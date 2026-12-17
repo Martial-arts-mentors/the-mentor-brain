@@ -24,7 +24,7 @@ const fmtShort = s => { if (!s) return ''; const d = parse(s); return `${d.getDa
 const ago = s => { const n = daysBetween(s.slice(0, 10), today()); return n <= 0 ? 'today' : n === 1 ? 'yesterday' : n < 14 ? n + ' days ago' : fmtShort(s); };
 const PLAN = { platinum: 'Platinum', program: 'Program', trial: 'Trial' };
 const STATUS = { active: 'Active', paused: 'Paused', ended: 'Ended' };
-const CONN = { none: 'Not connected', native: 'School OS', ama_os: 'AMA OS', ada_hub: 'ADA Hub' };
+const CONN = { none: 'Typed in by MAM', native: 'From their School OS', ama_os: 'Typed in by MAM', ada_hub: 'Typed in by MAM' }; // ama_os/ada_hub: old values, no longer offered
 const MAMROLE = { owner: 'MAM owner', admin: 'MAM admin', coach: 'MAM coach' };
 const SROLE = { owner: 'Owner', admin: 'Admin', instructor: 'Instructor', desk: 'Front desk' };
 const SIDE = { school: 'School', mam: 'MAM' };
@@ -51,6 +51,7 @@ const ICON = {
   party: '<path d="M4 21h16v-8H4z"/><path d="M4 16h16"/><path d="M12 13V9"/><path d="M12 9c-1.2-1-1.2-2.6 0-4 1.2 1.4 1.2 3 0 4z"/>',
   camp: '<path d="M3 20h18"/><path d="M12 4L4 20M12 4l8 16"/><path d="M12 13l-3 7h6z"/>',
   lessons: '<circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="7" r="2.5"/><path d="M3.5 20v-3a4.5 4.5 0 0 1 9 0v3M11.5 20v-3a4.5 4.5 0 0 1 9 0v3"/>',
+  kc: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h5"/>',
   grading: '<circle cx="12" cy="9" r="5"/><path d="M8.5 12.5L7 21l5-2.5 5 2.5-1.5-8.5"/>',
   bm: '<path d="M4 5.5C6.5 4.3 9.5 4.3 12 6c2.5-1.7 5.5-1.7 8-.5V19c-2.5-1.2-5.5-1.2-8 .5-2.5-1.7-5.5-1.7-8-.5z"/><path d="M12 6v13.5"/>'
 };
@@ -206,7 +207,7 @@ addEventListener('appinstalled', () => { installEvt = null; if (S.me) { draw(); 
 const NAV_MAM = [['clients', 'Clients'], ['actions', 'Actions'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['addons', 'Add-ons'], ['hubadmin', 'Hub content'], ['practice', 'Practice'], ['templates', 'Templates'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
 const PARENT = { setup: 'clients', school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice', tpl: 'clients' };
 // Each add-on a school has switched on gets its own place in the menu (built ones only), after "Add-ons".
-const ADDON_NAV = [['birthday_party', 'party', 'Birthday parties'], ['holiday_camp', 'camp', 'Holiday camps'], ['private_lessons', 'lessons', 'Private lessons'], ['grading', 'grading', 'Gradings']];
+const ADDON_NAV = [['birthday_party', 'party', 'Birthday parties'], ['holiday_camp', 'camp', 'Holiday camps'], ['private_lessons', 'lessons', 'Private lessons'], ['grading', 'grading', 'Gradings'], ['kids_curriculum', 'kc', 'Kids curriculum']];
 const addonNav = () => ADDON_NAV.filter(([key]) => schoolsOf(S.me.id).some(x => x.s.status !== 'ended' && hasSys(x.s.id, key))).map(([, k, t]) => [k, t]);
 const PARENT_SCHOOL = { fam: 'ahub', setup: 'hub', plans: 'hub', quick: 'hub', tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
 function shell(inner) {
@@ -307,7 +308,7 @@ function vSchool(id) {
   const s = S._s[id]; if (!s) return head('School not found', '', '', ['clients', 'Clients']);
   const h = health(id), team = teamOf(id), c = S._p[s.coach_id], oc = openCall(id), g = S._g[s.ghl_contact_id];
   const facts = [['Plan', PLAN[s.plan]], ['Status', STATUS[s.status]], ['Coach', c ? c.name : 'No coach yet'], ['With MAM since', fmtD(s.started) || '–'],
-    ['Business Mastery', s.bm_week ? 'Week ' + s.bm_week : '–'], ['Connected system', CONN[s.connection]]];
+    ['Business Mastery', s.bm_week ? 'Week ' + s.bm_week : '–'], ['Weekly numbers', CONN[s.connection] || CONN.none]];
   const done = actionsOf(id, 'done').slice(0, 5);
   return head(s.name, esc([s.city, ownerOf(id) && 'Owner: ' + ownerOf(id).name].filter(Boolean).join(' · ')),
     `${isSuper() ? `<button class="btn" data-act="act-as" data-id="${id}">Open as owner</button>` : ''}<button class="btn" data-act="school-edit" data-id="${id}">Edit school</button>${oc ? `<a class="btn pri" href="#call/${oc.id}">Back to the open call</a>` : `<button class="btn pri" data-act="call-start" data-id="${id}">Start a coaching call</button>`}`, ['clients', 'Clients']) +
@@ -447,7 +448,7 @@ function schoolForm(s = {}) {
       <label>Status<select name="status">${opts(STATUS, s.status || 'active')}</select></label></div>
     <div class="two"><label>Coach<select name="coach_id"><option value="">No coach yet</option>${coaches.map(p => `<option value="${p.id}"${p.id === s.coach_id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
       <label>Business Mastery week<input type="number" min="1" name="bm_week" value="${esc(s.bm_week || '')}"></label></div>
-    <label>Connected system<select name="connection">${opts(s.connection === 'native' ? CONN : { none: CONN.none, ama_os: CONN.ama_os, ada_hub: CONN.ada_hub }, s.connection || 'none')}</select></label>
+    <label>Weekly numbers<select name="connection">${opts({ none: CONN.none, native: CONN.native }, s.connection === 'native' ? 'native' : 'none')}</select><small class="muted">From their School OS fills them in from the roll each week.</small></label>
     <label>Notes<textarea name="notes" rows="3">${esc(s.notes)}</textarea></label>
     <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div>
   </form>`;
@@ -1323,7 +1324,7 @@ function vMySchool() {
 // ---------- MAM Hub version 1: the hub map, setup wizard, Instructor Hub, Admin Hub, plans (Mark's brief, Dec 2026) ----------
 // Staff details only: nothing here holds student or family data. Every school's content is its own copy, changed by its owner.
 const TIER = { included: 'Included with Business Mastery', core: 'Core upgrade', addon: 'Add-on: ready to switch on', dfy: 'Done-for-you upgrade', live: 'Live training, run by MAM' };
-const BUILT = { birthday_party: sid => '#party/' + sid, holiday_camp: sid => '#camp/' + sid, private_lessons: sid => '#lessons/' + sid, grading: sid => '#grading/' + sid, member_app: sid => (hasSys(sid, 'admin_hub') ? '#ahub/' + sid + '/members' : ''), hub: sid => '#school', instructor_hub: sid => '#ihub/' + sid, admin_hub: sid => '#ahub/' + sid, sales_lab: () => '#practice', instructor_academy: () => '#learn', mentoring: () => '#school' };
+const BUILT = { birthday_party: sid => '#party/' + sid, holiday_camp: sid => '#camp/' + sid, private_lessons: sid => '#lessons/' + sid, grading: sid => '#grading/' + sid, kids_curriculum: sid => '#kc/' + sid, member_app: sid => (hasSys(sid, 'admin_hub') ? '#ahub/' + sid + '/members' : ''), hub: sid => '#school', instructor_hub: sid => '#ihub/' + sid, admin_hub: sid => '#ahub/' + sid, sales_lab: () => '#practice', instructor_academy: () => '#learn', mentoring: () => '#school' };
 const IMET = [['classes', 'Classes taught'], ['trial_classes', 'Trial classes taught'], ['trial_joins', 'Trial students who joined'], ['retention_calls', 'Absent students called'], ['parent_chats', 'Parent conversations'], ['training_mins', 'Minutes of training done']];
 const AMET = [['leads', 'New leads'], ['booked', 'Trials booked'], ['showed', 'Trials that came'], ['joined', 'Joined'], ['holds_saved', 'Holds and cancels saved'], ['calls', 'Follow-up calls made']];
 const RATES = [['booked', 'leads', 'Leads booked'], ['showed', 'booked', 'Trials that came'], ['joined', 'showed', 'Trials who joined']];
@@ -1449,7 +1450,9 @@ function guideTasks(sid) {
     S.plans.length && { k: 'plan', t: 'Your plan', why: 'Choose or check your MAM plan.', mins: 1, done: live },
   ].filter(Boolean);
 }
-const guideNext = (sid, after) => { const T = guideTasks(sid), i = T.findIndex(x => x.k === after); return (T.slice(i + 1).find(x => !x.done) || T.find(x => !x.done) || {}).k || null; };
+// The next step still to do after this one, passing over this one and any left for later; none left: all close.
+const guideNext = (sid, after) => { const T = guideTasks(sid), i = T.findIndex(x => x.k === after), skip = S.guideLater || new Set(), ok = x => !x.done && x.k !== after && !skip.has(x.k);
+  return (T.slice(i + 1).find(ok) || T.find(ok) || {}).k || null; };
 function guideNudge(sid) {
   const st = setupOf(sid); if (st && st.done_at) return '';
   const T = guideTasks(sid), n = T.filter(x => x.done).length;
@@ -1490,7 +1493,7 @@ function vSetup(sid) {
   const s = S._s[sid];
   if (!s || !leads(sid)) return head('Get your school ready', '', '', ['hub', 'My Hub']) + '<div class="card"><p>Only the school’s owner can set it up.</p></div>';
   const T = guideTasks(sid), n = T.filter(x => x.done).length, st = setupOf(sid) || {};
-  if (!T.some(x => x.k === S.guideOpen)) S.guideOpen = (T.find(x => !x.done) || {}).k || null;
+  if (S.guideOpen !== null && !T.some(x => x.k === S.guideOpen)) S.guideOpen = (T.find(x => !x.done) || {}).k || null; // null: the owner closed them all
   const left = T.filter(x => !x.done).reduce((a, x) => a + x.mins, 0);
   const top = n === T.length
     ? `<div class="card gready"><h2>You’re ready</h2><p>Everything’s set up. Change any of it later in setup or the Admin Hub’s Settings.</p>
@@ -1730,7 +1733,7 @@ function itemForm(it) {
 
 // ---------- MAM: hub content, systems and requests ----------
 function vHubAdmin() {
-  const tabs = [['lesson', 'Lesson plans'], ['script', 'Scripts'], ['check', 'Checklist'], ['systems', 'Systems'], ['requests', 'Requests']];
+  const tabs = [['lesson', 'Lesson plans'], ['script', 'Scripts'], ['check', 'Checklist'], ['kids', 'Kids curriculum'], ['systems', 'Systems'], ['requests', 'Requests']];
   if (!tabs.some(([k]) => k === S.haTab)) S.haTab = 'lesson';
   const open = S.sysReq.filter(r => r.status === 'open');
   const adm = isMamAdmin(), k = S.haTab;
@@ -1741,6 +1744,8 @@ function vHubAdmin() {
       ${Object.entries(g).map(([sec, xs]) => `<h3>${esc(sec)}</h3><div class="card list">${xs.map(t => `<div class="item"><span class="grow"><span class="t">${esc(t.title)}</span><span class="s">${esc(t.kind === 'script' ? CHANNEL[(t.fields || {}).channel] || '' : t.kind === 'lesson' ? (t.fields || {}).focus || '' : '')} · used by ${(S.items || []).filter(i => i.source_id === t.id).length}</span></span>
         ${t.published ? pill('Published', 'ok') : pill('Draft', 'warn')}${adm ? `<button class="link" data-act="item-edit" data-id="${t.id}">Edit</button>` : ''}</div>`).join('')}</div>`).join('') || '<div class="card"><div class="empty">None yet.</div></div>'}
       <p class="muted small">Schools copy published ones into their hub and change them as they like. Changing one here doesn’t change schools’ copies; new ones show up for them to add.</p>`;
+  } else if (k === 'kids') {
+    body = kcMamTab();
   } else if (k === 'systems') {
     body = `<div class="card"><div class="tablewrap"><table class="nums"><thead><tr><th>Module</th><th>Type</th><th>Price</th><th>Paid for by</th><th>With Platinum</th><th>Schools with it</th><th></th></tr></thead><tbody>
       ${S.hubSys.map(h => `<tr><td><b>${esc(h.name)}</b>${h.active ? '' : ' ' + pill('Hidden')}<br><span class="muted small">${esc(h.blurb)}</span></td><td>${esc(TIER[h.tier])}</td><td>${esc(sysPrice(h) || (h.tier === 'included' ? 'Included' : '–'))}</td>
@@ -1804,7 +1809,7 @@ const HUB_ACT = {
   targets: el => targetsForm(el.dataset.id, el.dataset.hub),
   copy: el => { navigator.clipboard.writeText(el.dataset.text).then(() => toast('Copied'), () => toast('Couldn’t copy')); },
   'guide-open': el => { S.guideOpen = S.guideOpen === el.dataset.k && !el.dataset.school ? null : el.dataset.k; if (el.dataset.school) go('setup/' + el.dataset.school); else draw(); },
-  'guide-skip': el => { const sid = (location.hash.split('/')[1] || ''); S.guideOpen = guideNext(sid, el.dataset.k); draw(); window.scrollTo(0, 0); },
+  'guide-skip': el => { const sid = (location.hash.split('/')[1] || ''); (S.guideLater = S.guideLater || new Set()).add(el.dataset.k); S.guideOpen = guideNext(sid, el.dataset.k); draw(); window.scrollTo(0, 0); toast('Left for later. It stays on the list.'); },
   'guide-belts': () => { document.querySelectorAll('.se-rows[data-key=programs] [data-c=belts]').forEach(t => { if (!t.value.trim()) t.value = BELTS.join('\n'); }); },
   'staff-remove': el => busy(el, async () => { if (!confirm('Take them off the team? Their training record stays.')) return; await DB.rpc('hub_remove_staff', { p_school: el.dataset.school, p_person: el.dataset.person }); await refresh(); }),
   'starter-load': el => busy(el, async () => { await loadStarter(); await refresh(); toast('Starter drafts added. Check them, then publish.'); })
@@ -1983,10 +1988,12 @@ const DESK_DEFAULTS = {
 const LISTKEYS = ['promos', 'reasons', 'timeframes', 'heard', 'hold_offers', 'themes', 'curriculum_sections', 'onboarding', 'audit_items', 'signoff_steps', 'levels', 'incident_kinds'];
 const DESK_TABLES = ['hub_config', 'fd_families', 'fd_trials', 'fd_contacts', 'fd_terms', 'fd_enrolments', 'fd_holds', 'fd_cancels', 'ih_curriculum', 'ih_staff', 'ih_audits', 'ih_incidents'];
 async function loadDesk() {
-  if (isMam()) { [...DESK_TABLES, 'mh_codes', 'mh_devices', 'mh_requests', 'mh_game', 'bp_bookings', 'hc_camps', 'hc_bookings', 'pl_teachers', 'pl_lessons', 'gr_events', 'gr_entries'].forEach(t => { S[t] = []; }); return; }
+  if (isMam()) { [...DESK_TABLES, 'mh_codes', 'mh_devices', 'mh_requests', 'mh_game', 'bp_bookings', 'hc_camps', 'hc_bookings', 'pl_teachers', 'pl_lessons', 'gr_events', 'gr_entries'].forEach(t => { S[t] = []; });
+    const kc = await Promise.all(['kc_library', 'kc_setup', 'kc_plans'].map(t => DB.all(t).catch(() => []))); [S.kc_library, S.kc_setup, S.kc_plans] = kc; return; }
   const mine = new Set(mySchoolIds());
-  const T = [...DESK_TABLES, ...MH_TABLES, 'bp_bookings', 'hc_camps', 'hc_bookings', 'pl_teachers', 'pl_lessons', 'gr_events', 'gr_entries'], got = await Promise.all(T.map(t => DB.all(t).catch(() => [])));
+  const T = [...DESK_TABLES, ...MH_TABLES, 'bp_bookings', 'hc_camps', 'hc_bookings', 'pl_teachers', 'pl_lessons', 'gr_events', 'gr_entries', 'kc_setup', 'kc_plans'], got = await Promise.all(T.map(t => DB.all(t).catch(() => [])));
   T.forEach((t, i) => { S[t] = got[i].filter(r => mine.has(r.school_id)); });
+  S.kc_library = [...mine].some(sid => hasSys(sid, 'kids_curriculum')) ? (await DB.all('kc_library').catch(() => [])).filter(x => x.published) : [];
   // what the database's policies do, for the demo: staff see their own records and the incidents they reported; leads see all
   if (DB.demo) {
     S.ih_staff = S.ih_staff.filter(r => leads(r.school_id) || r.person_id === S.me.id); S.ih_audits = S.ih_audits.filter(r => leads(r.school_id) || r.person_id === S.me.id);
@@ -2918,7 +2925,7 @@ function seRows(key, cols, rows, add = 'Add') {
 // A simple list: one thing per row.
 const seList = (key, label, items, add, ph = '') => seRows(key, [['v', label, 'text', ph, 'w']], (items || []).map(v => ({ v })), add);
 const seUrls = slug => slug ? [['Member app', slug + '/member'], ['Joining form', slug + '/join'], ['Party bookings', slug + '/party'], ['Holiday camps', slug + '/camp'], ['Private lessons', slug + '/lessons'], ['Links staff send', slug + '/enrol/…']].map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(siteRoot() + b)}</dd></div>`).join('') : '<div><dt>Not set</dt><dd>Add an address above.</dd></div>';
-const SLUG_NO = ['img', 'fonts', 'vendor', 'demo', 'starter', 'functions', 'api', 'app', 'admin', 'hub', 'www', 'member', 'join', 'enrol', 'hold', 'cancel', 'party', 'camp', 'lessons', 'grading', 'addons', 'family', 'index', 'sw', 'config', 'manifest', 'mam', 'login', 'help', 'assets', 'static'];
+const SLUG_NO = ['img', 'fonts', 'vendor', 'demo', 'starter', 'functions', 'api', 'app', 'admin', 'hub', 'www', 'member', 'join', 'enrol', 'hold', 'cancel', 'party', 'camp', 'lessons', 'grading', 'addons', 'kc', 'family', 'index', 'sw', 'config', 'manifest', 'mam', 'login', 'help', 'assets', 'static'];
 const SETSEC = [['school', 'Address and contact'], ['timetable', 'Timetable'], ['memberships', 'Memberships and offers'], ['trials', 'Trials and fact-find'], ['holds', 'Holds and cancellations'], ['payments', 'Payments'], ['messages', 'Messages'], ['terms', 'Terms']];
 function adminSettings(sid) {
   const c = cfgOf(sid), sec = SETSEC.some(([k]) => k === S.setSec) ? S.setSec : 'school', t = latestTerms(sid);
@@ -4061,6 +4068,164 @@ Object.assign(HUB_FORMS, {
     await refresh(); toast('Saved'); grEntry(x.id); }
 });
 
+// ---------- Kids Curriculum Library (done for you): MAM's full-year kids plans, set up for each school ----------
+const KC_AGES = [['little', 'Ages 3 to 5'], ['kids', 'Ages 6 to 9'], ['juniors', 'Ages 10 to 13']];
+const KC_PARTS = [['warmup', 'Warm-up'], ['drills', 'Skill and drills'], ['game', 'Game'], ['chat', 'Mat chat'], ['cooldown', 'Cool-down'], ['gear', 'Gear']];
+const kcAge = a => (KC_AGES.find(x => x[0] === a) || [, a])[1];
+const kcSchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => x.s.status !== 'ended' && hasSys(x.s.id, 'kids_curriculum')).map(x => x.s));
+const kcSetup = sid => (S.kc_setup || []).find(x => x.school_id === sid);
+const kcPlans = (sid, prog) => (S.kc_plans || []).filter(p => p.school_id === sid && !p.archived && (!prog || p.program === prog));
+const kcProgs = sid => { const st = kcSetup(sid); return st && st.loaded_at ? Object.entries(st.map || {}).filter(([, a]) => KC_AGES.some(x => x[0] === a)).map(([name, age]) => ({ name, age })) : []; };
+const kcMon = d => addDays(d, (8 - parse(d).getDay()) % 7);
+const kcTermsDefault = () => { const t = today(), y = Number(t.slice(0, 4)) + (Number(t.slice(5, 7)) >= 11 ? 1 : 0);
+  return ['02-01', '04-26', '07-19', '10-11'].map(md => ({ start: kcMon(`${y}-${md}`), weeks: 10 })); };
+const kcDate = (sid, term, week) => { const t = ((kcSetup(sid) || {}).terms || [])[term - 1]; return t ? addDays(t.start, (week - 1) * 7) : ''; };
+// Which term and week it is now, from the school's term dates. In the holidays: week 1 of the next term.
+function kcNow(sid) {
+  const ts = (kcSetup(sid) || {}).terms || [], d = today();
+  for (let i = 0; i < ts.length; i++) { const end = addDays(ts[i].start, ts[i].weeks * 7);
+    if (d < ts[i].start) return { term: i + 1, week: 1, gap: ts[i].start };
+    if (d < end) return { term: i + 1, week: Math.floor((parse(d) - parse(ts[i].start)) / 6048e5) + 1 }; }
+  return { term: ts.length || 1, week: (ts[ts.length - 1] || {}).weeks || 1, after: true };
+}
+const kcPos = sid => (S.kcPos || {})[sid] || kcNow(sid);
+function kcStep(sid, n) {
+  const ts = (kcSetup(sid) || {}).terms || [], p = { ...kcPos(sid) }; p.gap = p.after = undefined; p.week += n;
+  if (p.week < 1) { if (p.term > 1) { p.term--; p.week = ts[p.term - 1].weeks; } else p.week = 1; }
+  if (p.week > ts[p.term - 1].weeks) { if (p.term < ts.length) { p.term++; p.week = 1; } else p.week = ts[p.term - 1].weeks; }
+  S.kcPos = { ...(S.kcPos || {}), [sid]: p };
+}
+const kcCard = (p, sid, edit) => `<section class="card stack kc-plan"><div class="row between"><div><h2>${esc(p.program)}: ${esc(p.title)}</h2>
+    <span class="muted small">${esc(kcAge(p.age))} · Term ${p.term}, week ${p.week}${kcDate(sid, p.term, p.week) ? ' · week of ' + esc(fmtShort(kcDate(sid, p.term, p.week))) : ''}${p.focus ? ' · ' + esc(p.focus) : ''}</span></div>
+    ${edit ? `<button type="button" class="chip" data-act="kc-edit" data-id="${p.id}">Edit</button>` : ''}</div>
+  <dl class="facts kc">${KC_PARTS.filter(([k]) => p[k]).map(([k, l]) => `<div><dt>${l}</dt><dd>${esc(p[k])}</dd></div>`).join('')}</dl>
+  ${p.notes ? `<p class="small"><b>Our notes:</b> ${esc(p.notes)}</p>` : ''}</section>`;
+
+function vKc(arg) {
+  const list = kcSchools();
+  if (!list.length) return head('Kids curriculum') + '<div class="card"><p>Your school doesn’t have the Kids Curriculum Library yet. Ask MAM about it on the Add-ons page.</p></div>';
+  const s = pickSchool(list, arg), sid = s.id, lead = leads(sid), st = kcSetup(sid), progs = kcProgs(sid);
+  const tabs = [['week', 'This week'], ['year', 'Full year'], ...(lead ? [['setup', 'Setup']] : [])];
+  if (!st || !st.loaded_at) S.kcTab = lead ? 'setup' : 'week';
+  if (!tabs.some(([k]) => k === S.kcTab)) S.kcTab = 'week';
+  const body = !st || !st.loaded_at ? (lead ? kcSetupForm(sid) : '<section class="card"><p>MAM is setting up your kids curriculum. Your plans will show here once it’s done.</p></section>')
+    : { week: () => kcWeek(sid), year: () => kcYear(sid), setup: () => kcSetupForm(sid) }[S.kcTab]();
+  return head('Kids curriculum', esc(brandOf(sid)) + (progs.length ? ' · ' + esc(progs.map(p => p.name).join(', ')) : ''), schoolSwitch(list, sid, 'kc'), ['hub/' + sid, 'My Hub'])
+    + (st && st.loaded_at ? `<nav class="ih-tabs" role="tablist" aria-label="Kids curriculum">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${S.kcTab === k}" data-act="kc-tab" data-v="${k}">${t}</button>`).join('')}</nav>` : '') + `<div>${body}</div>`;
+}
+function kcWeek(sid) {
+  const p = kcPos(sid), lead = leads(sid), progs = kcProgs(sid), d = kcDate(sid, p.term, p.week);
+  const plans = progs.map(g => kcPlans(sid, g.name).find(x => x.term === p.term && x.week === p.week) || { missing: true, program: g.name });
+  const now = kcNow(sid), isNow = now.term === p.term && now.week === p.week;
+  return `<section class="card row between"><div><b>Term ${p.term}, week ${p.week}</b><br><span class="muted small">${d ? 'Week of ' + esc(fmtD(d)) : ''}${isNow && now.gap ? ' · holidays now, term starts ' + esc(fmtShort(now.gap)) : isNow && !now.after ? ' · this week' : ''}</span></div>
+    <div class="row"><button class="btn" data-act="kc-step" data-v="-1" data-school="${sid}" aria-label="Last week">&larr;</button>${isNow ? '' : `<button class="btn" data-act="kc-now" data-school="${sid}">This week</button>`}<button class="btn" data-act="kc-step" data-v="1" data-school="${sid}" aria-label="Next week">&rarr;</button>
+      <button class="btn pri" data-act="kc-print" data-school="${sid}">Print</button></div></section>
+    ${plans.map(x => x.missing ? `<section class="card"><h2>${esc(x.program)}</h2><p class="muted small">No plan for this week.${lead ? ' Add one from the full year.' : ''}</p></section>` : kcCard(x, sid, lead)).join('') || '<section class="card"><p class="muted small">No programs are set up yet.</p></section>'}`;
+}
+function kcYear(sid) {
+  const progs = kcProgs(sid), prog = progs.some(g => g.name === S.kcProg) ? S.kcProg : (progs[0] || {}).name, lead = leads(sid), ts = (kcSetup(sid) || {}).terms || [], cur = kcNow(sid);
+  const ps = kcPlans(sid, prog);
+  return `${progs.length > 1 ? `<div class="cks">${progs.map(g => `<button type="button" class="chip${g.name === prog ? ' pri' : ''}" data-act="kc-prog" data-v="${esc(g.name)}">${esc(g.name)}</button>`).join('')}</div>` : ''}
+    ${ts.map((t, i) => { const xs = ps.filter(x => x.term === i + 1).sort((a, b) => a.week - b.week), focus = (xs[0] || {}).focus;
+      return `<details class="card"${cur.term === i + 1 ? ' open' : ''}><summary><b>Term ${i + 1}</b> <span class="muted small">${esc(fmtShort(t.start))} · ${t.weeks} weeks${focus ? ' · ' + esc(focus) : ''}</span></summary>
+        <div class="list">${Array.from({ length: t.weeks }, (_, w) => { const x = xs.find(v => v.week === w + 1), here = cur.term === i + 1 && cur.week === w + 1 && !cur.gap;
+          return `<div class="item"><span class="grow"><span class="t">Week ${w + 1}: ${x ? esc(x.title) : '<span class="muted">No plan</span>'}</span><span class="s">${esc(fmtShort(addDays(t.start, w * 7)))}${x && x.chat ? ' · ' + esc(x.chat.split(':')[0]) : ''}${x && x.notes ? ' · has notes' : ''}</span></span>
+            ${here ? pill('This week', 'ok') : ''}${x ? `<button type="button" class="chip" data-act="kc-open" data-id="${x.id}">Open</button>` : lead ? `<button type="button" class="chip" data-act="kc-edit" data-school="${sid}" data-prog="${esc(prog)}" data-term="${i + 1}" data-week="${w + 1}">Add</button>` : ''}</div>`; }).join('')}</div></details>`; }).join('')}`;
+}
+function kcSetupForm(sid, inModal) {
+  const st = kcSetup(sid) || {}, terms = (st.terms || []).length === 4 ? st.terms : kcTermsDefault(), map = st.map || {};
+  const progs = ((setupOf(sid) || {}).programs || []).filter(p => p.name);
+  const guess = n => /little|tiny|mini|cub|3|4|5/i.test(n) ? 'little' : /junior|teen|youth|10|13/i.test(n) ? 'juniors' : /kid|child|6|9/i.test(n) ? 'kids' : '';
+  return `<form class="${inModal ? '' : 'card '}stack" data-form="kc-setup" data-id="${sid}">${inModal ? '' : '<h2>Set up your kids curriculum</h2>'}
+    <p class="muted small">Pick the age group for each kids program, and your term dates. Each program gets a full year of plans (4 terms of 10 weeks) to use and change as you like. Changing a program’s age group later swaps its plans for the new age group’s; your old ones are archived.</p>
+    <h3>Programs</h3>${progs.length ? progs.map((p, i) => { const v = p.name in map ? map[p.name] : guess(p.name);
+      return `<label>${esc(p.name)}<input type="hidden" name="pn_${i}" value="${esc(p.name)}"><select name="pa_${i}"><option value="">Not a kids program</option>${KC_AGES.map(([k, l]) => `<option value="${k}"${v === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`; }).join('')
+      : '<p class="muted small">Add the school’s programs in its setup first.</p>'}
+    <h3>Term dates</h3><div class="two">${terms.map((t, i) => `<label>Term ${i + 1} starts<input type="date" name="ts_${i}" value="${esc(t.start)}" required></label><label>Weeks in term ${i + 1}<input type="number" name="tw_${i}" min="1" max="12" value="${esc(t.weeks)}" required></label>`).join('')}</div>
+    <div class="row"><button class="btn pri" type="submit">${st.loaded_at ? 'Save' : 'Set it up'}</button></div></form>`;
+}
+function kcEdit(id, sid, prog, term, week) {
+  const p = id ? S.kc_plans.find(x => x.id === id) : { school_id: sid, program: prog, term: Number(term), week: Number(week), title: '', focus: (kcPlans(sid, prog).find(x => x.term === Number(term)) || {}).focus || '' };
+  const box = (k, l, n = 2) => `<label>${l}<textarea name="${k}" rows="${n}">${esc(p[k] || '')}</textarea></label>`;
+  modal(`${esc(p.program)}: term ${p.term}, week ${p.week}`, `<form class="stack" data-form="kc-save" data-id="${p.id || ''}" data-school="${p.school_id}" data-prog="${esc(p.program)}" data-term="${p.term}" data-week="${p.week}">
+    <label>Title<input name="title" required maxlength="120" value="${esc(p.title)}"></label><label>Term focus<input name="focus" value="${esc(p.focus || '')}"></label>
+    ${KC_PARTS.map(([k, l]) => box(k, l, k === 'drills' ? 3 : 2)).join('')}${box('notes', 'Our notes (only your team sees these)')}
+    <div class="row"><button class="btn pri" type="submit">Save</button>${p.id ? `<button type="button" class="link" data-act="kc-archive" data-id="${p.id}">Archive this plan</button>` : ''}</div></form>`, true);
+}
+function kcPrint(sid) {
+  const p = kcPos(sid), plans = kcProgs(sid).map(g => kcPlans(sid, g.name).find(x => x.term === p.term && x.week === p.week)).filter(Boolean);
+  if (!plans.length) return toast('No plans this week to print.');
+  grPrint(`Lesson plans: term ${p.term}, week ${p.week}`, '.pl{page-break-after:always;padding:28px 36px}.pl:last-child{page-break-after:auto}h1{font-size:22px;margin:0 0 4px}.sub{color:#555;margin:0 0 18px}dt{font-weight:700;margin-top:12px}dd{margin:4px 0 0}.n{border-top:1px solid #ccc;margin-top:18px;padding-top:8px}',
+    plans.map(x => `<div class="pl"><h1>${esc(x.program)}: ${esc(x.title)}</h1><p class="sub">${esc(brandOf(sid))} · Term ${x.term}, week ${x.week} · ${esc(kcAge(x.age))}${x.focus ? ' · ' + esc(x.focus) : ''}</p>
+      <dl>${KC_PARTS.filter(([k]) => x[k]).map(([k, l]) => `<dt>${l}</dt><dd>${esc(x[k])}</dd>`).join('')}</dl>${x.notes ? `<p class="n"><b>Notes:</b> ${esc(x.notes)}</p>` : ''}<p class="n">Instructor: ____________________ &nbsp; Students: ______</p></div>`).join(''));
+}
+// MAM's side, in Hub content: the schools to set up (the done-for-you part) and the library itself.
+function kcMamTab() {
+  const adm = isMamAdmin(), ss = S.schools.filter(s => s.status !== 'ended' && hasSys(s.id, 'kids_curriculum'));
+  const age = KC_AGES.some(a => a[0] === S.kcAgeTab) ? S.kcAgeTab : 'little', lib = (S.kc_library || []).filter(x => x.age === age);
+  return `<section class="card stack"><h2>Schools with it</h2><p class="muted small">Set each one up: match their kids programs to an age group and set their term dates. The plans are then copied into their hub for them to use and change.</p>
+      ${ss.length ? `<div class="list">${ss.map(s => { const st = kcSetup(s.id), n = kcPlans(s.id).length;
+        return `<div class="item"><span class="grow"><span class="t">${esc(s.name)}</span><span class="s">${st && st.loaded_at ? `${plural(n, 'plan')} · ${esc(Object.entries(st.map || {}).filter(([, a]) => a).map(([p, a]) => p + ' (' + kcAge(a) + ')').join(', '))}` : 'Not set up yet'}</span></span>
+          ${st && st.loaded_at ? pill('Set up', 'ok') : pill('To set up', 'warn')}${adm ? `<button class="btn sm" data-act="kc-setup" data-school="${s.id}">${st && st.loaded_at ? 'Change' : 'Set up'}</button>` : ''}</div>`; }).join('')}</div>` : '<div class="empty">No school has it yet. Switch it on from Add-ons.</div>'}</section>
+    <section class="card stack"><div class="row between"><h2>The library</h2><span class="muted small">${(S.kc_library || []).length} plans</span></div>
+      <p class="muted small">MAM’s starter plans. Changing one here changes it for schools set up from now on; schools that already have it keep their own copy.</p>
+      <div class="cks">${KC_AGES.map(([k, l]) => `<button type="button" class="chip${k === age ? ' pri' : ''}" data-act="kc-age" data-v="${k}">${l}</button>`).join('')}</div>
+      ${[1, 2, 3, 4].map(t => { const xs = lib.filter(x => x.term === t).sort((a, b) => a.week - b.week);
+        return `<details><summary><b>Term ${t}</b> <span class="muted small">${esc((xs[0] || {}).focus || '')}</span></summary><div class="list">${xs.map(x => `<div class="item"><span class="grow"><span class="t">Week ${x.week}: ${esc(x.title)}</span><span class="s">${esc(x.chat.split(':')[0])}</span></span>
+          ${x.published ? '' : pill('Hidden', 'warn')}${adm ? `<button class="link" data-act="kc-lib" data-id="${x.id}">Edit</button>` : ''}</div>`).join('')}</div></details>`; }).join('')}</section>`;
+}
+function kcLibEdit(id) {
+  const p = S.kc_library.find(x => x.id === id), box = (k, l, n = 2) => `<label>${l}<textarea name="${k}" rows="${n}">${esc(p[k] || '')}</textarea></label>`;
+  modal(`${kcAge(p.age)}: term ${p.term}, week ${p.week}`, `<form class="stack" data-form="kc-lib" data-id="${p.id}"><label>Title<input name="title" required maxlength="120" value="${esc(p.title)}"></label><label>Term focus<input name="focus" value="${esc(p.focus)}"></label>
+    ${KC_PARTS.map(([k, l]) => box(k, l, k === 'drills' ? 3 : 2)).join('')}${ck('published', 'on', 'Published: schools get this plan', p.published)}<div class="row"><button class="btn pri" type="submit">Save</button></div></form>`, true);
+}
+Object.assign(HUB_ACT, {
+  'kc-tab': el => { S.kcTab = el.dataset.v; draw(); },
+  'kc-step': el => { kcStep(el.dataset.school, Number(el.dataset.v)); draw(); },
+  'kc-now': el => { delete (S.kcPos || {})[el.dataset.school]; draw(); },
+  'kc-prog': el => { S.kcProg = el.dataset.v; draw(); },
+  'kc-age': el => { S.kcAgeTab = el.dataset.v; draw(); },
+  'kc-print': el => kcPrint(el.dataset.school),
+  'kc-open': el => { const p = S.kc_plans.find(x => x.id === el.dataset.id); modal(`${esc(p.program)}: week ${p.week}`, kcCard(p, p.school_id, false) + (leads(p.school_id) ? `<div class="row"><button class="btn" data-act="kc-edit" data-id="${p.id}">Edit</button></div>` : ''), true); },
+  'kc-edit': el => kcEdit(el.dataset.id, el.dataset.school, el.dataset.prog, el.dataset.term, el.dataset.week),
+  'kc-lib': el => kcLibEdit(el.dataset.id),
+  'kc-setup': el => modal('Set up the kids curriculum: ' + esc((S._s[el.dataset.school] || {}).name || ''), kcSetupForm(el.dataset.school, true), true),
+  'kc-archive': el => busy(el, async () => { if (!confirm('Archive this plan?')) return; await DB.update('kc_plans', { id: el.dataset.id }, { archived: true }); close(); await refresh(); toast('Archived'); })
+});
+const kcText = d => [d.title, d.focus, ...KC_PARTS.map(([k]) => d[k]), d.notes].join(' ');
+Object.assign(HUB_FORMS, {
+  'kc-setup': async (f, d) => {
+    const sid = f.dataset.id, map = {}, terms = [];
+    Object.keys(d).filter(k => k.startsWith('pn_')).forEach(k => { map[d[k]] = d['pa_' + k.slice(3)] || ''; });
+    for (let i = 0; i < 4; i++) terms.push({ start: d['ts_' + i], weeks: Math.min(12, Math.max(1, Math.round(Number(d['tw_' + i]) || 10))) });
+    if (!Object.values(map).some(Boolean)) throw new Error('Pick an age group for at least one program.');
+    for (let i = 1; i < 4; i++) if (terms[i].start < addDays(terms[i - 1].start, terms[i - 1].weeks * 7)) throw new Error(`Term ${i + 1} starts before term ${i} ends.`);
+    const lib = S.kc_library && S.kc_library.length ? S.kc_library : await DB.all('kc_library');
+    if (!lib.length) throw new Error('The library isn’t loaded yet. Try again in a moment.');
+    let added = 0;
+    for (const [prog, age] of Object.entries(map)) {
+      if (!age) continue;
+      const have = kcPlans(sid, prog), wrong = have.filter(p => p.age !== age);
+      for (const p of wrong) await DB.update('kc_plans', { id: p.id }, { archived: true });
+      const keep = have.filter(p => p.age === age), rows = lib.filter(x => x.age === age && x.published && !keep.some(p => p.term === x.term && p.week === x.week))
+        .map(x => ({ school_id: sid, source_id: x.id, program: prog, age, term: x.term, week: x.week, title: x.title, focus: x.focus, warmup: x.warmup, drills: x.drills, game: x.game, chat: x.chat, cooldown: x.cooldown, gear: x.gear }));
+      if (rows.length) { await DB.insertMany('kc_plans', rows); added += rows.length; }
+    }
+    await DB.upsert('kc_setup', { school_id: sid, terms, map, loaded_at: new Date().toISOString() }, 'school_id');
+    close(); S.kcTab = 'week'; if (S.kcPos) delete S.kcPos[sid]; await refresh(); toast(added ? `Set up: ${plural(added, 'plan')} added` : 'Saved'); },
+  'kc-save': async (f, d) => {
+    if (hasEmoji(kcText(d))) throw new Error('Take out the emoji: they can’t be saved.');
+    const row = { title: d.title, focus: d.focus, ...Object.fromEntries(KC_PARTS.map(([k]) => [k, d[k] || ''])), notes: d.notes || null };
+    if (f.dataset.id) await DB.update('kc_plans', { id: f.dataset.id }, row);
+    else { const sid = f.dataset.school, prog = f.dataset.prog, age = ((kcSetup(sid) || {}).map || {})[prog];
+      await DB.insert('kc_plans', { school_id: sid, program: prog, age, term: Number(f.dataset.term), week: Number(f.dataset.week), ...row }); }
+    close(); await refresh(); toast('Saved'); },
+  'kc-lib': async (f, d) => {
+    if (hasEmoji(kcText(d))) throw new Error('Take out the emoji: they can’t be saved.');
+    await DB.update('kc_library', { id: f.dataset.id }, { title: d.title, focus: d.focus, ...Object.fromEntries(KC_PARTS.map(([k]) => [k, d[k] || ''])), published: !!d.published });
+    close(); await refresh(); toast('Saved'); }
+});
+
 // ---------- add-ons: every module a school can add, in one place ----------
 // Schools: what they have (open it) and what they could add (price, and ask MAM). MAM: switch each one on or off per school.
 function vAddons(arg) {
@@ -4095,7 +4260,7 @@ function vAddons(arg) {
 function draw() {
   const [want, arg, arg2] = location.hash.slice(1).split('/');
   const views = isMam() ? { clients: vClients, actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, addons: () => vAddons(arg), school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2) }
-    : { hub: () => vHub(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), lessons: () => vLessons(arg, arg2), grading: () => vGrading(arg, arg2), addons: () => vAddons(arg), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
+    : { hub: () => vHub(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), lessons: () => vLessons(arg, arg2), grading: () => vGrading(arg, arg2), kc: () => vKc(arg), addons: () => vAddons(arg), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
   views.setup = () => vSetup(arg);
   Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg), practice: vPractice, pcall: () => vPracticeCall(arg) });
   if (isMam()) Object.assign(views, { courses: vCourses, course: () => vCourse(arg), templates: vTemplates, hubadmin: vHubAdmin });

@@ -18,7 +18,7 @@
   let R = null;
 
   // ---------- talking to the school ----------
-  const DEMOKEY = 'mentor-brain-demo-v17';
+  const DEMOKEY = 'mentor-brain-demo-v18';
   // What mb-grading sends back, from one entry and its grading.
   const shape = (e, x, ev, brand, pay) => ({ ok: true, brand, pay_link: pay || null, grading: { name: ev.name, on_date: ev.on_date, start_time: ev.start_time, end_time: ev.end_time, place: ev.place, fee: ev.fee, notes: ev.notes, done: ev.status === 'done' },
     entry: { student: x.student_name, from_belt: x.from_belt, to_belt: x.to_belt, reply: x.reply, paid: !!x.paid_at, can_reply: ev.status === 'planned' && !x.result && ev.on_date >= e,

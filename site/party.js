@@ -18,7 +18,7 @@
   let R = null, pick = { pkg: null, date: '', time: '' };
 
   // ---------- talking to the school ----------
-  const DEMOKEY = 'mentor-brain-demo-v17';
+  const DEMOKEY = 'mentor-brain-demo-v18';
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   // The starter set, as app.js PARTY_DEFAULTS and mb-party, until the school saves its own.
   const DEF = {

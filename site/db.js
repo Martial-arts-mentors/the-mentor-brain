@@ -336,7 +336,9 @@
           save(); return fresh.length;
         }
         if (n === 'os_numbers_now') { osRollup(a.p_school); save(); return null; }
-        if (n === 'link_me') { const as = localStorage.getItem(AS) || 'mam'; return D.people.find(p => p.id === (as === 'owner' ? D.demo_owner : D.demo_mam)) || null; }
+        if (n === 'link_me') { const as = localStorage.getItem(AS) || 'mam', me = D.people.find(p => p.id === (as === 'owner' ? D.demo_owner : D.demo_mam)) || null;
+          if (me && as === 'mam' && me.super === undefined) { me.super = true; save(); } // the demo's MAM owner is a super admin
+          return me; }
         throw new Error('unknown rpc ' + n);
       },
       async fn(name, body) {

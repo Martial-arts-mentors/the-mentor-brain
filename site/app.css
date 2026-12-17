@@ -444,3 +444,6 @@ label.ck{display:inline-block}
 .se-url span { padding: 10px 0 10px 12px; color: var(--mute, #9ca3af); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 55%; font-weight: 400; }
 .se-url input { border: 0; margin: 0; border-radius: 0; flex: 1; min-width: 0; padding-left: 2px; }
 .se-urls dd { word-break: break-all; }
+/* super admin: inside a school as its owner */
+.superbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;background:#2a1f05;border:1px solid #a16207;color:#fde68a;border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+.superbar select{max-width:220px}

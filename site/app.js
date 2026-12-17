@@ -54,7 +54,12 @@ const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 
 // ---------- state ----------
 const S = { me: null, view: '', arg: '', filter: 'active', q: '', ghl: null, actFilter: 'open', ghlQ: '', bmTab: 'schools' };
-const isMam = () => !!(S.me && S.me.mam_role);
+// A super admin (people.super, a MAM owner) can open any school as its owner. While they do, the app shows that school's own
+// screens, and the database lets them in (0018). Everything they change is written to MAM's super admin log.
+const isSuper = () => !!(S.me && S.me.super && S.me.mam_role === 'owner');
+const actAs = () => (isSuper() && S.actAs && S._s && S._s[S.actAs] ? S.actAs : null);
+S.actAs = sessionStorage.getItem('mam-act-as') || null;
+const isMam = () => !!(S.me && S.me.mam_role) && !actAs();
 const isMamAdmin = () => isMam() && ['owner', 'admin'].includes(S.me.mam_role);
 async function load() {
   const base = ['people', 'schools', 'school_people', 'programs', 'calls', 'actions', 'kpi_weekly', 'bm_weeks', 'bm_progress',
@@ -62,6 +67,10 @@ async function load() {
   const got = await Promise.all(base.map(t => DB.all(t)));
   [S.people, S.schools, S.sp, S.programs, S.calls, S.actions, S.kpis, S.bmWeeks, S.bmProg,
     S.courses, S.modules, S.lessons, S.questions, S.enrol, S.requests, S.lp, S.qr, S.certs, S.scen, S.pword, S.pcalls] = got;
+  S._s = Object.fromEntries(S.schools.map(s => [s.id, s]));
+  if (actAs()) S.sp = S.sp.filter(x => x.person_id !== S.me.id).concat({ school_id: S.actAs, person_id: S.me.id, role: 'owner', super: true });
+  else if (S.actAs && S.me) { S.actAs = null; sessionStorage.removeItem('mam-act-as'); }
+  S.superLog = isSuper() ? await DB.all('super_log', { order: 'at.desc', gte: { at: addDays(today(), -60) } }).catch(() => []) : [];
   S.pcalls.sort((a, b) => b.created_at.localeCompare(a.created_at));
   S.keys = isMam() ? await DB.all('quiz_keys') : [];
   await loadOS();
@@ -193,7 +202,7 @@ const NAV_MAM = [['clients', 'Clients'], ['actions', 'Actions'], ['bm', 'Busines
 const PARENT = { setup: 'clients', school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice', tpl: 'clients' };
 const PARENT_SCHOOL = { fam: 'ahub', setup: 'hub', plans: 'hub', quick: 'hub', tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
 function shell(inner) {
-  const nav = isMam() ? NAV_MAM : [['hub', 'My Hub'], ...(hubSchools('instructor_hub').length ? [['ihub', 'Instructor Hub']] : []), ...(hubSchools('admin_hub').length ? [['ahub', 'Admin Hub']] : []),
+  const nav = isMam() ? NAV_MAM.concat(isSuper() ? [['super', 'Super admin']] : []) : [['hub', 'My Hub'], ...(hubSchools('instructor_hub').length ? [['ihub', 'Instructor Hub']] : []), ...(hubSchools('admin_hub').length ? [['ahub', 'Admin Hub']] : []),
     ['school', 'My school'], ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
   const on = isMam() ? (PARENT[S.view] || S.view) : (PARENT_SCHOOL[S.view] || S.view);
   const overdue = isMam() ? S.actions.filter(isOverdue).length : 0, asking = isMam() ? S.requests.filter(r => r.status === 'pending').length : 0;
@@ -221,7 +230,14 @@ function shell(inner) {
     <div class="nav">${nav.map(([k, t]) => `<a href="#${k}" class="${on === k ? 'on' : ''}">${icon(k)}<span>${t}</span>${k === 'actions' && overdue ? `<b class="count" title="Overdue">${overdue}</b>` : ''}${k === 'courses' && asking ? `<b class="count" title="Asking for access">${asking}</b>` : ''}</a>`).join('')}</div>
     <div class="me"><div class="b">${esc(S.me.name)}</div><div class="muted tiny">${esc(MAMROLE[S.me.mam_role] || 'School team')}</div>
       ${DB.demo ? '' : '<button class="link" data-act="sign-out">Sign out</button>'}${installBtn('link install')}</div>
-  </nav><main class="main">${demoBar}${inner}</main></div>`;
+  </nav><main class="main">${demoBar}${superBar()}${inner}</main></div>`;
+}
+// While a super admin is inside a school: whose screens these are, and the way back.
+function superBar() {
+  const sid = actAs(); if (!sid) return '';
+  return `<div class="superbar"><span><b>Super admin</b> · You're inside ${esc(brandOf(sid) || S._s[sid].name)} as its owner. Changes you make here are real and are logged.</span>
+    <span class="row"><select data-act="act-as" aria-label="Open another school">${S.schools.map(s => `<option value="${s.id}"${s.id === sid ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
+    <button class="btn sm" data-act="act-end">Back to MAM</button></span></div>`;
 }
 function head(t, sub, right = '', back = '') {
   return `${back ? `<a class="back" href="#${back[0]}">← ${esc(back[1])}</a>` : ''}<div class="head"><div><h1>${esc(t)}</h1>${sub ? `<p>${sub}</p>` : ''}</div><div class="row">${right}</div></div>`;
@@ -286,7 +302,7 @@ function vSchool(id) {
     ['Business Mastery', s.bm_week ? 'Week ' + s.bm_week : '–'], ['Connected system', CONN[s.connection]]];
   const done = actionsOf(id, 'done').slice(0, 5);
   return head(s.name, esc([s.city, ownerOf(id) && 'Owner: ' + ownerOf(id).name].filter(Boolean).join(' · ')),
-    `<button class="btn" data-act="school-edit" data-id="${id}">Edit school</button>${oc ? `<a class="btn pri" href="#call/${oc.id}">Back to the open call</a>` : `<button class="btn pri" data-act="call-start" data-id="${id}">Start a coaching call</button>`}`, ['clients', 'Clients']) +
+    `${isSuper() ? `<button class="btn" data-act="act-as" data-id="${id}">Open as owner</button>` : ''}<button class="btn" data-act="school-edit" data-id="${id}">Edit school</button>${oc ? `<a class="btn pri" href="#call/${oc.id}">Back to the open call</a>` : `<button class="btn pri" data-act="call-start" data-id="${id}">Start a coaching call</button>`}`, ['clients', 'Clients']) +
     `<div class="grid two">
       <div class="card stack"><div class="row between"><h2>Health</h2>${dot(h.level)}<span class="grow b">${HEALTH[h.level]}</span></div>
         ${h.reasons.length ? `<ul class="reasons">${h.reasons.map(r => `<li class="${r.level}">${esc(r.text)}</li>`).join('')}</ul>` : `<p class="muted">${h.level === 'na' ? 'This school isn’t active.' : 'Nothing to flag.'}</p>`}
@@ -843,6 +859,7 @@ function personForm(p = {}) {
     <label>Mobile<input name="mobile" value="${esc(p.mobile)}"></label>
     <label>MAM role<select name="mam_role"${self ? ' disabled' : ''}><option value="">Not MAM staff</option>${opts(MAMROLE, p.mam_role || '')}</select></label>
     ${p.id && !self ? `<label class="check"><input type="checkbox" name="active"${p.active ? ' checked' : ''}> Can sign in</label>` : ''}
+    ${p.id && !self && isSuper() ? `<label class="check"><input type="checkbox" name="super"${p.super ? ' checked' : ''}> Super admin: can open every school as its owner (MAM owners only)</label>` : ''}
     ${self ? '<p class="muted small">You can’t change your own role or turn yourself off.</p>' : ''}
     <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
 }
@@ -2137,7 +2154,7 @@ function deskHome(sid) {
     + nr(C.sign.length, 'Waiting for the family to sign', 'holds', 'sign') + nr(C.links.length, 'Enrolment links not finished', 'trials', 'links') + nr(C.leads.length, 'Enquiries with no trial booked', 'trials', 'leads') + nr(mhReqs(sid).filter(r => r.status === 'new').length, 'From families in the app', 'members', '', 1);
   const tr = trialsOf(sid), wc = (n, l) => `<div class="hw-s"><b>${n}</b><span>${l}</span></div>`;
   const active = S.osStudents.filter(k => k.school_id === sid && k.status === 'active').length;
-  const qa = [['book', 'Book a trial', 'Enquiry, fact-find and a class'], ['enrol', 'Recommendation', 'What suits them, then they join and sign'], ['hold', 'Hold', 'Pause a membership'], ['cancel', 'Cancellation', 'Try to save it first'], ['join', 'Joining form', 'Website and front desk tablet']];
+  const qa = [['book', 'Book a trial', 'Enquiry, fact-find and a class'], ['enrol', 'Start an enrolment', 'Send the recommendation, then they join and sign'], ['hold', 'Hold', 'Pause a membership'], ['cancel', 'Cancellation', 'Try to save it first'], ['join', 'Joining form', 'Website and front desk tablet']];
   return `<div class="hm-top"><section class="hm-c"><h2 class="hm-h">Needs you now</h2>${rows || '<p class="hn-ok">Nothing waiting. All clear.</p>'}</section>
       <section class="hm-c"><h2 class="hm-h">This week <small>${esc(fmtShort(wk))} – ${esc(fmtShort(addDays(wk, 6)))}</small></h2><div class="hw">${wc(tr.filter(t => t.status !== 'removed' && t.status !== 'rebooked' && inWk(localDay(t.at))).length, 'Trials')}
         ${wc(C.ens.filter(e => e.status === 'enrolled' && inWk(e.payment_done_at)).length, 'Joined')}${wc(C.hs.filter(h => inWk(h.created_at)).length, 'Holds')}${wc(C.cs.filter(c => inWk(c.created_at) && !['saved', 'withdrawn', 'duplicate'].includes(c.status)).length, 'Cancels')}${wc(active, 'Active')}</div>
@@ -3107,6 +3124,7 @@ function draw() {
   views.setup = () => vSetup(arg);
   Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg), practice: vPractice, pcall: () => vPracticeCall(arg) });
   if (isMam()) Object.assign(views, { courses: vCourses, course: () => vCourse(arg), templates: vTemplates, hubadmin: vHubAdmin });
+  if (isMam() && isSuper()) views.super = vSuper;
   views.tpl = () => vInstall(arg);
   S.view = views[want] && (want !== 'school' || !isMam() || arg) && (want !== 'week' || (arg && arg2)) && (!['course', 'lesson', 'quiz', 'cert', 'pcall', 'tpl', 'setup', 'plans', 'quick'].includes(want) || arg) && (want !== 'quick' || arg2) && (want !== 'fam' || arg2) ? want : Object.keys(views)[0];
   if (S.view !== 'setup') S.setupStep = null;
@@ -3353,6 +3371,7 @@ const FORMS = {
     const row = { name: d.name, email: d.email.toLowerCase(), mobile: d.mobile || null };
     const self = S.me && f.dataset.id === S.me.id;
     if (!self) { row.mam_role = d.mam_role || null; if (f.dataset.id) row.active = !!d.active; }
+    if (!self && f.dataset.id && isSuper()) { row.super = !!d.super; if (row.super && row.mam_role !== 'owner') throw new Error('Only a MAM owner can be a super admin. Set their MAM role to Owner first.'); }
     if (f.dataset.id) await DB.update('people', { id: f.dataset.id }, row); else await DB.insert('people', row);
     close(); await refresh(); toast('Saved');
   },
@@ -3539,6 +3558,34 @@ const FORMS = {
   }
 };
 
+// ---------- super admin ----------
+async function superEnter(sid) {
+  if (!isSuper() || !S._s[sid]) return;
+  S.actAs = sid; sessionStorage.setItem('mam-act-as', sid); location.hash = '#hub'; await refresh(); toast('Inside ' + S._s[sid].name + ' as its owner');
+}
+async function superLeave(back) {
+  S.actAs = null; sessionStorage.removeItem('mam-act-as'); location.hash = back ? '#school/' + back : '#super'; await refresh();
+}
+ACT['act-end'] = () => superLeave(actAs());
+ACT['act-as'] = el => superEnter(el.dataset.id);
+const SUPER_TBL = { fd_families: 'Family', fd_trials: 'Trial', fd_enrolments: 'Enrolment', fd_holds: 'Hold', fd_cancels: 'Cancellation', fd_contacts: 'Contact note', os_students: 'Student',
+  hub_config: 'Hub settings', school_setup: 'School setup', hub_items: 'Hub content', schools: 'School', people: 'Person', school_people: 'School team', ih_staff: 'Staff record', ih_curriculum: 'Curriculum', ih_incidents: 'Incident', ih_audits: 'Class audit' };
+function vSuper() {
+  const q = (S.superQ || '').toLowerCase(), list = S.schools.filter(s => !q || (s.name + ' ' + (s.city || '')).toLowerCase().includes(q));
+  const supers = S.people.filter(p => p.super && p.active);
+  const rows = list.map(s => `<div class="item"><span class="grow"><span class="b">${esc(s.name)}</span><br><span class="muted small">${esc([s.city, STATUS[s.status], PLAN[s.plan]].filter(Boolean).join(' · '))}</span></span>
+    <a class="btn sm" href="#school/${s.id}">MAM view</a><button class="btn sm pri" data-act="act-as" data-id="${s.id}">Open as owner</button></div>`).join('');
+  const log = (S.superLog || []).slice(0, 100).map(l => `<tr><td class="nowrap">${esc(fmtD(l.at.slice(0, 10)))} ${esc(l.at.slice(11, 16))}</td><td>${esc((S._p[l.person_id] || {}).name || '–')}</td>
+    <td>${esc((S._s[l.school_id] || {}).name || '–')}</td><td>${esc(SUPER_TBL[l.tbl] || l.tbl)} ${l.op === 'insert' ? 'added' : 'changed'}</td><td class="muted small">${esc((l.fields || []).filter(f => !['id', 'school_id', 'created_at', 'created_by'].includes(f)).slice(0, 8).join(', '))}</td></tr>`).join('');
+  return head('Super admin', 'Open any school as its owner to see and change everything in it: its hubs, families, students, forms and settings. You can also edit everything on the MAM side.') +
+    `<div class="card stack"><div class="row between"><h2>Schools</h2><input type="search" placeholder="Find a school" value="${esc(S.superQ || '')}" data-live-q="superQ" style="max-width:260px"></div>
+      <div class="list">${rows || '<div class="empty">No schools match.</div>'}</div></div>
+    <div class="card stack gap-top"><h2>What stays locked</h2><ul class="reasons"><li>Signed forms and what families sent can’t be changed, even by you.</li><li>Nothing is deleted: archive instead.</li><li>Every change a super admin makes is logged below, and MAM’s team can see the log.</li><li>Families’ details are private to their school. Look only when there’s a reason, and let the school know.</li></ul>
+      <p class="muted small">Super admins: ${esc(supers.map(p => p.name).join(', ') || '–')}. Give or take it away under People.</p></div>
+    <div class="card stack gap-top"><h2>Super admin changes (last 60 days)</h2>${log ? `<div class="scroll"><table class="nums"><thead><tr><th>When</th><th>Who</th><th>School</th><th>What</th><th>Fields</th></tr></thead><tbody>${log}</tbody></table></div>` : '<p class="muted">Nothing changed yet.</p>'}</div>`;
+}
+document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.liveQ; if (!k) return; S[k] = e.target.value; const at = e.target.selectionStart; draw(); const el = document.querySelector(`[data-live-q="${k}"]`); if (el) { el.focus(); el.setSelectionRange(at, at); } });
+
 Object.assign(ACT, HUB_ACT); Object.assign(FORMS, HUB_FORMS);
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'SELECT' || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') return;
@@ -3548,6 +3595,7 @@ document.addEventListener('change', async e => {
   const el = e.target;
   if (HUB_CHANGE[el.dataset.act]) return HUB_CHANGE[el.dataset.act](el);
   if (el.dataset.act === 'view-as') { DB.viewAs(el.value); location.hash = ''; boot(); }
+  if (el.dataset.act === 'act-as') superEnter(el.value);
   if (el.name === 'person_id') { const np = el.form.querySelector('.new-person'); if (np) np.hidden = !!el.value; }
   if (el.dataset.act === 'tick') {
     const a = S.actions.find(x => x.id === el.dataset.id);

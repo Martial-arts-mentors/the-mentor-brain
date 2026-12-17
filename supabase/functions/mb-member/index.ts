@@ -52,6 +52,8 @@ Deno.serve(async (req) => {
   const act = String(b.act ?? "");
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const now = new Date();
+  // The Member Hub app is an add-on: only schools that have it can use it.
+  const hasApp = async (sid: string) => (await db.rpc("has_system", { p_school: sid, p_key: "member_app" })).data === true;
 
   // The school at this address, if the app was opened from /<slug>/member.
   const slug = /^[a-z0-9-]{1,40}$/.test(String(b.slug ?? "")) ? String(b.slug) : "";
@@ -60,7 +62,7 @@ Deno.serve(async (req) => {
   if (act === "brand") {
     if (!atSlug) return json({ ok: false, error: "No school." }, 400);
     const [{ data: sch }, { data: conf }] = await Promise.all([db.from("schools").select("name, status").eq("id", atSlug.school_id).single(), db.from("hub_config").select("cfg").eq("school_id", atSlug.school_id).maybeSingle()]);
-    if (!sch || sch.status === "ended") return json({ ok: false, noSchool: true, error: "This app isn't available. Contact your school." }, 404);
+    if (!sch || sch.status === "ended" || !(await hasApp(atSlug.school_id))) return json({ ok: false, noSchool: true, error: "This app isn't available. Contact your school." }, 404);
     const cfg = (conf?.cfg ?? {}) as Cfg;
     return json({ ok: true, open: cfg.mh_open !== false, brand: { name: atSlug.brand_name || sch.name, logo: atSlug.logo_url || null, colour: atSlug.colour || "#1f2937", phone: cfg.contact_phone || null, email: cfg.contact_email || null } });
   }
@@ -81,7 +83,7 @@ Deno.serve(async (req) => {
       db.from("hub_config").select("cfg").eq("school_id", c.school_id).maybeSingle(),
       db.from("fd_families").select("archived").eq("id", c.family_id).single(),
     ]);
-    if (!sch || sch.status === "ended" || !fam || fam.archived) return fail("That code isn't right or has expired. Ask the front desk for a new one.");
+    if (!sch || sch.status === "ended" || !fam || fam.archived || !(await hasApp(c.school_id))) return fail("That code isn't right or has expired. Ask the front desk for a new one.");
     if ((conf?.cfg ?? {}).mh_open === false) return json({ ok: false, error: "Your school hasn't opened the app yet. Try again soon." }, 403);
     const { data: used } = await db.from("mh_codes").update({ used_at: now.toISOString() }).eq("id", c.id).is("used_at", null).select("id");
     if (!used?.length) return fail("That code has already been used. Ask the front desk for a new one.");
@@ -118,7 +120,7 @@ Deno.serve(async (req) => {
     db.from("fd_families").select("id, first_name, last_name, archived").eq("id", famId).single(),
   ]);
   const cfg = (conf?.cfg ?? {}) as Cfg;
-  if (!sch || sch.status === "ended" || !fam || fam.archived) return json({ ok: false, signedOut: true, error: "This app isn't available. Contact your school." }, 403);
+  if (!sch || sch.status === "ended" || !fam || fam.archived || !(await hasApp(schoolId))) return json({ ok: false, signedOut: true, error: "This app isn't available. Contact your school." }, 403);
   if (!view && cfg.mh_open === false) return json({ ok: false, error: "Your school has closed the app for now. Try again soon." }, 403);
   const q = quest(cfg);
   const programs = ((setup?.programs ?? []) as { name: string; belts?: string[] }[]).filter((p) => p.name);

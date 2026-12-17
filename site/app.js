@@ -1383,7 +1383,7 @@ function vHub(arg) {
     const on = hasSys(sid, h.key), link = on && BUILT[h.key] ? BUILT[h.key](sid) : '';
     const asked = S.sysReq.some(r => r.school_id === sid && r.system_key === h.key && r.status === 'open');
     const fresh = on && QUICK[h.key] && !quickDone(sid, h.key) && owner;
-    const state = fresh ? 'New: set up in 2 minutes' : on ? (link ? 'Open' : 'Switched on: MAM is setting it up') : asked ? 'You asked about this' : TIER[h.tier];
+    const state = fresh ? 'New: set up in 2 minutes' : on ? (link ? 'Open' : 'Switched on: MAM is setting it up') : asked ? 'You asked about this' : sysPrice(h) || TIER[h.tier];
     if (fresh) return `<a class="hnode on new ${h.tier}" href="#quick/${sid}/${h.key}"><b>${esc(h.name)}</b><span>${esc(h.blurb)}</span><em>${esc(state)}</em></a>`;
     return link ? `<a class="hnode on ${h.tier}" href="${link}"><b>${esc(h.name)}</b><span>${esc(h.blurb)}</span><em>${esc(state)}</em></a>`
       : `<button class="hnode ${on ? 'on' : 'off'} ${h.tier}" data-act="sys-info" data-school="${sid}" data-k="${h.key}"><b>${esc(h.name)}</b><span>${esc(h.blurb)}</span><em>${esc(state)}</em></button>`;
@@ -1406,7 +1406,7 @@ function vHub(arg) {
 function sysInfo(sid, key) {
   const h = S.hubSys.find(x => x.key === key), on = hasSys(sid, key), asked = S.sysReq.find(r => r.school_id === sid && r.system_key === key && r.status === 'open');
   const plan = S.plans.find(p => p.program_key === h.program_key || S.progSys.some(x => x.system_key === key && x.program_key === p.program_key));
-  modal(h.name, `<div class="stack"><p>${esc(h.blurb)}</p><p class="muted small">${esc(TIER[h.tier])}${on ? ' · switched on for your school' : ''}</p>
+  modal(h.name, `<div class="stack"><p>${esc(h.blurb)}</p><p class="muted small">${esc(TIER[h.tier])}${on ? ' · switched on for your school' : ''}</p>${!on && sysPrice(h) ? `<p><b>${esc(sysPrice(h))}</b>${Number(h.price_setup) ? '<br><span class="muted small">The setup fee covers MAM building it with your school’s details.</span>' : ''}</p>` : ''}
     ${on ? '<p>It’s switched on for your school. MAM is still building this module; it will show here as soon as it’s ready.</p>'
       : asked ? '<p>You’ve asked MAM about this. They’ll be in touch.</p>'
       : leads(sid) ? `<div class="row">${plan ? `<a class="btn pri" href="#plans/${sid}">See plans</a>` : ''}<button class="btn${plan ? '' : ' pri'}" data-act="sys-ask" data-school="${sid}" data-k="${key}">Ask MAM about this</button></div>`
@@ -1489,7 +1489,7 @@ function hubPage(key, arg) {
   if (!list.length) return head(title) + '<div class="card"><p>Your school doesn’t have the ' + title + ' yet.</p></div>';
   const s = pickSchool(list, arg), sid = s.id;
   const tabs = hub === 'instructor' ? [['today', 'Today'], ['lessons', 'Lesson plans'], ['curriculum', 'Curriculum'], ['training', 'Training'], ['safety', 'Safety'], ['score', 'Scorecard']]
-    : [['today', 'Today'], ['trials', 'Trials'], ['families', 'Families'], ['holds', 'Holds & cancels'], ['members', 'Member app'], ['forms', 'Forms'], ['scripts', 'Scripts'], ['training', 'Training'], ['score', 'Scorecard']];
+    : [['today', 'Today'], ['trials', 'Trials'], ['families', 'Families'], ['holds', 'Holds & cancels'], ...(hasSys(sid, 'member_app') ? [['members', 'Member app']] : []), ['forms', 'Forms'], ['scripts', 'Scripts'], ['training', 'Training'], ['score', 'Scorecard']];
   if (leads(sid)) tabs.push(['team', 'Team'], ['settings', 'Settings']);
   const tk = view + 'Tab'; if (!tabs.some(([k]) => k === S[tk])) S[tk] = tabs[0][0];
   if (S.desk && (hub !== 'admin' || S.desk.sid !== sid)) S.desk = null;
@@ -1603,8 +1603,8 @@ function vHubAdmin() {
         ${t.published ? pill('Published', 'ok') : pill('Draft', 'warn')}${adm ? `<button class="link" data-act="item-edit" data-id="${t.id}">Edit</button>` : ''}</div>`).join('')}</div>`).join('') || '<div class="card"><div class="empty">None yet.</div></div>'}
       <p class="muted small">Schools copy published ones into their hub and change them as they like. Changing one here doesn’t change schools’ copies; new ones show up for them to add.</p>`;
   } else if (k === 'systems') {
-    body = `<div class="card"><div class="tablewrap"><table class="nums"><thead><tr><th>Module</th><th>Type</th><th>Paid for by</th><th>With Platinum</th><th>Schools with it</th><th></th></tr></thead><tbody>
-      ${S.hubSys.map(h => `<tr><td><b>${esc(h.name)}</b>${h.active ? '' : ' ' + pill('Hidden')}<br><span class="muted small">${esc(h.blurb)}</span></td><td>${esc(TIER[h.tier])}</td>
+    body = `<div class="card"><div class="tablewrap"><table class="nums"><thead><tr><th>Module</th><th>Type</th><th>Price</th><th>Paid for by</th><th>With Platinum</th><th>Schools with it</th><th></th></tr></thead><tbody>
+      ${S.hubSys.map(h => `<tr><td><b>${esc(h.name)}</b>${h.active ? '' : ' ' + pill('Hidden')}<br><span class="muted small">${esc(h.blurb)}</span></td><td>${esc(TIER[h.tier])}</td><td>${esc(sysPrice(h) || (h.tier === 'included' ? 'Included' : '–'))}</td>
         <td>${esc([h.program_key, ...S.progSys.filter(p => p.system_key === h.key).map(p => p.program_key)].filter(Boolean).map(progName).filter((x, i, a) => a.indexOf(x) === i).join(', ') || '–')}</td>
         <td>${h.in_platinum ? 'Yes' : '–'}</td><td>${S.schools.filter(s => hasSys(s.id, h.key)).length}</td><td>${adm ? `<button class="link" data-act="sys-edit" data-k="${h.key}">Edit</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
   } else {
@@ -1628,6 +1628,8 @@ function sysForm(key) {
   modal('Edit ' + h.name, `<form data-form="sys" data-id="${key}" class="stack">
     <label>Name<input name="name" required value="${esc(h.name)}"></label><label>What it does<input name="blurb" value="${esc(h.blurb)}"></label>
     <div class="two"><label>Type<select name="tier">${opts(TIER, h.tier)}</select></label><label>Paying for this program switches it on<select name="program_key"><option value="">–</option>${S.programs.map(p => `<option value="${p.key}"${p.key === h.program_key ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label></div>
+    <div class="two"><label>Monthly fee ($, inc GST)<input name="price_month" type="number" min="0" step="0.01" value="${esc(h.price_month ?? '')}"></label>
+      <label>Setup fee ($, one-off)<input name="price_setup" type="number" min="0" step="0.01" value="${esc(h.price_setup ?? '')}"><small class="muted">For modules MAM sets up. Leave blank if there’s none.</small></label></div>
     <label class="check"><input type="checkbox" name="in_platinum"${h.in_platinum ? ' checked' : ''}> Platinum schools get it</label>
     <label class="check"><input type="checkbox" name="active"${h.active ? ' checked' : ''}> Shown in schools’ hubs</label>
     <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
@@ -1731,7 +1733,8 @@ const HUB_FORMS = {
     }
     close(); await refresh(); toast('Targets saved');
   },
-  async sys(f, d) { await DB.update('hub_systems', { key: f.dataset.id }, { name: d.name, blurb: d.blurb || '', tier: d.tier, program_key: d.program_key || null, in_platinum: !!d.in_platinum, active: !!d.active }); close(); await refresh(); toast('Saved'); },
+  async sys(f, d) { await DB.update('hub_systems', { key: f.dataset.id }, { name: d.name, blurb: d.blurb || '', tier: d.tier, program_key: d.program_key || null, in_platinum: !!d.in_platinum, active: !!d.active,
+    price_month: d.price_month === '' ? null : Math.max(0, Number(d.price_month)), price_setup: d.price_setup === '' ? null : Math.max(0, Number(d.price_setup)) }); close(); await refresh(); toast('Saved'); },
   async signup(f, d) {
     const r = await DB.fn('mb-signup', d);
     if (r && r.ok === false) throw new Error(r.error || 'That didn’t work.');
@@ -1879,6 +1882,9 @@ const ageOf = dob => { if (!dob) return null; const a = parse(dob), n = new Date
 const slugOf = sid => { const st = setupOf(sid) || {}; return st.slug || (DB.demo ? String(st.brand_name || (S._s[sid] || {}).name || '').toLowerCase().replace(/\(sample\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') : ''); };
 const siteRoot = () => location.origin + location.pathname.replace(/[^/]*$/, '');
 const famLink = (k, token, sid) => slugOf(sid) ? `${siteRoot()}${slugOf(sid)}/${k}/${token}${DB.demo ? '?demo=1' : ''}` : `${siteRoot()}family.html?k=${k}&t=${token}${DB.demo ? '&demo=1' : ''}`;
+// What a module costs a school: monthly, plus a one-off setup fee for done-for-you modules MAM sets up.
+const sysPrice = h => { const m = Number(h && h.price_month) || 0, st = Number(h && h.price_setup) || 0;
+  return !h || h.tier === 'included' || (!m && !st) ? '' : [st ? dollars(st) + ' setup' : '', m ? dollars(m) + ' a month' : ''].filter(Boolean).join(' + '); };
 const dollars = n => (n == null || n === '' ? '' : '$' + Number(n).toFixed(2).replace(/\.00$/, ''));
 const lines = v => String(v || '').split('\n').map(x => x.trim()).filter(Boolean);
 const cells = l => l.split('|').map(x => x.trim());
@@ -2693,6 +2699,7 @@ async function mhCode(sid, fid) {
     <div class="row">${fam.mobile ? `<button class="btn pri" data-act="link-send" data-v="sms">Text ${esc(fam.mobile)}</button>` : ''}${fam.email ? '<button class="btn" data-act="link-send" data-v="mail">Email</button>' : ''}<button class="btn" data-act="link-send" data-v="copy">Copy message</button></div></div>`);
 }
 function mhFamily(sid, fid) {
+  if (!hasSys(sid, 'member_app')) return ''; // the Member Hub app is an add-on
   const ph = (S.mh_devices || []).filter(d => d.family_id === fid && !d.ended_at), rq = (S.mh_requests || []).filter(r => r.family_id === fid).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 5);
   return `<section class="ih-card"><div class="ih-k">Member app</div>${ph.length ? ph.map(d => `<div class="ih-li"><b>${esc(d.device || 'Phone')}</b><span>Signed in ${esc(fmtShort(iso(new Date(d.created_at))))} · last used ${esc(ago(d.last_seen))} <button class="link" data-act="mh-signout" data-id="${d.id}">Sign out</button></span></div>`).join('') : '<p class="muted small">Not signed in on any phone yet.</p>'}
     ${rq.length ? `<div class="trials gap-top">${rq.map(mhRow).join('')}</div>` : ''}

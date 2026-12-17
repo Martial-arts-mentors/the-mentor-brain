@@ -1902,9 +1902,10 @@ async function enrolPaid(id) {
     const p = (plan.students || []).find(x => x.id === k.id) || (plan.students || []).find(x => x.name === k.name) || {};
     const row = { name: k.name, dob: k.dob || null, program: k.program || p.program || null, medical: k.medical || null, membership: p.membership || null, plan: p.membership || null, status: 'active', family_id: fam.id, parent_name: famName({ ...fam, ...sub }), phone: sub.mobile || fam.mobile, email: sub.email || fam.email };
     const age = ageOf(k.dob); if (age != null && age > 0) row.age = age;
-    if (k.id && S.osStudents.some(x => x.id === k.id)) await DB.update('os_students', { id: k.id }, row);
+    const kid = k.id || p.id; // a joining form's students were made with the form: enrol those, don't add them again
+    if (kid && S.osStudents.some(x => x.id === kid)) await DB.update('os_students', { id: kid }, row);
     else await DB.insert('os_students', { school_id: e.school_id, ...row });
-    for (const t of S.fd_trials.filter(t => t.student_id === k.id && ['attended', 'booked', 'absent'].includes(t.status))) await DB.update('fd_trials', { id: t.id }, { status: 'enrolled', outcome: 'enrolled' });
+    for (const t of S.fd_trials.filter(t => t.student_id === kid && ['attended', 'booked', 'absent'].includes(t.status))) await DB.update('fd_trials', { id: t.id }, { status: 'enrolled', outcome: 'enrolled' });
   }
   await DB.update('fd_enrolments', { id: e.id }, { status: 'enrolled', payment_done_at: new Date().toISOString(), payment_done_by: S.me.id });
   await refresh(); toast(`${famName(fam)} enrolled`);
@@ -2027,9 +2028,43 @@ function deskOpen(kind, sid, fid = null, extra = {}) {
   if (S.view === 'ahub') draw(); else go('ahub/' + sid);
   scrollTo(0, 0);
 }
-const DESK_TITLE = { book: 'Book a trial', enrol: 'Enrol', hold: 'Hold', cancel: 'Cancellation' };
+const DESK_TITLE = { book: 'Book a trial', enrol: 'Enrol', hold: 'Hold', cancel: 'Cancellation', join: 'Joining form' };
+// The school's open joining form: a link for its website, or opened on the front desk tablet. A signed form makes a new
+// family, its students (as enquiries) and a signed enrolment, which shows under "Enrolments signed: set up payment".
+const joinLink = (key, desk) => `${location.origin}${location.pathname.replace(/[^/]*$/, '')}family.html?k=join&t=${key}${desk ? '&desk=1' : ''}${DB.demo ? '&demo=1' : ''}`;
+function joinPage(D) {
+  const sid = D.sid, c = cfgOf(sid), lead = leads(sid), on = c.join_on === true && !!c.join_key;
+  const ins = (S.fd_enrolments || []).filter(e => e.school_id === sid && (e.plan || {}).from_form).sort((a, b) => String(b.signed_at || b.created_at).localeCompare(String(a.signed_at || a.created_at)));
+  const terms = latestTerms(sid), prog = programsOf(sid).length;
+  const warn = [!terms && 'Your terms aren’t set up yet (Settings). Families will be told the school will go through them.', !prog && 'Add your programs in setup so families can pick one.',
+    !c.billing_link && 'Add your billing provider’s sign-up page (Settings) so families can set up payment straight after signing.'].filter(Boolean);
+  return `<div class="hf"><section class="hf-step"><div class="row between"><h3>${on ? 'Your joining form is open' : 'Your joining form is closed'}</h3><span class="fr-tag ${on ? 'ok' : ''}">${on ? 'Open' : 'Closed'}</span></div>
+      <p class="muted small">Families fill in their details, their students, health notes and emergency contact, choose a membership, then read and sign your terms. Nothing about their card or bank is taken here.</p>
+      ${on ? `<label>Link for your website, socials or a text<input readonly value="${esc(joinLink(c.join_key))}" onclick="this.select()"></label>
+        <div class="row"><button type="button" class="btn pri" data-act="copy" data-text="${esc(joinLink(c.join_key))}">Copy the link</button>
+          <a class="btn" href="${esc(joinLink(c.join_key, true))}" target="_blank" rel="noopener">Open on this tablet</a>
+          <a class="btn" href="${esc(joinLink(c.join_key))}" target="_blank" rel="noopener">See what families see</a></div>
+        <p class="muted small">On the front desk tablet nothing the family types is kept, and it starts a fresh form for the next family.</p>` : ''}
+      ${lead ? `<div class="row">${on ? `<button type="button" class="btn" data-act="join-set" data-school="${sid}" data-v="off">Close the form</button><button type="button" class="btn" data-act="join-set" data-school="${sid}" data-v="new">Make a new link</button>`
+        : `<button type="button" class="btn pri" data-act="join-set" data-school="${sid}" data-v="on">Open the joining form</button>`}</div>
+        ${on ? '<p class="muted small">A new link stops the old one working, for example if it’s been shared somewhere it shouldn’t be.</p>' : ''}` : '<p class="muted small">The owner or an admin opens and closes it.</p>'}
+      ${warn.length ? `<div class="hf-warn">${warn.map(esc).join('<br>')}</div>` : ''}</section>
+    ${lead ? `<form class="hf-step" data-form="joincfg" data-id="${sid}"><h3>Welcome words</h3><label>Shown at the top of the form<textarea name="join_intro" rows="3" placeholder="Welcome! This form takes about 5 minutes.">${esc(c.join_intro || '')}</textarea></label>
+      <p class="muted small">Memberships and the timetable come from Settings. No emoji.</p><div class="row"><button class="btn" type="submit">Save</button></div></form>` : ''}
+    <section class="hf-step"><h3>Forms in</h3>${ins.length ? `<div class="trials">${ins.slice(0, 30).map(e => { const f = famOf(e.family_id) || {}, [st, k] = ENST[e.status];
+      return `<div class="trial"><div class="t">${esc(fmtShort(iso(new Date(e.signed_at || e.created_at))))}</div><div class="w"><b><a href="#fam/${sid}/${e.family_id}">${esc(famName(f))}</a></b><span>${esc(((e.plan || {}).students || []).map(x => x.name + (x.membership ? ' · ' + x.membership : '')).join(', '))}</span></div>
+        <div class="tright"><span class="st ${k}">${esc(st)}</span>${e.status === 'signed' ? `<button type="button" class="chip pri" data-act="enrol-paid" data-id="${e.id}">Payment set up: enrol</button>` : ''}<button type="button" class="chip" data-act="enrol-view" data-id="${e.id}">View</button></div></div>`; }).join('')}</div>`
+      : '<p class="muted small">No joining forms yet.</p>'}<p class="muted small">Already a family here? Their form makes a new family card, so check for a duplicate on the family page before you enrol.</p></section></div>`;
+}
+async function joinSet(sid, v) {
+  const cur = ((S.hub_config || []).find(x => x.school_id === sid) || {}).cfg || {}, next = { ...cur };
+  if (v === 'off') { if (!confirm('Close the joining form? The link stops working until you open it again.')) return; next.join_on = false; }
+  else { if (v === 'new' && !confirm('Make a new link? The old link stops working straight away.')) return; next.join_on = true; if (v === 'new' || !next.join_key) next.join_key = crypto.randomUUID(); }
+  await DB.upsert('hub_config', { school_id: sid, cfg: next }, 'school_id'); await refresh();
+  toast(v === 'off' ? 'Joining form closed' : v === 'new' ? 'New link made' : 'Joining form open');
+}
 function deskPage() {
-  const D = S.desk, body = { book: bookPage, enrol: enrolPage, hold: holdPage, cancel: cancelPage }[D.kind](D);
+  const D = S.desk, body = { book: bookPage, enrol: enrolPage, hold: holdPage, cancel: cancelPage, join: joinPage }[D.kind](D);
   const title = D.kind === 'book' && D.from ? 'Move or rebook the trial' : DESK_TITLE[D.kind];
   return `<button class="back" data-act="desk-close">‹ Back</button><div class="hf-head"><h2>${title}</h2></div>${body}`;
 }
@@ -2095,11 +2130,11 @@ function deskHome(sid) {
     + nr(C.sign.length, 'Waiting for the family to sign', 'holds', 'sign') + nr(C.links.length, 'Enrolment links not finished', 'trials', 'links') + nr(C.leads.length, 'Enquiries with no trial booked', 'trials', 'leads');
   const tr = trialsOf(sid), wc = (n, l) => `<div class="hw-s"><b>${n}</b><span>${l}</span></div>`;
   const active = S.osStudents.filter(k => k.school_id === sid && k.status === 'active').length;
-  const qa = [['book', 'Book a trial', 'Enquiry, fact-find and a class'], ['enrol', 'Enrol', 'Membership, terms and signature'], ['hold', 'Hold', 'Pause a membership'], ['cancel', 'Cancellation', 'Try to save it first']];
+  const qa = [['book', 'Book a trial', 'Enquiry, fact-find and a class'], ['enrol', 'Enrol', 'Membership, terms and signature'], ['hold', 'Hold', 'Pause a membership'], ['cancel', 'Cancellation', 'Try to save it first'], ['join', 'Joining form', 'Website and front desk tablet']];
   return `<div class="hm-top"><section class="hm-c"><h2 class="hm-h">Needs you now</h2>${rows || '<p class="hn-ok">Nothing waiting. All clear.</p>'}</section>
       <section class="hm-c"><h2 class="hm-h">This week <small>${esc(fmtShort(wk))} – ${esc(fmtShort(addDays(wk, 6)))}</small></h2><div class="hw">${wc(tr.filter(t => t.status !== 'removed' && t.status !== 'rebooked' && inWk(localDay(t.at))).length, 'Trials')}
         ${wc(C.ens.filter(e => e.status === 'enrolled' && inWk(e.payment_done_at)).length, 'Joined')}${wc(C.hs.filter(h => inWk(h.created_at)).length, 'Holds')}${wc(C.cs.filter(c => inWk(c.created_at) && !['saved', 'withdrawn', 'duplicate'].includes(c.status)).length, 'Cancels')}${wc(active, 'Active')}</div>
-        <div class="ih-tiles">${qa.map(([k, t, s], i) => `<button type="button" class="ih-tile" data-act="desk-new" data-k="${k}" data-school="${sid}"><span class="ih-ti" style="--h:${[85, 150, 40, 0][i]}">${t[0]}</span><span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div></section></div>
+        <div class="ih-tiles">${qa.map(([k, t, s], i) => `<button type="button" class="ih-tile" data-act="desk-new" data-k="${k}" data-school="${sid}"><span class="ih-ti" style="--h:${[85, 150, 40, 0, 200][i]}">${t[0]}</span><span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div></section></div>
     ${trialsCard(sid)}`;
 }
 // Trials by day, like AMA OS: Today, the last 7 days, coming up.
@@ -2695,6 +2730,7 @@ Object.assign(HUB_ACT, {
   'enrol-send': el => { const e = S.fd_enrolments.find(x => x.id === el.dataset.id); sendLink(e.school_id, 'enrol', e.token, famOf(e.family_id), ((e.plan || {}).students || []).map(s => s.id)); },
   'enrol-view': el => enrolView(el.dataset.id),
   'enrol-paid': el => busy(el, () => enrolPaid(el.dataset.id)),
+  'join-set': el => busy(el, () => joinSet(el.dataset.school, el.dataset.v)),
   'enrol-cancel': el => busy(el, async () => { if (!confirm('Cancel this link? The family won’t be able to use it.')) return; await DB.update('fd_enrolments', { id: el.dataset.id }, { status: 'cancelled' }); close(); await refresh(); }),
   'hold-new': el => deskOpen('hold', famOf(el.dataset.fam).school_id, el.dataset.fam),
   'hold-weeks': el => { const f = el.form; if (!f.elements.start_on.value) f.elements.start_on.value = today(); f.elements.back_on.value = addDays(f.elements.start_on.value, 7 * Number(el.dataset.n)); deskLive(f); },
@@ -2746,6 +2782,8 @@ Object.assign(HUB_ACT, {
   'fp-back': el => { const f = el.closest('form'); el.closest('.fp-box').remove(); f.querySelector('.hf-foot').hidden = false; }
 });
 Object.assign(HUB_FORMS, {
+  joincfg: async f => { const v = f.elements.join_intro.value.trim(); if (/[\u2600-\u27BF\uFE0F]|[\uD83C-\uDBFF][\uDC00-\uDFFF]/.test(v)) throw new Error('Take the emoji out.');
+    const sid = f.dataset.id, cur = ((S.hub_config || []).find(x => x.school_id === sid) || {}).cfg || {}; await DB.upsert('hub_config', { school_id: sid, cfg: { ...cur, join_intro: v } }, 'school_id'); await refresh(); toast('Saved'); },
   enquiry: saveEnquiry, trcheck: saveCheck, trcall: saveFollow, follow: saveFollow, fenrol: saveEnrol, fam: saveFam, hold: saveHold, cancel: saveCancel, deskcfg: saveCfg, staffrec: saveStaff,
   famnote: async (f, d) => { const fam = famOf(f.dataset.id); await DB.insert('fd_contacts', { school_id: fam.school_id, family_id: fam.id, outcome: 'note', note: d.note, next_on: d.next_on || null }); close(); await refresh(); toast('Saved'); },
   'tr-remove': async (f, d) => { if (d.reason === 'other' && !d.note) throw new Error('Add a note for Other.'); const t = S.fd_trials.find(x => x.id === f.dataset.id);

@@ -1,8 +1,10 @@
-// The page families open from a link their school sends: enrolment (k=enrol), a hold (k=hold) or a cancellation (k=cancel).
+// The page families open from a link their school sends: enrolment (k=enrol), a hold (k=hold) or a cancellation (k=cancel),
+// and the school's open joining form (k=join), for its website or the front desk tablet (&desk=1: nothing is kept on the tablet).
 // Shows the school's own name and colours only. Talks to the mb-family edge function, which reads and writes only the one
 // record the link's token is for. In the demo (?demo=1) it uses the demo data in this browser instead, and nothing is sent.
 (function () {
-  const q = new URLSearchParams(location.search), K = q.get('k'), T = q.get('t'), DEMO = q.has('demo');
+  const q = new URLSearchParams(location.search), K = q.get('k'), T = q.get('t'), DEMO = q.has('demo'), JOIN = K === 'join', DESK = JOIN && q.has('desk');
+  const DRAFT = 'join-draft-' + T;
   const cfg = window.MB_CONFIG || {};
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,6 +17,7 @@
   function demoCall(b) {
     const db = JSON.parse(localStorage.getItem(DEMOKEY) || 'null');
     if (!db) return { ok: false, error: 'Open the MAM Hub demo first, then this link.' };
+    if (JOIN) return demoJoin(db, b);
     const r = (db[TABLE[K]] || []).find(x => x.token === T); if (!r) return { ok: false, error: 'This link has expired or been replaced. Ask the school to send a new one.' };
     const setup = (db.school_setup || []).find(x => x.school_id === r.school_id) || {}, sch = db.schools.find(x => x.id === r.school_id) || {};
     const conf = ((db.hub_config || []).find(x => x.school_id === r.school_id) || {}).cfg || {}, fam = db.fd_families.find(x => x.id === r.family_id) || {};
@@ -37,6 +40,28 @@
     if (b.act === 'sign' && K === 'cancel') { if (r.status !== 'to_sign') return { ok: false, error: 'This can’t be signed now.' }; Object.assign(r, { status: r.early_stop ? 'pending' : 'notice', notice_on: r.notice_on || now.slice(0, 10), signed_name: b.signed_name, signature: b.signature, signed_at: now }); put(); return { ok: true }; }
     return { ok: false, error: 'Unknown request.' };
   }
+  function demoJoin(db, b) {
+    const hc = (db.hub_config || []).find(x => (x.cfg || {}).join_key === T), conf = hc ? hc.cfg : {};
+    if (!hc || conf.join_on !== true) return { ok: false, error: 'This joining form isn’t open right now. Please contact the school.' };
+    const sid = hc.school_id, setup = (db.school_setup || []).find(x => x.school_id === sid) || {}, sch = db.schools.find(x => x.id === sid) || {};
+    const terms = (db.fd_terms || []).filter(x => x.school_id === sid).sort((a, c) => c.version - a.version)[0];
+    const brand = { name: setup.brand_name || sch.name, logo: setup.logo_url || null, colour: setup.colour || '#1f2937', phone: conf.contact_phone || null, email: conf.contact_email || null };
+    if (b.act === 'get') return { ok: true, brand, terms, intro: conf.join_intro || null, programs: (setup.programs || []).map(p => p.name).filter(Boolean), heard: conf.heard || ['Google search', 'Friend or family', 'Other'],
+      classes: conf.classes || [], memberships: (conf.memberships || []).filter(m => m.name).map(m => ({ name: m.name, weekly: m.weekly || null })) };
+    if (b.act !== 'submit') return { ok: false, error: 'Unknown request.' };
+    const now = new Date().toISOString(), id = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(16).slice(2)), d = b.data;
+    const fam = { id: id(), school_id: sid, first_name: d.first_name, last_name: d.last_name || null, mobile: d.mobile, email: d.email || null, address: d.address || null, emergency_name: d.emergency_name, emergency_phone: d.emergency_phone,
+      heard: d.heard || null, factfind: {}, archived: false, notes: 'Came in through the online joining form.', created_at: now, updated_at: now };
+    db.fd_families.push(fam); const plan = [];
+    d.students.forEach(k => { const st = { id: id(), school_id: sid, family_id: fam.id, name: k.name, dob: k.dob || null, program: k.program || null, medical: k.medical || null, parent_name: [d.first_name, d.last_name].filter(Boolean).join(' '),
+      phone: d.mobile, email: d.email || null, status: 'lead', source: 'Joining form', imported: false, created_at: now, updated_at: now };
+      db.os_students.push(st); plan.push({ id: st.id, name: k.name, program: k.program || null, membership: k.membership || null, days: k.days || null }); });
+    db.fd_enrolments = db.fd_enrolments || [];
+    db.fd_enrolments.push({ id: id(), school_id: sid, family_id: fam.id, token: id(), plan: { students: plan, from_form: true }, status: 'signed', draft: d, submitted: d, terms_id: terms ? terms.id : null,
+      signed_name: b.signed_name, signature: b.signature, signed_at: now, photo_ok: !!b.photo_ok, expires_at: now, created_at: now, updated_at: now });
+    localStorage.setItem(DEMOKEY, JSON.stringify(db));
+    return { ok: true, billing: { name: conf.billing_name || null, link: conf.billing_link || null } };
+  }
   async function call(body) {
     body = { ...body, k: K, t: T };
     if (DEMO) return demoCall(body);
@@ -51,7 +76,7 @@
     const c = /^#[0-9a-f]{6}$/i.test(b.colour || '') ? b.colour : '#1f2937', [r, g, bl] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
     document.documentElement.style.setProperty('--brand', c);
     document.documentElement.style.setProperty('--on', 0.2126 * r + 0.7152 * g + 0.0722 * bl > 0.6 ? '#111827' : '#fff'); // dark text on a light school colour
-    document.title = (b.name || 'Your school') + (K === 'enrol' ? ': enrolment' : K === 'hold' ? ': hold' : ': cancellation');
+    document.title = (b.name || 'Your school') + (JOIN ? ': joining form' : K === 'enrol' ? ': enrolment' : K === 'hold' ? ': hold' : ': cancellation');
     $('#top').innerHTML = `${b.logo && /^https:\/\//.test(b.logo) ? `<img src="${esc(b.logo)}" alt="">` : ''}<b>${esc(b.name || '')}</b>`;
   }
   const contactLine = () => R && R.brand && (R.brand.phone || R.brand.email) ? `<p class="small muted">Questions? ${[R.brand.phone && `Call <a href="tel:${esc(R.brand.phone)}">${esc(R.brand.phone)}</a>`, R.brand.email && `email <a href="mailto:${esc(R.brand.email)}">${esc(R.brand.email)}</a>`].filter(Boolean).join(' or ')}.</p>` : '';
@@ -79,13 +104,18 @@
     document.querySelectorAll('[data-f]').forEach(el => { D[el.dataset.f] = el.value.trim(); });
     document.querySelectorAll('[data-k]').forEach(el => { const [i, f] = el.dataset.k.split('.'); D.students[i] = D.students[i] || {}; D.students[i][f] = el.value.trim(); });
   }
-  function autosave() { clearTimeout(saveT); saveT = setTimeout(async () => { grab(); const r = await call({ act: 'draft', draft: enrolData() }); const s = $('.saved'); if (s) s.textContent = r.ok ? 'Saved' : ''; }, 900); }
+  // The joining form keeps what they've typed on their own device (never on the desk tablet); an enrolment link saves to the school.
+  async function keep() { if (JOIN) { if (!DESK) try { localStorage.setItem(DRAFT, JSON.stringify(enrolData())); } catch (_) {} return { ok: !DESK }; } return call({ act: 'draft', draft: enrolData() }); }
+  function autosave() { clearTimeout(saveT); saveT = setTimeout(async () => { grab(); const r = await keep(); const s = $('.saved'); if (s) s.textContent = r.ok ? 'Saved' : ''; }, 900); }
   function enrol() {
     if (R.signed) return enrolDone(R.billing);
     const p = R.plan || {}, kids = p.students || [], tot = kids.reduce((n, k) => n + (Number(k.weekly) || 0), 0);
     const inp = (f, label, type = 'text', req = false, ac = '') => `<label>${label}<input data-f="${f}" type="${type}" value="${esc(D[f] || '')}"${req ? ' required' : ''}${ac ? ` autocomplete="${ac}"` : ''}></label>`;
     let body = '';
-    if (step === 0) body = `<h1>Welcome${R.family && R.family.first_name ? ', ' + esc(R.family.first_name) : ''}</h1><p>Here’s what ${esc(R.brand.name)} recommended. It takes about 5 minutes to finish, and it saves as you go.</p>
+    if (step === 0 && JOIN) body = `<h1>Join ${esc(R.brand.name)}</h1><p>${esc(R.intro || 'Welcome! This form takes about 5 minutes. You’ll add your details, your students, any health notes, then read and sign the terms.')}</p>
+      ${R.memberships && R.memberships.length ? `<table><tbody>${R.memberships.map(m => `<tr><td>${esc(m.name)}</td><td>${m.weekly ? money(m.weekly) + ' a week' : ''}</td></tr>`).join('')}</tbody></table>` : ''}
+      ${DESK ? '<p class="small muted">On the front desk tablet: nothing you type is kept on this tablet.</p>' : '<p class="small muted">What you type is kept on this device as you go, so you can finish later.</p>'}`;
+    else if (step === 0) body = `<h1>Welcome${R.family && R.family.first_name ? ', ' + esc(R.family.first_name) : ''}</h1><p>Here’s what ${esc(R.brand.name)} recommended. It takes about 5 minutes to finish, and it saves as you go.</p>
       <table><tbody>${kids.map(k => `<tr><td><b>${esc(k.name)}</b><br><span class="small muted">${esc([k.program, k.membership].filter(Boolean).join(' · '))}</span></td><td>${money(k.weekly)}${k.weekly ? ' a week' : ''}</td></tr>`).join('')}
       ${p.promo ? `<tr><td colspan="2" class="small">Offer: ${esc(p.promo)}</td></tr>` : ''}
       ${tot ? `<tr><td><b>Total</b></td><td><b>${money(tot)} a week</b></td></tr>` : ''}${p.startup ? `<tr><td>Start-up cost</td><td>${money(p.startup)}</td></tr>` : ''}
@@ -97,9 +127,11 @@
       ${D.students.length < 4 ? '<button type="button" id="addkid">Add another student</button>' : ''}`;
     if (step === 3) body = `<h2>Classes and health</h2>${D.students.filter(k => k.name).map(k => { const i = D.students.indexOf(k); return `<div class="kid"><h3>${esc(k.name)}</h3>
         <div class="two"><label>Program<select data-k="${i}.program"><option value=""></option>${[...new Set([...(R.programs || []), k.program].filter(Boolean))].map(x => `<option${x === k.program ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
-        <label>Days that suit<input data-k="${i}.days" value="${esc(k.days || '')}" placeholder="e.g. Mon and Wed after school"></label></div>
+        <label>Days that suit<input data-k="${i}.days" value="${esc(k.days || '')}" placeholder="e.g. Mon and Wed after school"${R.classes && R.classes.length ? ' list="cls"' : ''}></label></div>
+        ${JOIN && R.memberships && R.memberships.length ? `<label>Membership<select data-k="${i}.membership"><option value="">Not sure yet: the school will help</option>${R.memberships.map(m => `<option${m.name === k.membership ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>` : ''}
         <label>Medical conditions, allergies or injuries the instructor should know<textarea data-k="${i}.medical" rows="2">${esc(k.medical || '')}</textarea></label></div>`; }).join('')}
       <h3>Emergency contact (not you)</h3><div class="two">${inp('emergency_name', 'Name', 'text', true)}${inp('emergency_phone', 'Phone', 'tel', true)}</div>
+      ${R.classes && R.classes.length ? `<datalist id="cls">${R.classes.map(c => `<option value="${esc(c.day + ' ' + c.time + (c.name ? ' ' + c.name : ''))}">`).join('')}</datalist>` : ''}
       <label>How did you hear about us?<select data-f="heard"><option value=""></option>${R.heard.map(h => `<option${h === D.heard ? ' selected' : ''}>${esc(h)}</option>`).join('')}</select></label>`;
     if (step === 4) body = `<h2>Terms${R.terms ? ` <span class="small muted">(version ${R.terms.version})</span>` : ''}</h2>
       <div class="terms">${esc(R.terms ? R.terms.body : 'The school will go through its terms with you.')}</div>
@@ -119,19 +151,23 @@
       if (step === 1 && (!D.first_name || !D.mobile)) return say('Add your first name and mobile.');
       if (step === 2 && !D.students.some(k => k.name)) return say('Add at least one student.');
       if (step === 3 && (!D.emergency_name || !D.emergency_phone)) return say('Add an emergency contact.');
-      if (step < 4) { step++; await call({ act: 'draft', draft: enrolData() }); enrol(); window.scrollTo(0, 0); return; }
+      if (step < 4) { step++; await keep(); enrol(); window.scrollTo(0, 0); return; }
       if (!$('#agree').checked) return say('Tick that you agree to the terms first.');
       const sig = pad.get(), name = $('#sname').value.trim();
       if (name.length < 2) return say('Type your full name.'); if (!sig) return say('Sign in the box first.');
       e.submitter.disabled = true; say('');
       const r = await call({ act: 'submit', data: enrolData(), signed_name: name, signature: sig, photo_ok: $('#photo').checked, agree: true });
       if (!r.ok) { e.submitter.disabled = false; return say(r.error || 'That didn’t work. Please try again.'); }
+      if (JOIN) try { localStorage.removeItem(DRAFT); } catch (_) {}
       enrolDone(r.billing);
     };
   }
   function enrolDone(billing) {
     const link = billing && billing.link && /^https:\/\//.test(billing.link) ? billing.link : null;
-    $('#main').innerHTML = `<div class="card"><h1>Thank you</h1><p>Your enrolment is signed.</p>
+    if (DESK) { $('#main').innerHTML = `<div class="card"><h1>Thank you</h1><p>Your form is signed. Please hand the tablet back to the front desk.</p>
+      ${link ? `<p class="small">We’ll set up your payments with you now, or send you ${esc(billing.name || 'our billing provider')}’s secure page.</p>` : ''}<p><button class="pri" id="again">Start a new form</button></p></div>`;
+      $('#again').onclick = () => location.reload(); return; }
+    $('#main').innerHTML = `<div class="card"><h1>Thank you</h1><p>${JOIN ? 'Your joining form is signed. Welcome!' : 'Your enrolment is signed.'}</p>
       ${link ? `<p><b>Last step:</b> set up your payments on ${esc(billing.name || 'our billing provider')}’s secure page. ${esc(R.brand.name)} never sees your card or bank details.</p>
         <p><a class="btn pri" href="${esc(link)}" target="_blank" rel="noopener">Set up payments</a></p>` : `<p>${esc(R.brand.name)} will be in touch to set up your payments.</p>`}</div>${contactLine()}`;
   }
@@ -169,10 +205,16 @@
   }
 
   (async () => {
-    if (!TABLE[K] || !T) return fail('This link isn’t right. Ask the school to send it again.');
+    if (!(TABLE[K] || JOIN) || !T) return fail('This link isn’t right. Ask the school to send it again.');
     R = await call({ act: 'get' });
     if (!R.ok) { $('#top').innerHTML = '<b>Your form</b>'; return fail(R.error || 'This link has expired.'); }
     brand(R.brand);
+    if (JOIN) {
+      let d = {}; if (!DESK) try { d = JSON.parse(localStorage.getItem(DRAFT) || '{}') || {}; } catch (_) {}
+      D = { ...d }; if (!D.students || !D.students.length) D.students = [{}];
+      if (d.first_name) step = 1;
+      return enrol();
+    }
     if (K === 'enrol') {
       const d = R.draft || {}, f = R.family || {};
       D = { first_name: f.first_name, last_name: f.last_name, mobile: f.mobile, email: f.email, address: f.address, emergency_name: f.emergency_name, emergency_phone: f.emergency_phone, heard: f.heard, ...d };

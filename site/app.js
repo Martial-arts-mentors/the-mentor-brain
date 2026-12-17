@@ -1385,7 +1385,7 @@ function vHub(arg) {
     `<section class="hframe"><p class="hframe-l">Systems + people = your complete business</p>
       <div class="hwrap"><div class="hring">
         <svg class="hlines" viewBox="0 0 1100 880" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>
-        <a class="brain" href="#school" style="--x:50%;--y:50%"><img src="img/icon.svg" alt=""><b>MAM Hub</b><em>Included with<br>Business Mastery</em><span>${esc(brain ? brain.blurb : '')}</span></a>
+        <a class="brain" href="#school" style="--x:50%;--y:50%"><img src="img/brain.svg" alt=""><b>MAM Hub</b><em>Included with<br>Business Mastery</em><span>${esc(brain ? brain.blurb : '')}</span></a>
         ${nodes}
       </div></div>
       <div class="hpeople"><div class="row between"><h3>The people side · <span>Live training upgrades by MAM</span></h3><p class="muted small">Systems run the school. Trained people run the systems.</p></div>

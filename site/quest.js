@@ -74,7 +74,7 @@
     const st = f.st, k = f.t;
     if (st === 'walk') { const w = Math.sin(T * 0.35) * 14 * s; P.fl = [x - w, y]; P.fr = [x + w, y]; }
     if (st === 'jump' || (f.y < FLOOR - 2 && st !== 'special')) { P.fl = [x - 18 * s, y - 14 * s]; P.fr = [x + 20 * s, y - 20 * s]; }
-    if (st === 'punch') { on = k >= 3 && k <= 11, r = on ? 1 : 0.3; P.hr = [x + d * lerp(26, 66, r) * s, sh + 14 * s]; lean = d * 6 * s * r; }
+    if (st === 'punch') { const r = k >= 3 && k <= 11 ? 1 : 0.3; P.hr = [x + d * lerp(26, 66, r) * s, sh + 14 * s]; lean = d * 6 * s * r; }
     if (st === 'kick') { const on = k >= 7 && k <= 16; if (on) { P.fr = [x + d * 82 * s, y - 70 * s]; lean = -d * 10 * s; } else { P.fr = [x + d * 24 * s, y - 30 * s]; } }
     if (st === 'block') { P.hl = [x + d * 20 * s, sh - 6 * s]; P.hr = [x + d * 24 * s, sh + 10 * s]; lean = -d * 4 * s; }
     if (st === 'hurt') { lean = -d * 14 * s; P.hl = [x - d * 22 * s, sh + 30 * s]; P.hr = [x - d * 10 * s, sh + 34 * s]; }

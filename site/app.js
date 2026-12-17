@@ -1472,13 +1472,13 @@ function hubPage(key, arg) {
   if (!list.length) return head(title) + '<div class="card"><p>Your school doesn’t have the ' + title + ' yet.</p></div>';
   const s = pickSchool(list, arg), sid = s.id;
   const tabs = hub === 'instructor' ? [['today', 'Today'], ['lessons', 'Lesson plans'], ['curriculum', 'Curriculum'], ['training', 'Training'], ['safety', 'Safety'], ['score', 'Scorecard']]
-    : [['today', 'Today'], ['trials', 'Trials'], ['families', 'Families'], ['holds', 'Holds & cancels'], ['scripts', 'Scripts'], ['training', 'Training'], ['score', 'Scorecard']];
+    : [['today', 'Today'], ['trials', 'Trials'], ['families', 'Families'], ['holds', 'Holds & cancels'], ['members', 'Member app'], ['scripts', 'Scripts'], ['training', 'Training'], ['score', 'Scorecard']];
   if (leads(sid)) tabs.push(['team', 'Team'], ['settings', 'Settings']);
   const tk = view + 'Tab'; if (!tabs.some(([k]) => k === S[tk])) S[tk] = tabs[0][0];
   if (S.desk && (hub !== 'admin' || S.desk.sid !== sid)) S.desk = null;
   const body = S.desk ? deskPage : { lessons: () => lessonsTab(sid), today: () => hub === 'instructor' ? ihToday(sid) : deskHome(sid) + todayTab(sid), scripts: () => scriptsTab(sid), training: () => trainingTab(sid, hub) + (hub === 'instructor' ? staffCard(sid) : ''),
     score: () => scoreTab(sid, hub), team: () => teamTab(sid), trials: () => trialsTab(sid), families: () => familiesTab(sid), holds: () => holdsTab(sid), settings: () => settingsTab(sid, hub),
-    curriculum: () => curriculumTab(sid), safety: () => safetyTab(sid) }[S[tk]];
+    curriculum: () => curriculumTab(sid), safety: () => safetyTab(sid), members: () => mhTab(sid) }[S[tk]];
   return hubHero(sid, hub, list, view) + quickBanner(sid, key) +
     `<nav class="ih-tabs" role="tablist" aria-label="${title}">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${S[tk] === k}" data-act="hub-tab" data-tk="${tk}" data-v="${k}">${t}</button>`).join('')}</nav>
     <div>${body()}</div>`;
@@ -1841,10 +1841,10 @@ const DESK_DEFAULTS = {
 const LISTKEYS = ['promos', 'reasons', 'timeframes', 'heard', 'hold_offers', 'themes', 'curriculum_sections', 'onboarding', 'audit_items', 'signoff_steps', 'levels', 'incident_kinds'];
 const DESK_TABLES = ['hub_config', 'fd_families', 'fd_trials', 'fd_contacts', 'fd_terms', 'fd_enrolments', 'fd_holds', 'fd_cancels', 'ih_curriculum', 'ih_staff', 'ih_audits', 'ih_incidents'];
 async function loadDesk() {
-  if (isMam()) { DESK_TABLES.forEach(t => { S[t] = []; }); return; }
+  if (isMam()) { [...DESK_TABLES, 'mh_codes', 'mh_devices', 'mh_requests', 'mh_game'].forEach(t => { S[t] = []; }); return; }
   const mine = new Set(mySchoolIds());
-  const got = await Promise.all(DESK_TABLES.map(t => DB.all(t).catch(() => [])));
-  DESK_TABLES.forEach((t, i) => { S[t] = got[i].filter(r => mine.has(r.school_id)); });
+  const T = [...DESK_TABLES, ...MH_TABLES], got = await Promise.all(T.map(t => DB.all(t).catch(() => [])));
+  T.forEach((t, i) => { S[t] = got[i].filter(r => mine.has(r.school_id)); });
   // what the database's policies do, for the demo: staff see their own records and the incidents they reported; leads see all
   if (DB.demo) {
     S.ih_staff = S.ih_staff.filter(r => leads(r.school_id) || r.person_id === S.me.id); S.ih_audits = S.ih_audits.filter(r => leads(r.school_id) || r.person_id === S.me.id);
@@ -2127,7 +2127,7 @@ function deskHome(sid) {
   const nr = (n, l, tab, fl, hot) => n ? `<button type="button" class="hn-r${hot ? ' hot' : ''}" data-act="desk-go" data-v="${tab}" data-f="${fl}"><span>${l}</span><b>${n}</b><i aria-hidden="true">›</i></button>` : '';
   const rows = nr(C.check.length, 'Trials to check: did they come?', 'trials', 'check', 1) + nr(C.pay.length, 'Enrolments signed: set up payment', 'trials', 'links', 1) + nr(C.calls.length, 'Follow-up calls due', 'trials', 'came')
     + nr(C.approve.length, 'Holds and cancellations to approve', 'holds', 'approve', 1) + nr(C.billing.length, 'Billing to pause, restart or stop', 'holds', 'billing', 1)
-    + nr(C.sign.length, 'Waiting for the family to sign', 'holds', 'sign') + nr(C.links.length, 'Enrolment links not finished', 'trials', 'links') + nr(C.leads.length, 'Enquiries with no trial booked', 'trials', 'leads');
+    + nr(C.sign.length, 'Waiting for the family to sign', 'holds', 'sign') + nr(C.links.length, 'Enrolment links not finished', 'trials', 'links') + nr(C.leads.length, 'Enquiries with no trial booked', 'trials', 'leads') + nr(mhReqs(sid).filter(r => r.status === 'new').length, 'From families in the app', 'members', '', 1);
   const tr = trialsOf(sid), wc = (n, l) => `<div class="hw-s"><b>${n}</b><span>${l}</span></div>`;
   const active = S.osStudents.filter(k => k.school_id === sid && k.status === 'active').length;
   const qa = [['book', 'Book a trial', 'Enquiry, fact-find and a class'], ['enrol', 'Enrol', 'Membership, terms and signature'], ['hold', 'Hold', 'Pause a membership'], ['cancel', 'Cancellation', 'Try to save it first'], ['join', 'Joining form', 'Website and front desk tablet']];
@@ -2359,7 +2359,7 @@ function vFamily(sid, fid) {
       <dl class="facts">${[['Age', age != null ? age : k.age], ['Program', k.program], ['Membership', k.membership || k.plan], ['Rank', k.rank ? k.rank + (nb ? ' → ' + nb : '') : ''], ['Last trained', k.last_seen ? fmtD(k.last_seen) : ''], ['Medical', k.medical]].filter(([, v]) => v != null && v !== '').map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></div>`; }).join('') || '<div class="ih-card"><p class="muted">No students yet.</p></div>'}</div>
     <div class="ih-grid gap-top"><div class="ih-col"><section class="ih-card"><div class="ih-k">Timeline</div>${tl.length ? tl.map(x => `<div class="ih-li"><b>${esc(fmtShort(iso(new Date(x.at))))}</b><span>${esc(x.t)}${x.by && S._p[x.by] ? ` <small class="muted">· ${esc(S._p[x.by].name)}</small>` : ''}</span></div>`).join('') : '<p class="muted">Nothing yet.</p>'}</section></div>
       <div class="ih-col"><section class="ih-card"><div class="ih-k">Signed and sent</div>${docs.length ? `<div class="list">${docs.map(x => `<button class="item tap" ${x.act}><span class="grow t">${esc(x.t)}</span><span class="st ${x.st[1]}">${esc(x.st[0])}</span></button>`).join('')}</div>` : '<p class="muted">Nothing yet.</p>'}</section>
-        <section class="ih-card"><div class="ih-k">Fact-find</div>${Object.keys(ff).length || f.heard ? `<dl class="facts">${[['Main reason', ff.reason], ['In their words', ff.why], ['Why now', ff.why_now], ['How important', ff.importance && ff.importance + ' out of 10'], ['Change wanted by', ff.when], ['Who decides', ff.decides], ['All at the trial', ff.all_there], ['Trained before', ff.experience], ['Days that suit', ff.days], ['Heard about us', f.heard], ['Referred by', f.referred_by], ['For the instructor', ff.instructor]].filter(([, v]) => v).map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>` : '<p class="muted">No fact-find.</p>'}
+        ${mhFamily(sid, fid)}<section class="ih-card"><div class="ih-k">Fact-find</div>${Object.keys(ff).length || f.heard ? `<dl class="facts">${[['Main reason', ff.reason], ['In their words', ff.why], ['Why now', ff.why_now], ['How important', ff.importance && ff.importance + ' out of 10'], ['Change wanted by', ff.when], ['Who decides', ff.decides], ['All at the trial', ff.all_there], ['Trained before', ff.experience], ['Days that suit', ff.days], ['Heard about us', f.heard], ['Referred by', f.referred_by], ['For the instructor', ff.instructor]].filter(([, v]) => v).map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>` : '<p class="muted">No fact-find.</p>'}
           ${f.emergency_name ? `<p class="small"><b>Emergency:</b> ${esc(f.emergency_name)} ${esc(f.emergency_phone || '')}</p>` : ''}${f.address ? `<p class="small">${esc(f.address)}</p>` : ''}${f.notes ? `<p class="small pre">${esc(f.notes)}</p>` : ''}</section></div></div>`;
 }
 
@@ -2565,6 +2565,87 @@ function cfgParse(k, v) {
   if (k === 'cancel_reasons') return ls.map(l => { const [label, offer, ...say] = cells(l); return { label, offer: offer || '', say: say.join(' | ') }; });
   return ls;
 }
+
+// ---------- the Member Hub: the school's own app for families, and Dojo Quest (0016) ----------
+// Families sign in once per phone with an 8-digit code made here (only a hash is stored). What they send (absences,
+// make-up classes, changed details, messages, game prizes) lands in the Member app tab. Staff can preview a family's app.
+const MH_TABLES = ['mh_codes', 'mh_devices', 'mh_requests', 'mh_game'];
+const memberLink = (q = '') => `${location.origin}${location.pathname.replace(/[^/]*$/, '')}member.html${DB.demo ? '?demo=1' + (q ? '&' + q : '') : q ? '?' + q : ''}`;
+const MHKIND = { absence: 'Absence', makeup: 'Make-up class', details: 'Details changed', message: 'Message', prize: 'Prize from the game' };
+const MHFIELD = { date: 'Day', until: 'Back on', reason: 'Why', note: 'Note', when: 'When suits', missed: 'Class missed', what: 'What changed', details: 'New details', message: 'Message', prize: 'Prize', cost: 'Coins' };
+const QUEST_DEFAULTS = { on: true, name: 'Dojo Quest', start: 3, per_class: 3, per_world: 10, coins: 10 };
+const questOf = sid => { const c = cfgOf(sid), q = { ...QUEST_DEFAULTS, ...(c.quest || {}) }; return q; };
+const mhReqs = sid => (S.mh_requests || []).filter(r => r.school_id === sid);
+function mhRow(r) {
+  const f = famOf(r.family_id) || {}, d = r.data || {};
+  return `<div class="trial"><div class="t">${esc(fmtShort(iso(new Date(r.created_at))))}</div><div class="w"><b>${esc(MHKIND[r.kind] || r.kind)}${r.student_id ? ': ' + esc(kidName(r.student_id)) : ''}</b>
+    <span><a href="#fam/${r.school_id}/${r.family_id}">${esc(famName(f))}</a> · ${Object.entries(d).filter(([, v]) => v).map(([k, v]) => `${esc(MHFIELD[k] || k)}: ${esc(k === 'date' || k === 'until' ? fmtShort(v) : v)}`).join(' · ')}</span></div>
+    <div class="tright">${r.status === 'new' ? `<button type="button" class="chip pri" data-act="mh-req" data-id="${r.id}" data-v="done">${r.kind === 'prize' ? 'Given' : 'Done'}</button><button type="button" class="chip" data-act="mh-req" data-id="${r.id}" data-v="declined">${r.kind === 'prize' ? 'Not this time' : 'Can’t do'}</button>`
+      : `<span class="st ${r.status === 'done' ? 'ok' : 'gone'}">${r.status === 'done' ? 'Done' : 'Declined'}</span>`}</div></div>`;
+}
+function mhTab(sid) {
+  const c = cfgOf(sid), lead = leads(sid), q = questOf(sid), rq = mhReqs(sid), nw = rq.filter(r => r.status === 'new'), old = rq.filter(r => r.status !== 'new').sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 15);
+  const phones = (S.mh_devices || []).filter(d => d.school_id === sid && !d.ended_at), fams = new Set(phones.map(d => d.family_id));
+  const games = (S.mh_game || []).filter(g => g.school_id === sid && (g.save || {}).done).sort((a, b) => (b.save.done || 0) - (a.save.done || 0)).slice(0, 12);
+  const lines = v => (v || []).join('\n'), ta = (n, label, val, help, rows = 4) => `<label>${label}<textarea name="${n}" rows="${rows}">${esc(val)}</textarea>${help ? `<small class="muted">${help}</small>` : ''}</label>`;
+  const inp = (n, label, val, type = 'number') => `<label>${label}<input name="${n}" type="${type}" value="${esc(val ?? '')}"></label>`;
+  return `<div class="ih-grid"><div class="ih-col">
+    <section class="ih-card"><div class="row between"><div class="ih-k">Your Member Hub</div><span class="fr-tag ${c.mh_open ? 'ok' : ''}">${c.mh_open ? 'Open to families' : 'Closed'}</span></div>
+      <p class="muted small">Your families’ app, with your name and colours. Parents see their children’s belts, classes and moves, report absences, ask for make-up classes and update details. Kids play ${esc(q.name)}.</p>
+      <p class="small"><b>${fams.size}</b> famil${fams.size === 1 ? 'y' : 'ies'} signed in on <b>${phones.length}</b> phone${phones.length === 1 ? '' : 's'}.</p>
+      <p class="muted small">To let a family in, open their family page and tap <b>App code</b>. The code works once, within 14 days.</p>
+      <div class="row"><button type="button" class="btn" data-act="copy" data-text="${esc(memberLink())}">Copy the app link</button>${lead ? `<button type="button" class="btn${c.mh_open ? '' : ' pri'}" data-act="mh-open" data-school="${sid}">${c.mh_open ? 'Close the app' : 'Open the app to families'}</button>` : ''}</div></section>
+    <section class="ih-card"><div class="ih-k">From families${nw.length ? ` <span class="fr-tag warn">${nw.length} new</span>` : ''}</div>
+      ${nw.length ? `<div class="trials">${nw.sort((a, b) => a.created_at.localeCompare(b.created_at)).map(mhRow).join('')}</div>` : '<p class="muted small">Nothing new. Absences, make-up requests, changed details, messages and game prizes show here.</p>'}
+      ${old.length ? `<details class="gap-top"><summary class="small">Dealt with (${old.length})</summary><div class="trials">${old.map(mhRow).join('')}</div></details>` : ''}</section></div>
+    <div class="ih-col"><section class="ih-card"><div class="ih-k">${esc(q.name)}: furthest so far</div>${games.length ? games.map(g => `<div class="ih-li"><b>${esc(kidName(g.student_id))}</b><span>Level ${g.save.done} · ${g.save.coins || 0} coins</span></div>`).join('') : '<p class="muted small">Nobody has played yet.</p>'}
+      <p class="muted small">Every class a student comes to opens ${q.per_class} new levels, and each real belt opens a new world. Families never see anyone else’s scores.</p></section></div></div>
+    ${lead ? `<form data-form="mhcfg" data-id="${sid}" class="card stack gap-top"><h2>App settings</h2>
+      ${ta('mh_notices', 'Notices on the home page', lines((c.mh_notices || []).map(n => n.b ? n.t + ' | ' + n.b : n.t)), 'One per line: title | message. For example: Grading day | Saturday 14 June, 9am. No emoji.', 3)}
+      ${ta('mh_abs_reasons', 'Reasons families can pick for an absence', lines(c.mh_abs_reasons && c.mh_abs_reasons.length ? c.mh_abs_reasons : ['Sick', 'Holiday', 'School event', 'Family', 'Other']), 'One per line.', 3)}
+      <h3>The game</h3><label class="check"><input type="checkbox" name="q_on"${q.on !== false ? ' checked' : ''}> The game is on</label>
+      <div class="three">${inp('q_name', 'Game name', q.name, 'text')}${inp('q_per_class', 'Levels each class opens', q.per_class)}${inp('q_start', 'Levels open before any class', q.start)}</div>
+      <div class="two">${inp('q_per_world', 'Levels in each belt world (the last is the boss)', q.per_world)}${inp('q_coins', 'Coins for a first win', q.coins)}</div>
+      ${ta('q_rivals', 'Rival names', lines(q.rivals || window.DojoQuest.defaults.rivals), 'One per line. Made-up names, never real students.', 3)}
+      ${ta('q_worlds', 'World names, in belt order (optional)', lines(q.worlds), 'One per line, first belt first. Left empty, each world is named after its belt.', 3)}
+      ${ta('q_bosses', 'Boss names, in belt order (optional)', lines(q.bosses), 'One per line.', 3)}
+      ${ta('q_moves', 'Special moves', lines((q.moves || window.DojoQuest.defaults.moves).map(m => m.name + ' | ' + ((+m.belt || 0) + 1))), 'Up to three, one per line: name | the belt it opens at (1 is the first belt, 2 the second, and so on).', 3)}
+      ${ta('q_shop', 'The shop', lines((q.shop || window.DojoQuest.defaults.shop).map(x => [x.name, x.cost, x.colour, x.kind === 'band' ? 'headband' : 'gi'].join(' | '))), 'One per line: name | coins | colour (like #d8302a) | gi or headband.', 5)}
+      ${ta('q_prizes', 'Real prizes for coins (optional)', lines((q.prizes || []).map(x => x.name + ' | ' + x.cost)), 'One per line: prize | coins. Kids pick one in the game and it shows above for you to hand over. For example: Sticker from the front desk | 300', 3)}
+      <div class="row"><button class="btn pri" type="submit">Save app settings</button>${(pf => pf ? `<a class="btn" href="${esc(memberLink('view=' + pf.id))}" target="_blank" rel="noopener">Preview as a family</a>` : '')((S.fd_families || []).find(f => f.school_id === sid && memberKids(f.id).length))}</div></form>` : ''}`;
+}
+async function saveMhCfg(f, d) {
+  const sid = f.dataset.id, cur = ((S.hub_config || []).find(x => x.school_id === sid) || {}).cfg || {};
+  const emo = /[\u2600-\u27BF\uFE0F]|[\uD83C-\uDBFF][\uDC00-\uDFFF]/;
+  Object.entries(d).forEach(([k, v]) => { if (typeof v === 'string' && emo.test(v)) throw new Error('Take the emoji out.'); });
+  const n = (v, lo, hi, df) => { const x = Math.round(Number(v)); return Number.isFinite(x) && v !== '' ? Math.min(hi, Math.max(lo, x)) : df; };
+  const moves = lines(d.q_moves).slice(0, 3).map(l => { const [name, b] = cells(l); return { name, belt: Math.max(0, n(b, 1, 30, 1) - 1) }; }).filter(m => m.name);
+  const shop = lines(d.q_shop).slice(0, 40).map(l => { const [name, cost, colour, kind] = cells(l);
+    if (!/^#[0-9a-f]{6}$/i.test(colour || '')) throw new Error(`Shop line “${l}”: the colour needs to look like #d8302a.`);
+    return { name, cost: n(cost, 0, 100000, 50), colour, kind: /head|band/i.test(kind || '') ? 'band' : 'gi' }; }).filter(x => x.name);
+  const prizes = lines(d.q_prizes).slice(0, 20).map(l => { const [name, cost] = cells(l); if (!(Number(cost) > 0)) throw new Error(`Prize line “${l}”: add how many coins it costs.`); return { name, cost: n(cost, 1, 100000, 100) }; });
+  const quest = { on: !!d.q_on, name: d.q_name || 'Dojo Quest', start: n(d.q_start, 0, 50, 3), per_class: n(d.q_per_class, 1, 20, 3), per_world: n(d.q_per_world, 4, 30, 10), coins: n(d.q_coins, 1, 100, 10),
+    rivals: lines(d.q_rivals).slice(0, 40), worlds: lines(d.q_worlds).slice(0, 30), bosses: lines(d.q_bosses).slice(0, 30), moves, shop, prizes };
+  const next = { ...cur, quest, mh_notices: lines(d.mh_notices).slice(0, 10).map(l => { const [t, ...b] = cells(l); return { t, b: b.join(' | ') }; }), mh_abs_reasons: lines(d.mh_abs_reasons).slice(0, 12) };
+  await DB.upsert('hub_config', { school_id: sid, cfg: next }, 'school_id'); await refresh(); toast('App settings saved');
+}
+async function mhCode(sid, fid) {
+  const fam = famOf(fid), digits = [...crypto.getRandomValues(new Uint32Array(8))].map(x => x % 10).join('');
+  const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mh:' + digits)))].map(x => x.toString(16).padStart(2, '0')).join('');
+  await DB.insert('mh_codes', { school_id: sid, family_id: fid, code_hash: hash }); await refresh();
+  const c = cfgOf(sid), shown = digits.slice(0, 4) + ' ' + digits.slice(4), link = memberLink();
+  S.linkTo = { mobile: fam.mobile || '', email: fam.email || '', subject: brandOf(sid) + ' Member Hub', link };
+  modal('App code for ' + famName(fam), `<div class="stack"><p class="mh-code">${shown}</p>
+    <p class="muted small">Works once, on one phone, for the next 14 days. It isn’t stored, so send it or write it down now.${c.mh_open ? '' : ' <b>Your app is closed to families:</b> open it in the Member app tab first.'}</p>
+    <label>Message<textarea id="linkText" rows="3">${esc(`Hi ${fam.first_name}, here is your code for the ${brandOf(sid)} Member Hub app: ${shown}. Open ${link} on your phone and type it in. It works once, for 14 days.`)}</textarea></label>
+    <div class="row">${fam.mobile ? `<button class="btn pri" data-act="link-send" data-v="sms">Text ${esc(fam.mobile)}</button>` : ''}${fam.email ? '<button class="btn" data-act="link-send" data-v="mail">Email</button>' : ''}<button class="btn" data-act="link-send" data-v="copy">Copy message</button></div></div>`);
+}
+function mhFamily(sid, fid) {
+  const ph = (S.mh_devices || []).filter(d => d.family_id === fid && !d.ended_at), rq = (S.mh_requests || []).filter(r => r.family_id === fid).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 5);
+  return `<section class="ih-card"><div class="ih-k">Member app</div>${ph.length ? ph.map(d => `<div class="ih-li"><b>${esc(d.device || 'Phone')}</b><span>Signed in ${esc(fmtShort(iso(new Date(d.created_at))))} · last used ${esc(ago(d.last_seen))} <button class="link" data-act="mh-signout" data-id="${d.id}">Sign out</button></span></div>`).join('') : '<p class="muted small">Not signed in on any phone yet.</p>'}
+    ${rq.length ? `<div class="trials gap-top">${rq.map(mhRow).join('')}</div>` : ''}
+    <div class="row gap-top"><button type="button" class="chip pri" data-act="mh-code" data-school="${sid}" data-fam="${fid}">App code</button><a class="chip" href="${esc(memberLink('view=' + fid))}" target="_blank" rel="noopener">Preview their app</a></div></section>`;
+}
 function settingsTab(sid, hub) {
   const c = cfgOf(sid), t = latestTerms(sid), list = hub === 'admin' ? SETTINGS_ADMIN : SETTINGS_INSTR;
   const ta = ([k, label, help]) => `<label>${esc(label)}<textarea name="${k}" rows="${Math.min(10, Math.max(3, cfgText(c, k).split('\n').length + 1))}">${esc(cfgText(c, k))}</textarea><small class="muted">${esc(help)}</small></label>`;
@@ -2730,6 +2811,12 @@ Object.assign(HUB_ACT, {
   'enrol-send': el => { const e = S.fd_enrolments.find(x => x.id === el.dataset.id); sendLink(e.school_id, 'enrol', e.token, famOf(e.family_id), ((e.plan || {}).students || []).map(s => s.id)); },
   'enrol-view': el => enrolView(el.dataset.id),
   'enrol-paid': el => busy(el, () => enrolPaid(el.dataset.id)),
+  'mh-open': el => busy(el, async () => { const sid = el.dataset.school, cur = ((S.hub_config || []).find(x => x.school_id === sid) || {}).cfg || {};
+    if (cur.mh_open && !confirm('Close the app? Families who are signed in can’t open it until you open it again.')) return;
+    await DB.upsert('hub_config', { school_id: sid, cfg: { ...cur, mh_open: !cur.mh_open } }, 'school_id'); await refresh(); toast(cur.mh_open ? 'App closed' : 'App open to families'); }),
+  'mh-req': el => busy(el, async () => { await DB.update('mh_requests', { id: el.dataset.id }, { status: el.dataset.v }); await refresh(); }),
+  'mh-code': el => busy(el, () => mhCode(el.dataset.school, el.dataset.fam)),
+  'mh-signout': el => busy(el, async () => { if (!confirm('Sign this phone out of the app? They’ll need a new code to get back in.')) return; await DB.update('mh_devices', { id: el.dataset.id }, { ended_at: new Date().toISOString() }); await refresh(); toast('Signed out'); }),
   'join-set': el => busy(el, () => joinSet(el.dataset.school, el.dataset.v)),
   'enrol-cancel': el => busy(el, async () => { if (!confirm('Cancel this link? The family won’t be able to use it.')) return; await DB.update('fd_enrolments', { id: el.dataset.id }, { status: 'cancelled' }); close(); await refresh(); }),
   'hold-new': el => deskOpen('hold', famOf(el.dataset.fam).school_id, el.dataset.fam),
@@ -2782,6 +2869,7 @@ Object.assign(HUB_ACT, {
   'fp-back': el => { const f = el.closest('form'); el.closest('.fp-box').remove(); f.querySelector('.hf-foot').hidden = false; }
 });
 Object.assign(HUB_FORMS, {
+  mhcfg: saveMhCfg,
   joincfg: async f => { const v = f.elements.join_intro.value.trim(); if (/[\u2600-\u27BF\uFE0F]|[\uD83C-\uDBFF][\uDC00-\uDFFF]/.test(v)) throw new Error('Take the emoji out.');
     const sid = f.dataset.id, cur = ((S.hub_config || []).find(x => x.school_id === sid) || {}).cfg || {}; await DB.upsert('hub_config', { school_id: sid, cfg: { ...cur, join_intro: v } }, 'school_id'); await refresh(); toast('Saved'); },
   enquiry: saveEnquiry, trcheck: saveCheck, trcall: saveFollow, follow: saveFollow, fenrol: saveEnrol, fam: saveFam, hold: saveHold, cancel: saveCancel, deskcfg: saveCfg, staffrec: saveStaff,

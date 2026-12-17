@@ -121,6 +121,10 @@
     }
     function stamp(t, r, before) {
       if (t === 'fd_contacts') { r.at = new Date().toISOString(); r.by = meId(); return; }
+      // What 0016 does on the Member Hub tables: who made a code, who signed a phone out, who dealt with a request.
+      if (t === 'mh_codes' && !before) { r.created_by = meId(); r.expires_at = new Date(Date.now() + 14 * 864e5).toISOString(); r.used_at = null; return; }
+      if (t === 'mh_devices' && before && r.ended_at && !before.ended_at) { r.ended_by = meId(); return; }
+      if (t === 'mh_requests' && before && r.status !== before.status) { r.done_by = meId(); r.done_at = new Date().toISOString(); return; }
       if (DESK.includes(t)) return deskStamp(t, r, before);
       // What 0010 and 0011 do: who changed it and when; a school's copy can't move school or kind; no emoji in scripts.
       if (['hub_items', 'school_setup', 'school_systems', 'hub_targets'].includes(t)) {
@@ -166,6 +170,67 @@
         r.implemented_at = now; r.implemented_by = me;
         const sc = D.schools.find(x => x.id === r.school_id); if (sc && (!sc.bm_week || sc.bm_week === r.week)) sc.bm_week = r.week + 1;
       } else if (r.status === 'started') { r.implemented_at = null; r.implemented_by = null; }
+    }
+    // What the mb-member edge function does (the Member Hub app and Dojo Quest), for the demo. Codes and phone tokens are
+    // kept only as hashes, as they are live. Staff preview (body.view) is read-only.
+    const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].map(x => x.toString(16).padStart(2, '0')).join('');
+    async function demoMember(b) {
+      ['mh_codes', 'mh_devices', 'mh_requests', 'mh_game'].forEach(t => { D[t] = D[t] || []; });
+      const now = new Date(), ymd = d => d.toISOString().slice(0, 10), cfgOf = sid => ((D.hub_config || []).find(x => x.school_id === sid) || {}).cfg || {};
+      const q0 = c => { const q = Object.assign({ on: true, start: 3, per_class: 3, per_world: 10 }, c.quest || {}); q.start = +q.start || 0; q.per_class = Math.max(1, +q.per_class || 3); q.per_world = Math.max(4, +q.per_world || 10); return q; };
+      if (b.act === 'redeem') {
+        const code = String(b.code || '').replace(/\D/g, ''); if (code.length !== 8) return { ok: false, error: 'Type the 8 numbers from your code.' };
+        const ch = await sha('mh:' + code), c = D.mh_codes.find(x => x.code_hash === ch);
+        if (!c || c.used_at || c.expires_at < now.toISOString()) return { ok: false, error: 'That code isn\u2019t right or has expired. Ask the front desk for a new one.' };
+        if (!cfgOf(c.school_id).mh_open) return { ok: false, error: 'Your school hasn\u2019t opened the app yet. Try again soon.' };
+        c.used_at = now.toISOString(); const token = (uid() + uid()).replace(/-/g, '').slice(0, 64).padEnd(64, '0');
+        D.mh_devices.push({ id: uid(), school_id: c.school_id, family_id: c.family_id, token_hash: await sha(token), device: b.device || null, created_at: now.toISOString(), last_seen: now.toISOString(), ended_at: null });
+        return { ok: true, token };
+      }
+      let fam, view = false;
+      if (b.view) { fam = D.fd_families.find(f => f.id === b.view); view = true; if (!fam) return { ok: false, error: 'Family not found.' }; }
+      else { const h = b.t ? await sha(String(b.t)) : '', dv = h ? D.mh_devices.find(x => x.token_hash === h) : null;
+        if (!dv || dv.ended_at) return { ok: false, signedOut: true, error: 'This phone was signed out. Ask the front desk for a new code.' };
+        if (b.act === 'signout') { dv.ended_at = now.toISOString(); return { ok: true }; }
+        fam = D.fd_families.find(f => f.id === dv.family_id); }
+      const sid = fam.school_id, cfg = cfgOf(sid), q = q0(cfg), setup = (D.school_setup || []).find(x => x.school_id === sid) || {}, sch = D.schools.find(x => x.id === sid) || {};
+      if (!view && !cfg.mh_open) return { ok: false, error: 'Your school has closed the app for now. Try again soon.' };
+      const kids = D.os_students.filter(k => k.family_id === fam.id && ['active', 'hold', 'came', 'booked'].includes(k.status));
+      const rankOf = k => { const pr = (setup.programs || []).find(x => x.name === k.program), belts = ((pr || {}).belts || []).filter(Boolean); return { belts, i: Math.max(0, belts.findIndex(x => x.toLowerCase() === String(k.rank || '').toLowerCase())) }; };
+      const days = id => D.os_checkins.filter(c => c.student_id === id).map(c => c.day).sort().reverse();
+      const opened = (n, ri) => { const w = Math.max(1, ri + 1); return { worlds: w, levels: Math.min(w * q.per_world, q.start + q.per_class * n) }; };
+      if (b.act === 'me') {
+        const m1 = ymd(new Date(now.getFullYear(), now.getMonth(), 1));
+        return { ok: true, view, today: ymd(now), brand: { name: setup.brand_name || sch.name, logo: setup.logo_url || null, colour: setup.colour || '#1f2937', phone: cfg.contact_phone || null, email: cfg.contact_email || null },
+          family: { first_name: fam.first_name, last_name: fam.last_name },
+          kids: kids.map(k => { const ds = days(k.id), r = rankOf(k), c = (D.ih_curriculum || []).find(x => x.school_id === sid && x.published && !x.archived && x.program === k.program && String(x.belt).toLowerCase() === String(k.rank || '').toLowerCase());
+            const h = (D.fd_holds || []).find(x => (x.student_ids || []).includes(k.id) && ['approved', 'signed', 'paused', 'on_hold'].includes(x.status) && x.back_on >= ymd(now));
+            return { id: k.id, name: k.name, program: k.program, rank: k.rank, status: k.status, joined_on: k.joined_on, last_seen: k.last_seen || ds[0] || null, total: ds.length, month: ds.filter(d => d >= m1).length, recent: ds.slice(0, 12),
+              belts: r.belts, rank_i: r.i, curr: c ? { belt: c.belt, next_belt: c.next_belt, min_classes: c.min_classes, sections: (c.sections || []).filter(s => (s.moves || []).length).map(s => ({ name: s.name, moves: s.moves.map(m => ({ name: m.name, video: /^https:\/\//.test(m.video || '') ? m.video : null })) })) } : null,
+              hold: h ? { start_on: h.start_on, back_on: h.back_on } : null, game: { save: (D.mh_game.find(g => g.student_id === k.id) || {}).save || {}, open: opened(ds.length, r.i) } }; }),
+          classes: cfg.classes || [], notices: cfg.mh_notices || [], abs_reasons: cfg.mh_abs_reasons && cfg.mh_abs_reasons.length ? cfg.mh_abs_reasons : ['Sick', 'Holiday', 'School event', 'Family', 'Other'],
+          quest: Object.assign({}, cfg.quest || {}, q), requests: D.mh_requests.filter(r => r.family_id === fam.id).sort((a, c) => c.created_at.localeCompare(a.created_at)).slice(0, 20) };
+      }
+      if (view) return { ok: false, error: 'Preview only: nothing is saved.' };
+      const k = kids.find(x => x.id === b.student);
+      if (b.act === 'request') {
+        if (!['absence', 'makeup', 'details', 'message'].includes(b.kind)) return { ok: false, error: 'Unknown request.' };
+        if (b.student && !k) return { ok: false, error: 'Student not found.' };
+        const data = {}; Object.entries(b.data || {}).forEach(([x, v]) => { if (v) data[x] = String(v).slice(0, 1000); });
+        if (!Object.keys(data).length) return { ok: false, error: 'Fill in the form first.' };
+        D.mh_requests.push({ id: uid(), school_id: sid, family_id: fam.id, student_id: k ? k.id : null, kind: b.kind, data, status: 'new', created_at: now.toISOString() }); return { ok: true };
+      }
+      if (!k) return { ok: false, error: 'Student not found.' };
+      const open = opened(days(k.id).length, rankOf(k).i); let g = D.mh_game.find(x => x.student_id === k.id);
+      if (!g) { g = { student_id: k.id, school_id: sid, save: {} }; D.mh_game.push(g); }
+      if (b.act === 'save') { const sv = Object.assign({}, b.save); sv.done = Math.min(Math.max(0, +sv.done || 0), open.levels); sv.coins = Math.min(Math.max(0, +sv.coins || 0), (+g.save.coins || 0) + 1000); g.save = sv; g.updated_at = now.toISOString(); return { ok: true, save: sv, open }; }
+      if (b.act === 'prize') {
+        const p = ((cfg.quest || {}).prizes || [])[+b.prize]; if (!p) return { ok: false, error: 'That prize isn\u2019t on offer now.' };
+        if ((+g.save.coins || 0) < +p.cost) return { ok: false, error: 'Not enough coins yet. Keep playing!' };
+        g.save = Object.assign({}, g.save, { coins: (+g.save.coins || 0) - +p.cost });
+        D.mh_requests.push({ id: uid(), school_id: sid, family_id: fam.id, student_id: k.id, kind: 'prize', data: { prize: p.name, cost: String(p.cost) }, status: 'new', created_at: now.toISOString() }); return { ok: true, save: g.save };
+      }
+      return { ok: false, error: 'Unknown request.' };
     }
     const same = (x, m) => Object.entries(m).every(([k, v]) => x[k] === v);
     async function ready() {
@@ -271,6 +336,7 @@
         if (name === 'mb-billing') return body.act === 'status' ? { ok: true, stripe: false, stripe_hook: false, ghl_hook: false, hook_url: null } : { ok: false, error: 'Stripe is only reached from the live MAM Hub, not the demo.' };
         if (name === 'mb-signup') return { ok: false, error: 'Sign-up only works on the live MAM Hub, not the demo.' };
         if (name === 'mb-ghl') return { ok: false, connected: false, error: 'GHL is only reached from the live MAM Hub, not the demo.' };
+        if (name === 'mb-member') { await ready(); const r = await demoMember(body || {}); save(); return JSON.parse(JSON.stringify(r)); }
         if (name === 'mb-practice') {
           // Demo only: no Claude call. The parent gives stock answers and the score is worked out from the checklist words used.
           await ready(); const me = meId(), now = new Date().toISOString();

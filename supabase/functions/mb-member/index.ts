@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
   }
 
   // ---------- who is asking: a family's phone, or staff previewing ----------
-  let famId = "", schoolId = "", view = false, devId = "";
+  let famId = "", schoolId = "", view = false;
   if (b.view && b.staff) {
     if (act !== "me" || !UUID.test(String(b.view))) return json({ ok: false, error: "Preview is read-only." }, 400);
     const { data: f } = await db.from("fd_families").select("id, school_id").eq("id", b.view).maybeSingle();
@@ -91,7 +91,7 @@ Deno.serve(async (req) => {
     if (!/^[0-9a-f]{64}$/.test(t)) return json({ ok: false, signedOut: true, error: "Please sign in." }, 401);
     const { data: d } = await db.from("mh_devices").select("id, school_id, family_id, ended_at, last_seen").eq("token_hash", await sha(t)).maybeSingle();
     if (!d || d.ended_at) return json({ ok: false, signedOut: true, error: "This phone was signed out. Ask the front desk for a new code." }, 401);
-    famId = d.family_id; schoolId = d.school_id; devId = d.id;
+    famId = d.family_id; schoolId = d.school_id;
     if (act === "signout") { await db.from("mh_devices").update({ ended_at: now.toISOString() }).eq("id", d.id); return json({ ok: true }); }
     if (now.getTime() - Date.parse(d.last_seen) > 36e5) await db.from("mh_devices").update({ last_seen: now.toISOString() }).eq("id", d.id);
   }

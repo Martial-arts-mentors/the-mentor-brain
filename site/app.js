@@ -1471,16 +1471,17 @@ function hubPage(key, arg) {
   const title = hub === 'instructor' ? 'Instructor Hub' : 'Admin Hub';
   if (!list.length) return head(title) + '<div class="card"><p>Your school doesn’t have the ' + title + ' yet.</p></div>';
   const s = pickSchool(list, arg), sid = s.id;
-  const tabs = hub === 'instructor' ? [['lessons', 'Lesson plans'], ['curriculum', 'Curriculum'], ['training', 'Training'], ['safety', 'Safety'], ['score', 'Scorecard']]
-    : [['today', 'Today'], ['trials', 'Enquiries & trials'], ['families', 'Families'], ['holds', 'Holds & cancels'], ['scripts', 'Scripts'], ['training', 'Training'], ['score', 'Scorecard']];
+  const tabs = hub === 'instructor' ? [['today', 'Today'], ['lessons', 'Lesson plans'], ['curriculum', 'Curriculum'], ['training', 'Training'], ['safety', 'Safety'], ['score', 'Scorecard']]
+    : [['today', 'Today'], ['trials', 'Trials'], ['families', 'Families'], ['holds', 'Holds & cancels'], ['scripts', 'Scripts'], ['training', 'Training'], ['score', 'Scorecard']];
   if (leads(sid)) tabs.push(['team', 'Team'], ['settings', 'Settings']);
   const tk = view + 'Tab'; if (!tabs.some(([k]) => k === S[tk])) S[tk] = tabs[0][0];
-  const body = { lessons: () => lessonsTab(sid), today: () => deskTodo(sid) + '<div class="gap-top"></div>' + todayTab(sid), scripts: () => scriptsTab(sid), training: () => trainingTab(sid, hub) + (hub === 'instructor' ? staffCard(sid) : ''),
+  if (S.desk && (hub !== 'admin' || S.desk.sid !== sid)) S.desk = null;
+  const body = S.desk ? deskPage : { lessons: () => lessonsTab(sid), today: () => hub === 'instructor' ? ihToday(sid) : deskHome(sid) + todayTab(sid), scripts: () => scriptsTab(sid), training: () => trainingTab(sid, hub) + (hub === 'instructor' ? staffCard(sid) : ''),
     score: () => scoreTab(sid, hub), team: () => teamTab(sid), trials: () => trialsTab(sid), families: () => familiesTab(sid), holds: () => holdsTab(sid), settings: () => settingsTab(sid, hub),
-    curriculum: () => curriculumTab(sid), safety: () => safetyTab(sid) }[S[tk]]();
-  return head(title, esc(brandOf(sid)), `${schoolSwitch(list, sid, view)}${helpBtn(view)}`) + quickBanner(sid, key) +
-    `<div class="seg ostabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${S[tk] === k}" class="${S[tk] === k ? 'on' : ''}" data-act="hub-tab" data-tk="${tk}" data-v="${k}">${t}</button>`).join('')}</div>
-    <div class="gap-top">${body}</div>`;
+    curriculum: () => curriculumTab(sid), safety: () => safetyTab(sid) }[S[tk]];
+  return hubHero(sid, hub, list, view) + quickBanner(sid, key) +
+    `<nav class="ih-tabs" role="tablist" aria-label="${title}">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${S[tk] === k}" data-act="hub-tab" data-tk="${tk}" data-v="${k}">${t}</button>`).join('')}</nav>
+    <div>${body()}</div>`;
 }
 const vIHub = arg => hubPage('instructor_hub', arg);
 const vAHub = arg => hubPage('admin_hub', arg);
@@ -1885,177 +1886,12 @@ const programsOf = sid => ((setupOf(sid) || {}).programs || []).map(p => p.name)
 const progPick = (sid, name, v) => { const ps = programsOf(sid); return ps.length ? `<select name="${name}"><option value=""></option>${[...new Set([...ps, ...(v ? [v] : [])])].map(p => `<option${p === v ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select>` : `<input name="${name}" value="${esc(v || '')}">`; };
 const teamPick = (sid, name, v) => `<select name="${name}">${teamOf(sid).map(x => `<option value="${x.p.id}"${x.p.id === (v || S.me.id) ? ' selected' : ''}>${esc(x.p.name)}</option>`).join('')}</select>`;
 const latestTerms = sid => (S.fd_terms || []).filter(t => t.school_id === sid).sort((a, b) => b.version - a.version)[0];
-function sendLink(sid, kind, token, fam, kidIds) {
-  const c = cfgOf(sid), link = famLink(kind, token), kids = kidIds.map(kidName).filter(Boolean);
-  const text = (c['msg_' + kind] || DESK_DEFAULTS['msg_' + kind]).replace(/\{parent\}/g, fam.first_name || '').replace(/\{students\}/g, kids.join(' and ')).replace(/\{school\}/g, brandOf(sid)).replace(/\{link\}/g, link);
-  S.linkTo = { mobile: fam.mobile || '', email: fam.email || '', subject: brandOf(sid), link };
-  modal('Send the link', `<div class="stack"><p class="muted small">Send it from your own phone or email. Nothing is sent from MAM Hub. You can change the words before you send.</p>
-    <label>Message<textarea id="linkText" rows="4">${esc(text)}</textarea></label>
-    <div class="row">${fam.mobile ? `<button class="btn pri" data-act="link-send" data-v="sms">Text ${esc(fam.mobile)}</button>` : ''}${fam.email ? '<button class="btn" data-act="link-send" data-v="mail">Email</button>' : ''}
-      <button class="btn" data-act="link-send" data-v="copy">Copy message</button><button class="btn" data-act="copy" data-text="${esc(link)}">Copy link only</button>
-      <a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Open it</a></div></div>`);
-}
 
 // ---------- Today: what needs doing ----------
-function deskTodo(sid) {
-  const now = new Date().toISOString(), d = today(), T = [];
-  const tr = (S.fd_trials || []).filter(t => t.school_id === sid);
-  const fam = id => `<a href="#fam/${sid}/${id}">${esc(famName(famOf(id)))}</a>`;
-  tr.filter(t => t.status === 'booked' && iso(new Date(t.at)) === d).forEach(t => T.push(['Trial today', `${esc(kidName(t.student_id))} at ${esc(fmtWhen(t.at).split(' ').pop())}${t.class_label ? ', ' + esc(t.class_label) : ''} · ${fam(t.family_id)}`]));
-  const unchecked = tr.filter(t => t.status === 'booked' && t.at < now && iso(new Date(t.at)) < d).length;
-  if (unchecked) T.push(['Trials to check', `<a href="#" data-act="hub-tab" data-tk="ahubTab" data-v="trials">${plural(unchecked, 'trial')} to mark came or didn’t come</a>`]);
-  const due = tr.filter(t => ['attended', 'absent'].includes(t.status) && (!t.next_on || t.next_on <= d) && !['not_interested', 'not_now', 'enrolled', 'member'].includes(t.outcome)).length;
-  if (due) T.push(['Follow-up calls', `<a href="#" data-act="hub-tab" data-tk="ahubTab" data-v="trials">${plural(due, 'family', 'families')} to call</a>`]);
-  (S.fd_enrolments || []).filter(e => e.school_id === sid && e.status === 'signed').forEach(e => T.push(['Set up payment', `${fam(e.family_id)} signed their enrolment`]));
-  (S.fd_holds || []).filter(h => h.school_id === sid).forEach(h => {
-    if (h.status === 'pending') T.push(['Hold to approve', fam(h.family_id)]);
-    if (h.status === 'signed') T.push(['Pause billing', `${fam(h.family_id)} signed their hold`]);
-    if (h.status === 'paused' && h.start_on <= d) T.push(['Hold starts', fam(h.family_id)]);
-    if (h.status === 'on_hold' && h.back_on <= addDays(d, 3)) T.push(['Back from hold', `${fam(h.family_id)} · ${esc(fmtShort(h.back_on))}`]);
-  });
-  (S.fd_cancels || []).filter(c => c.school_id === sid).forEach(c => {
-    if (c.status === 'pending') T.push(['Early stop to approve', fam(c.family_id)]);
-    if (['notice', 'approved_early'].includes(c.status) && (!c.last_payment_on || c.last_payment_on <= addDays(d, 3))) T.push(['Stop billing', `${fam(c.family_id)}${c.last_payment_on ? ' · last payment ' + esc(fmtShort(c.last_payment_on)) : ''}`]);
-  });
-  return `<div class="card stack"><h2>To do</h2>${T.length ? `<div class="list">${T.map(([k, v]) => `<div class="item"><span class="grow"><span class="t">${k}</span><span class="s">${v}</span></span></div>`).join('')}</div>` : '<div class="empty">Nothing waiting. Nice work.</div>'}</div>`;
-}
 
 // ---------- enquiries, trials and enrolments ----------
-const TRST = { booked: ['Booked', 'warn'], attended: ['Came', 'ok'], absent: ['Didn’t come', 'err'], rebooked: ['Rebooked', ''], removed: ['Removed', 'gone'], enrolled: ['Enrolled', 'ok'] };
-const FUP = { enrolled: 'Enrolled', member: 'Already a member', rec_sent: 'Recommendation sent', rebooked: 'Booked another trial', call_again: 'Call again', no_answer: 'No answer (back in 2 days)', not_interested: 'Not interested', not_now: 'Contact list: not right now', note: 'Note' };
-const ENST = { sent: ['Link sent', 'warn'], started: ['Filling it in', 'warn'], signed: ['Signed: set up payment', 'err'], enrolled: ['Enrolled', 'ok'], cancelled: ['Cancelled', 'gone'] };
-function trialRow(t, sid) {
-  const f = famOf(t.family_id) || {}, [st, k] = TRST[t.status] || [t.status, ''], past = t.at < new Date().toISOString();
-  const acts = t.status === 'booked' ? (past ? `<button class="btn sm" data-act="tr-mark" data-id="${t.id}" data-v="attended">Came</button><button class="btn sm" data-act="tr-mark" data-id="${t.id}" data-v="absent">Didn’t come</button>` : '') +
-      `<button class="link" data-act="tr-rebook" data-id="${t.id}">Move</button><button class="link" data-act="tr-remove" data-id="${t.id}">Remove</button>`
-    : ['attended', 'absent'].includes(t.status) ? `<button class="btn sm" data-act="tr-follow" data-id="${t.id}">Log a call</button>${t.status === 'attended' ? `<button class="btn sm pri" data-act="fenrol-new" data-school="${sid}" data-fam="${t.family_id}">Enrol</button>` : `<button class="btn sm" data-act="tr-rebook" data-id="${t.id}">Rebook</button>`}` : '';
-  return `<div class="item"><span class="grow"><span class="t">${esc(kidName(t.student_id))} <span class="muted">· ${esc(famName(f))}</span></span>
-    <span class="s">${esc(fmtWhen(t.at))}${t.class_label ? ' · ' + esc(t.class_label) : ''}${t.outcome ? ' · ' + esc(FUP[t.outcome] || t.outcome) : ''}${t.next_on ? ' · call ' + esc(fmtShort(t.next_on)) : ''}</span></span>
-    ${pill(st, k)}${f.mobile ? `<a class="btn sm" href="tel:${esc(f.mobile)}">Call</a>` : ''}${acts}<a class="link" href="#fam/${sid}/${t.family_id}">Card</a></div>`;
-}
-function trialsTab(sid) {
-  const now = new Date().toISOString(), d = today(), tr = (S.fd_trials || []).filter(t => t.school_id === sid);
-  const up = tr.filter(t => t.status === 'booked' && t.at >= now).sort((a, b) => a.at.localeCompare(b.at));
-  const check = tr.filter(t => t.status === 'booked' && t.at < now).sort((a, b) => a.at.localeCompare(b.at));
-  const live = t => !['not_interested', 'not_now', 'enrolled', 'member'].includes(t.outcome) && !(S.fd_enrolments || []).some(e => e.family_id === t.family_id && e.status === 'enrolled');
-  const came = tr.filter(t => t.status === 'attended' && live(t)).sort((a, b) => String(a.next_on || '').localeCompare(String(b.next_on || '')));
-  const absent = tr.filter(t => t.status === 'absent' && live(t));
-  const leadsOnly = (S.fd_families || []).filter(f => f.school_id === sid && !f.archived && famKids(f.id).some(k => k.status === 'lead') && !tr.some(t => t.family_id === f.id));
-  const ens = (S.fd_enrolments || []).filter(e => e.school_id === sid && ['sent', 'started', 'signed'].includes(e.status)).sort((a, b) => (b.status === 'signed') - (a.status === 'signed'));
-  const block = (title, list, row, empty) => `<div class="card stack gap-top"><h2>${title} <span class="muted">${list.length}</span></h2>${list.length ? `<div class="list">${list.map(row).join('')}</div>` : `<div class="empty">${empty}</div>`}</div>`;
-  const due = t => !t.next_on || t.next_on <= d;
-  return `<div class="row"><button class="btn pri" data-act="enq-new" data-school="${sid}">New enquiry</button><button class="btn" data-act="fam-new" data-school="${sid}">Add an existing family</button></div>` +
-    block('To check: did they come?', check, t => trialRow(t, sid), 'All trials are checked.') +
-    block('Booked', up, t => trialRow(t, sid), 'No trials booked.') +
-    block('Came, not enrolled yet', came, t => trialRow(t, sid).replace('class="item"', `class="item${due(t) ? '' : ' muted'}"`), 'Nobody waiting.') +
-    block('Didn’t come: rebook', absent, t => trialRow(t, sid), 'Nobody waiting.') +
-    block('Enrolment links', ens, e => { const f = famOf(e.family_id) || {}, [st, k] = ENST[e.status];
-      return `<div class="item"><span class="grow"><span class="t">${esc(famName(f))}</span><span class="s">${esc(((e.plan || {}).students || []).map(x => x.name).join(', '))} · sent ${esc(ago(e.created_at))}</span></span>${pill(st, k)}
-        ${e.status === 'signed' ? `<button class="btn sm pri" data-act="enrol-paid" data-id="${e.id}">Payment set up: enrol</button>` : `<button class="btn sm" data-act="enrol-send" data-id="${e.id}">Send again</button>`}
-        <button class="link" data-act="enrol-view" data-id="${e.id}">View</button></div>`; }, 'No enrolment links waiting.') +
-    (leadsOnly.length ? block('Enquiries without a trial', leadsOnly, f => `<div class="item"><span class="grow"><span class="t">${esc(famName(f))}</span><span class="s">${esc(famKids(f.id).map(k => k.name).join(', '))} · ${esc(ago(f.created_at))}</span></span>
-      <button class="btn sm" data-act="tr-book" data-fam="${f.id}">Book a trial</button><a class="link" href="#fam/${sid}/${f.id}">Card</a></div>`, '') : '');
-}
 // The booking call: the parent, up to 4 students, the fact-find and the trial, in one form.
-function enquiryForm(sid, prefill = {}) {
-  const c = cfgOf(sid), sel = (name, list) => `<select name="${name}"><option value=""></option>${list.map(x => `<option>${esc(x)}</option>`).join('')}</select>`;
-  modal('New enquiry', `<form data-form="enquiry" data-id="${sid}" class="stack">
-    ${prefill.dup ? `<div class="nudge">${prefill.dup}</div><input type="hidden" name="force" value="1">` : ''}
-    <h3>Parent or carer</h3><div class="two"><label>First name<input name="first_name" required value="${esc(prefill.first_name || '')}"></label><label>Last name<input name="last_name" value="${esc(prefill.last_name || '')}"></label></div>
-    <div class="two"><label>Mobile<input name="mobile" type="tel" required value="${esc(prefill.mobile || '')}"></label><label>Email<input name="email" type="email" value="${esc(prefill.email || '')}"></label></div>
-    <h3>Students</h3>${[0, 1, 2, 3].map(i => `<div class="three"${i ? ' data-more' : ''}><label>Name${i ? '' : ' (the student)'}<input name="k${i}_name"${i ? '' : ' required'} value="${esc(prefill['k' + i + '_name'] || '')}"></label><label>Date of birth<input type="date" name="k${i}_dob" value="${esc(prefill['k' + i + '_dob'] || '')}"></label><label>Program${progPick(sid, 'k' + i + '_program', prefill['k' + i + '_program'])}</label></div>`).join('')}
-    <details><summary><b>Fact-find</b> <span class="muted small">(all optional: ask on the call)</span></summary><div class="stack">
-      <div class="two"><label>Main reason${sel('ff_reason', c.reasons)}</label><label>How important, 1 to 10<input type="number" min="1" max="10" name="ff_importance"></label></div>
-      <label>Why, in their words<textarea name="ff_why" rows="2"></textarea></label><label>Why now?<input name="ff_why_now"></label>
-      <div class="two"><label>When they want to see a change${sel('ff_when', c.timeframes)}</label><label>Who decides<input name="ff_decides"></label></div>
-      <div class="two"><label>Will they all be at the trial?${sel('ff_all_there', ['Yes', 'No', 'Not sure'])}</label><label>Trained before?${sel('ff_experience', ['No, first time', 'Yes, another style or club', 'Yes, trained here before'])}</label></div>
-      <div class="two"><label>Days and times that suit<input name="ff_days"></label><label>How they heard about us${sel('heard', c.heard)}</label></div>
-      <label>Referred by<input name="referred_by"></label><label>Anything the instructor should know<textarea name="ff_instructor" rows="2"></textarea></label></div></details>
-    <h3>Book the trial</h3>${slotPick(sid)}<p class="muted small">Leave it empty to save the enquiry without a trial.</p>
-    <label>Notes<textarea name="notes" rows="2"></textarea></label>
-    <div class="row"><button class="btn pri" type="submit">${prefill.dup ? 'Book anyway' : 'Save'}</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`, true);
-}
-async function saveEnquiry(f, d) {
-  const sid = f.dataset.id, mob = d.mobile.replace(/\D/g, ''), em = d.email.toLowerCase();
-  if (!d.force) {
-    const dup = (S.fd_families || []).find(x => x.school_id === sid && !x.archived && ((mob && String(x.mobile || '').replace(/\D/g, '') === mob) || (em && x.email === em)));
-    if (dup) { const kids = famKids(dup.id).map(k => k.name).join(', ');
-      return enquiryForm(sid, { ...d, dup: `${esc(famName(dup))} is already here with the same ${mob && String(dup.mobile || '').replace(/\D/g, '') === mob ? 'mobile' : 'email'}${kids ? ` (${esc(kids)})` : ''}. <a href="#fam/${sid}/${dup.id}" data-act="close">Open their card</a>, or book anyway.` }); }
-  }
-  const ff = Object.fromEntries(Object.entries(d).filter(([k, v]) => k.startsWith('ff_') && v).map(([k, v]) => [k.slice(3), v]));
-  const fam = await DB.insert('fd_families', { school_id: sid, first_name: d.first_name, last_name: d.last_name || null, mobile: d.mobile || null, email: em || null, factfind: ff, heard: d.heard || null, referred_by: d.referred_by || null, notes: d.notes || null });
-  const slot = slotOf(d);
-  for (const i of [0, 1, 2, 3]) {
-    if (!d['k' + i + '_name']) continue;
-    const dob = d['k' + i + '_dob'] || null, age = ageOf(dob);
-    const k = await DB.insert('os_students', { school_id: sid, family_id: fam.id, name: d['k' + i + '_name'], dob, age: age != null && age > 0 ? age : null, program: d['k' + i + '_program'] || null, parent_name: famName(fam), phone: d.mobile || null, email: em || null,
-      source: d.heard || null, status: slot ? 'booked' : 'lead', trial_at: slot ? slot.at : null });
-    if (slot) await DB.insert('fd_trials', { school_id: sid, family_id: fam.id, student_id: k.id, at: slot.at, class_label: slot.name || '', notes: d.notes || null });
-  }
-  close(); await refresh(); toast(slot ? 'Trial booked' : 'Enquiry saved');
-}
-function bookForm(fid, from) {
-  const f = famOf(fid), sid = f.school_id, kids = famKids(fid).filter(k => !['active', 'hold'].includes(k.status));
-  modal(from ? 'Move or rebook the trial' : 'Book a trial', `<form data-form="book" data-id="${fid}" data-from="${from || ''}" class="stack">
-    <div class="list">${(from ? kids.filter(k => k.id === ((S.fd_trials.find(t => t.id === from) || {}).student_id)) : kids).map(k => `<label class="check"><input type="checkbox" name="kid_${k.id}" checked> ${esc(k.name)}</label>`).join('') || '<div class="empty">No students to book.</div>'}</div>
-    ${slotPick(sid)}<div class="row"><button class="btn pri" type="submit">Book</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
-}
-async function saveBook(f, d) {
-  const fam = famOf(f.dataset.id), slot = slotOf(d); if (!slot) throw new Error('Choose a class time.');
-  const ids = Object.keys(d).filter(k => k.startsWith('kid_')).map(k => k.slice(4)); if (!ids.length) throw new Error('Tick who’s coming.');
-  for (const id of ids) {
-    const old = f.dataset.from ? S.fd_trials.find(t => t.id === f.dataset.from) : null;
-    if (old) await DB.update('fd_trials', { id: old.id }, { status: 'rebooked' });
-    await DB.insert('fd_trials', { school_id: fam.school_id, family_id: fam.id, student_id: id, at: slot.at, class_label: slot.name || '', rebooked_from: old ? old.id : null });
-    await DB.update('os_students', { id }, { status: 'booked', trial_at: slot.at });
-  }
-  if (f.dataset.from) await DB.insert('fd_contacts', { school_id: fam.school_id, family_id: fam.id, trial_id: f.dataset.from, outcome: 'rebooked', note: fmtWhen(slot.at) });
-  close(); await refresh(); toast('Trial booked');
-}
-function followForm(tid) {
-  const t = S.fd_trials.find(x => x.id === tid), f = famOf(t.family_id);
-  modal('Log a call: ' + famName(f), `<form data-form="follow" data-id="${tid}" class="stack">
-    <div class="radios">${Object.entries(FUP).filter(([k]) => k !== 'note').map(([k, v]) => `<label class="check"><input type="radio" name="outcome" value="${k}" required> ${esc(v)}</label>`).join('')}</div>
-    <label>Call again on<input type="date" name="next_on"></label><div class="row chips">${[['Tomorrow', 1], ['2 days', 2], ['1 week', 7], ['2 weeks', 14], ['1 month', 30]].map(([l, n]) => `<button type="button" class="btn sm" data-act="set-date" data-name="next_on" data-v="${addDays(today(), n)}">${l}</button>`).join('')}</div>
-    <label>Note<textarea name="note" rows="2"></textarea></label>
-    <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
-}
-async function saveFollow(f, d) {
-  const t = S.fd_trials.find(x => x.id === f.dataset.id);
-  const next = d.outcome === 'no_answer' ? addDays(today(), 2) : d.outcome === 'call_again' ? (d.next_on || addDays(today(), 7)) : null;
-  await DB.insert('fd_contacts', { school_id: t.school_id, family_id: t.family_id, trial_id: t.id, outcome: d.outcome, note: d.note || null, next_on: next });
-  await DB.update('fd_trials', { id: t.id }, { outcome: d.outcome, next_on: next });
-  if (['not_interested', 'not_now'].includes(d.outcome)) await DB.update('os_students', { id: t.student_id }, { status: 'lost', reason: FUP[d.outcome] });
-  close(); await refresh(); toast('Saved');
-  if (d.outcome === 'rebooked') bookForm(t.family_id, t.id);
-  if (d.outcome === 'enrolled') famEnrolForm(t.school_id, t.family_id);
-}
-function removeForm(tid) {
-  modal('Remove this trial', `<form data-form="tr-remove" data-id="${tid}" class="stack"><label>Why<select name="reason" required>${opts({ duplicate: 'Duplicate booking', spam: 'Test or spam', mistake: 'Booked by mistake', family_cancelled: 'Family cancelled', other: 'Other' }, '')}</select></label>
-    <label>Note (needed for Other)<input name="note"></label><p class="muted small">It stays on the family’s card as removed.</p>
-    <div class="row"><button class="btn pri" type="submit">Remove</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
-}
 // The recommendation: a membership for each student, any offer and the start date. Then a link the family fills in and signs.
-function famEnrolForm(sid, fid) {
-  const c = cfgOf(sid), kids = famKids(fid).filter(k => k.status !== 'active'), ms = c.memberships || [], t = latestTerms(sid);
-  modal('Enrol: ' + famName(famOf(fid)), `<form data-form="fenrol" data-id="${fid}" class="stack">
-    ${t ? '' : '<div class="nudge">Your terms aren’t set up yet. The owner adds them in Settings; the family can still sign without them.</div>'}
-    ${kids.map(k => `<div class="kidrow"><label class="check"><input type="checkbox" name="kid_${k.id}" checked> <b>${esc(k.name)}</b></label>
-      <div class="two"><label>Membership${ms.length ? `<select name="m_${k.id}" data-act="mem-pick" data-k="${k.id}"><option value=""></option>${ms.map(m => `<option value="${esc(m.name)}" data-w="${esc(m.weekly)}" data-s="${esc(m.startup)}">${esc(m.name)}${m.weekly ? ' · ' + dollars(m.weekly) + ' a week' : ''}</option>`).join('')}</select>` : `<input name="m_${k.id}">`}</label>
-      <label>Weekly price<input type="number" step="0.01" min="0" name="w_${k.id}"></label></div><label>Program${progPick(sid, 'p_' + k.id, k.program)}</label></div>`).join('') || '<div class="empty">Everyone in this family is already a member.</div>'}
-    <div class="two"><label>Start-up cost<input type="number" step="0.01" min="0" name="startup"></label><label>First class<input type="date" name="start_on" value="${addDays(today(), 1)}"></label></div>
-    <label>Offer${(c.promos || []).length ? `<select name="promo"><option value=""></option>${c.promos.map(p => `<option>${esc(p)}</option>`).join('')}</select>` : '<input name="promo">'}</label>
-    <label>Note for the family<input name="note"></label>
-    <div class="row"><button class="btn pri" type="submit">Make the link</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`, true);
-}
-async function saveEnrol(f, d) {
-  const fam = famOf(f.dataset.id), sid = fam.school_id;
-  const students = famKids(fam.id).filter(k => d['kid_' + k.id]).map(k => ({ id: k.id, name: k.name, membership: d['m_' + k.id] || '', weekly: d['w_' + k.id] === '' ? null : Number(d['w_' + k.id]), program: d['p_' + k.id] || k.program || '' }));
-  if (!students.length) throw new Error('Tick at least one student.');
-  const t = latestTerms(sid);
-  const e = await DB.insert('fd_enrolments', { school_id: sid, family_id: fam.id, terms_id: t ? t.id : null, plan: { students, startup: d.startup === '' ? null : Number(d.startup), start_on: d.start_on || null, promo: d.promo || '', note: d.note || '' } });
-  await refresh(); sendLink(sid, 'enrol', e.token, fam, students.map(s => s.id));
-}
 // Payment's set up on the billing provider's page: the family's details from the form go onto their record and they're members.
 async function enrolPaid(id) {
   const e = S.fd_enrolments.find(x => x.id === id), sub = e.submitted || {}, fam = famOf(e.family_id), plan = e.plan || {};
@@ -2083,17 +1919,6 @@ function enrolView(id) {
 }
 
 // ---------- families ----------
-function familiesTab(sid) {
-  const q = (S.famQ || '').toLowerCase().trim();
-  const all = (S.fd_families || []).filter(f => f.school_id === sid && !f.archived);
-  const hit = f => !q || [famName(f), f.mobile, f.email, ...famKids(f.id).map(k => k.name)].join(' ').toLowerCase().includes(q) || String(f.mobile || '').replace(/\D/g, '').includes(q.replace(/\D/g, '') || '¬');
-  const list = all.filter(hit).sort((a, b) => famName(a).localeCompare(famName(b))).slice(0, 60);
-  const unlinked = S.osStudents.filter(k => k.school_id === sid && !k.family_id && ['active', 'hold'].includes(k.status)).length;
-  return `<div class="row between"><input type="search" data-act="fam-q" placeholder="Search by name or mobile" value="${esc(S.famQ || '')}" aria-label="Search families"><button class="btn" data-act="fam-new" data-school="${sid}">Add a family</button></div>
-    ${unlinked ? `<p class="muted small">${plural(unlinked, 'member')} from the School OS aren’t in a family yet. Open one from Members in the School OS, or add the family here.</p>` : ''}
-    <div class="card list gap-top">${list.map(f => { const ks = famKids(f.id); return `<a class="item tap" href="#fam/${sid}/${f.id}"><span class="grow"><span class="t">${esc(famName(f))}</span><span class="s">${esc([f.mobile, ks.map(k => k.name + (k.status !== 'active' ? ` (${OSST[k.status]})` : '')).join(', ')].filter(Boolean).join(' · '))}</span></span>
-      ${ks.some(k => k.status === 'active') ? pill('Member', 'ok') : ks.some(k => k.status === 'hold') ? pill('On hold') : ''}</a>`; }).join('') || `<div class="empty">${q ? 'No family matches.' : 'No families yet. They’re added when you take an enquiry.'}</div>`}</div>`;
-}
 function famForm(sid, fid) {
   const f = fid ? famOf(fid) : { school_id: sid }, kids = fid ? famKids(fid) : [];
   modal(fid ? 'Edit family details' : 'Add a family', `<form data-form="fam" data-id="${fid || ''}" data-school="${sid}" class="stack">
@@ -2120,90 +1945,16 @@ async function saveFam(f, d) {
   }
   close(); await refresh(); if (!f.dataset.id) go(`fam/${sid}/${fam.id}`); toast('Saved');
 }
-const HOLDST = { pending: ['Waiting for approval', 'warn'], approved: ['Approved: to sign', 'warn'], signed: ['Signed: pause billing', 'err'], paused: ['Billing paused', ''], on_hold: ['On hold', ''], resumed: ['Back', 'ok'], declined: ['Declined', 'gone'], makeups: ['Make-ups instead', 'ok'] };
-const CANST = { saved: ['Saved: staying', 'ok'], to_sign: ['Waiting for signature', 'warn'], pending: ['Early stop to approve', 'warn'], approved_early: ['Early stop approved', 'err'], notice: ['Notice running', 'err'], withdrawn: ['Withdrawn: staying', 'ok'], duplicate: ['Duplicate', 'gone'], stopped: ['Billing stopped', 'gone'] };
 function nextBelt(sid, k) {
   const cur = (S.ih_curriculum || []).find(c => c.school_id === sid && c.program === k.program && c.belt === k.rank);
   if (cur && cur.next_belt) return cur.next_belt;
   const belts = (((setupOf(sid) || {}).programs || []).find(p => p.name === k.program) || {}).belts || [], i = belts.indexOf(k.rank);
   return i >= 0 ? belts[i + 1] || '' : '';
 }
-function vFamily(sid, fid) {
-  const f = famOf(fid);
-  if (!f || !hubSchools('admin_hub').some(s => s.id === sid)) return head('Family not found', '', '', ['ahub', 'Admin Hub']);
-  const kids = famKids(fid), ff = f.factfind || {};
-  const docs = [...(S.fd_enrolments || []).filter(e => e.family_id === fid).map(e => ({ at: e.signed_at || e.created_at, t: 'Enrolment', st: ENST[e.status], act: `data-act="enrol-view" data-id="${e.id}"` })),
-    ...(S.fd_holds || []).filter(h => h.family_id === fid).map(h => ({ at: h.created_at, t: `Hold ${fmtShort(h.start_on)} to ${fmtShort(h.back_on)}`, st: HOLDST[h.status], act: `data-act="hold-open" data-id="${h.id}"` })),
-    ...(S.fd_cancels || []).filter(c => c.family_id === fid).map(c => ({ at: c.created_at, t: 'Cancellation: ' + c.reason, st: CANST[c.status], act: `data-act="cancel-open" data-id="${c.id}"` }))].sort((a, b) => b.at.localeCompare(a.at));
-  const ids = new Set(kids.map(k => k.id));
-  const tl = [...(S.fd_trials || []).filter(t => t.family_id === fid).map(t => ({ at: t.created_at, t: `Trial for ${kidName(t.student_id)}: ${fmtWhen(t.at)}${t.class_label ? ', ' + t.class_label : ''} (${TRST[t.status][0]}${t.remove_reason ? ': ' + t.remove_reason.replace('_', ' ') : ''})`, by: t.created_by })),
-    ...(S.fd_contacts || []).filter(c => c.family_id === fid).map(c => ({ at: c.at, t: `${FUP[c.outcome]}${c.note ? ': ' + c.note : ''}${c.next_on ? ' · call ' + fmtShort(c.next_on) : ''}`, by: c.by })),
-    ...S.osEvents.filter(e => ids.has(e.student_id)).map(e => ({ at: e.at, t: `${kidName(e.student_id)}: ${OSEV[e.kind]}`, by: e.by })),
-    ...docs.map(x => ({ at: x.at, t: `${x.t}: ${x.st[0]}` }))].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 40);
-  const members = kids.filter(k => ['active', 'hold'].includes(k.status));
-  return head(famName(f), esc([f.mobile, f.email].filter(Boolean).join(' · ')), `<button class="btn sm" data-act="fam-edit" data-school="${sid}" data-id="${fid}">Edit</button>`, ['ahub', 'Admin Hub']) +
-    `<div class="row">${f.mobile ? `<a class="btn" href="tel:${esc(f.mobile)}">Call</a><a class="btn" href="sms:${esc(f.mobile)}">Text</a>` : ''}${f.email ? `<a class="btn" href="mailto:${esc(f.email)}">Email</a>` : ''}
-      <button class="btn" data-act="tr-book" data-fam="${fid}">Book a trial</button>${kids.some(k => k.status !== 'active') ? `<button class="btn" data-act="fenrol-new" data-school="${sid}" data-fam="${fid}">Enrol</button>` : ''}
-      ${members.length ? `<button class="btn" data-act="hold-new" data-fam="${fid}">Hold</button><button class="btn" data-act="cancel-new" data-fam="${fid}">Cancel</button>` : ''}<button class="btn" data-act="fam-note" data-fam="${fid}">Add a note</button></div>
-    <div class="tiles gap-top">${kids.map(k => { const nb = nextBelt(sid, k), age = ageOf(k.dob); return `<div class="card tile"><div class="row between"><b>${esc(k.name)}</b>${pill(OSST[k.status], OSPILL[k.status])}</div>
-      <dl class="facts">${[['Age', age != null ? age : k.age], ['Program', k.program], ['Membership', k.membership || k.plan], ['Last trained', k.last_seen ? fmtD(k.last_seen) : ''], ['Rank', k.rank ? k.rank + (nb ? ' → ' + nb : '') : ''], ['Medical', k.medical]].filter(([, v]) => v != null && v !== '').map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></div>`; }).join('') || '<div class="card"><div class="empty">No students yet.</div></div>'}</div>
-    <div class="two gap-top"><div class="card stack"><h2>Signed and sent</h2>${docs.length ? `<div class="list">${docs.map(x => `<button class="item tap" ${x.act}><span class="grow t">${esc(x.t)}</span>${pill(x.st[0], x.st[1])}</button>`).join('')}</div>` : '<div class="empty">Nothing yet.</div>'}</div>
-      <div class="card stack"><h2>Fact-find</h2>${Object.keys(ff).length || f.heard ? `<dl class="facts">${[['Main reason', ff.reason], ['In their words', ff.why], ['Why now', ff.why_now], ['How important', ff.importance && ff.importance + ' out of 10'], ['Change wanted by', ff.when], ['Who decides', ff.decides], ['All at the trial', ff.all_there], ['Trained before', ff.experience], ['Days that suit', ff.days], ['Heard about us', f.heard], ['Referred by', f.referred_by], ['For the instructor', ff.instructor]].filter(([, v]) => v).map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>` : '<div class="empty">No fact-find.</div>'}
-        ${f.emergency_name ? `<p class="small"><b>Emergency:</b> ${esc(f.emergency_name)} ${esc(f.emergency_phone || '')}</p>` : ''}${f.address ? `<p class="small">${esc(f.address)}</p>` : ''}${f.notes ? `<p class="small pre">${esc(f.notes)}</p>` : ''}</div></div>
-    <div class="card stack gap-top"><h2>Timeline</h2>${tl.length ? `<div class="list">${tl.map(x => `<div class="item"><span class="grow"><span class="t">${esc(x.t)}</span><span class="s">${esc(fmtWhen(x.at))}${x.by && S._p[x.by] ? ' · ' + esc(S._p[x.by].name) : ''}</span></span></div>`).join('')}</div>` : '<div class="empty">Nothing yet.</div>'}</div>`;
-}
 
 // ---------- holds and cancellations ----------
-function holdsTab(sid) {
-  const hs = (S.fd_holds || []).filter(h => h.school_id === sid), cs = (S.fd_cancels || []).filter(c => c.school_id === sid);
-  const openH = hs.filter(h => !['resumed', 'declined', 'makeups'].includes(h.status)), openC = cs.filter(c => !['saved', 'withdrawn', 'duplicate', 'stopped'].includes(c.status));
-  const since = addDays(today(), -90), saved = cs.filter(c => ['saved', 'withdrawn'].includes(c.status) && c.created_at.slice(0, 10) >= since).length, gone = cs.filter(c => c.status === 'stopped' && c.created_at.slice(0, 10) >= since).length;
-  const famPick = `<select data-act="hc-fam" aria-label="Family"><option value="">Choose a family…</option>${(S.fd_families || []).filter(f => f.school_id === sid && !f.archived && famKids(f.id).some(k => ['active', 'hold'].includes(k.status))).sort((a, b) => famName(a).localeCompare(famName(b))).map(f => `<option value="${f.id}">${esc(famName(f))} (${esc(famKids(f.id).map(k => k.name).join(', '))})</option>`).join('')}</select>`;
-  const row = (r, kind) => { const [st, k] = (kind === 'hold' ? HOLDST : CANST)[r.status]; return `<button class="item tap" data-act="${kind}-open" data-id="${r.id}"><span class="grow"><span class="t">${esc(famName(famOf(r.family_id)))} <span class="muted">· ${esc(r.student_ids.map(kidName).join(', '))}</span></span>
-    <span class="s">${kind === 'hold' ? `${esc(fmtShort(r.start_on))} to ${esc(fmtShort(r.back_on))} · ${esc({ medical: 'Sick or injured', away: 'Going away', other: 'Something else' }[r.reason])}` : `${esc(r.reason)}${r.last_payment_on ? ' · last payment ' + esc(fmtShort(r.last_payment_on)) : ''}`}</span></span>${pill(st, k)}</button>`; };
-  return `<div class="card stack"><div class="row between"><h2>Start a hold or cancellation</h2>${famPick}</div><p class="muted small">Or open the family’s card and use Hold or Cancel.</p>
-      <div class="kpis"><div class="kpi"><b>${saved}</b><span>Saved in 90 days</span></div><div class="kpi"><b>${gone}</b><span>Cancelled in 90 days</span></div><div class="kpi"><b>${hs.filter(h => h.status === 'on_hold').length}</b><span>On hold now</span></div></div></div>
-    <div class="card stack gap-top"><h2>Holds</h2>${openH.length ? `<div class="list">${openH.map(h => row(h, 'hold')).join('')}</div>` : '<div class="empty">No open holds.</div>'}</div>
-    <div class="card stack gap-top"><h2>Cancellations</h2>${openC.length ? `<div class="list">${openC.map(c => row(c, 'cancel')).join('')}</div>` : '<div class="empty">No open cancellations.</div>'}</div>
-    ${hs.length + cs.length > openH.length + openC.length ? `<details class="card gap-top"><summary>Finished</summary><div class="list">${[...hs.filter(h => !openH.includes(h)).map(h => row(h, 'hold')), ...cs.filter(c => !openC.includes(c)).map(c => row(c, 'cancel'))].join('')}</div></details>` : ''}`;
-}
 const kidChecks = (fid, pick = ['active', 'hold']) => famKids(fid).filter(k => pick.includes(k.status)).map(k => `<label class="check"><input type="checkbox" name="kid_${k.id}" checked> ${esc(k.name)}</label>`).join('');
-function holdForm(fid) {
-  const f = famOf(fid), sid = f.school_id, c = cfgOf(sid), d0 = today();
-  modal('Hold: ' + famName(f), `<form data-form="hold" data-id="${fid}" class="stack">
-    <div class="list">${kidChecks(fid, ['active'])}</div>
-    <label>Why<select name="reason" data-act="hold-check">${opts({ medical: 'Sick or injured', away: 'Going away', other: 'Something else' }, 'medical')}</select></label>
-    <div class="two"><label>Medical certificate<select name="certificate">${opts({ '': '–', received: 'Received', to_follow: 'To follow' }, '')}</select></label><label>Reason (for Something else)<input name="reason_note"></label></div>
-    <div class="two"><label>Starts<input type="date" name="start_on" required value="${d0}" data-act="hold-check"></label><label>Back on<input type="date" name="back_on" required value="${addDays(d0, 14)}" data-act="hold-check"></label></div>
-    <div class="row chips">${[1, 2, 3, 4, 6, 8].map(n => `<button type="button" class="btn sm" data-act="hold-weeks" data-n="${n}">${n} week${n > 1 ? 's' : ''}</button>`).join('')}</div>
-    <p id="holdCheck" class="nudge small"></p>
-    <label>What we offered instead<input name="offered" list="hoffers"><datalist id="hoffers">${c.hold_offers.map(o => `<option value="${esc(o)}">`).join('')}</datalist></label>
-    <label class="check"><input type="checkbox" name="makeups"> They took make-up classes instead (a record only: no hold)</label>
-    <label>In their words <span class="muted small">(the family sees this on the form they sign)</span><textarea name="their_words" rows="2"></textarea></label>
-    <label>Staff notes <span class="muted small">(the family doesn’t see these)</span><textarea name="staff_notes" rows="2"></textarea></label>
-    <label>Dealt with by${teamPick(sid, 'dealt_by')}</label>
-    <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`, true);
-  holdCheck();
-}
 // Inside the school's terms: sick or injured, up to the school's number of weeks. Anything else needs the owner's OK.
-function holdCheck() {
-  const f = document.querySelector('form[data-form=hold]'); if (!f) return null;
-  const sid = famOf(f.dataset.id).school_id, max = Number(cfgOf(sid).hold_max_weeks) || 8, r = f.elements.reason.value;
-  const wk = f.elements.back_on.value && f.elements.start_on.value ? Math.ceil(daysBetween(f.elements.start_on.value, f.elements.back_on.value) / 7) : 0;
-  const ok = r === 'medical' && wk <= max, el = $('#holdCheck');
-  if (el) el.textContent = `${plural(wk, 'week')}. ${ok ? 'Inside your terms: the family can sign straight away.' : r === 'medical' ? `Longer than ${max} weeks: needs the owner’s approval first.` : 'Outside the terms: needs the owner’s approval before the family signs.'}`;
-  return ok;
-}
-async function saveHold(f, d) {
-  const fam = famOf(f.dataset.id), ids = Object.keys(d).filter(k => k.startsWith('kid_')).map(k => k.slice(4));
-  if (!ids.length) throw new Error('Tick who’s going on hold.');
-  if (d.reason === 'other' && !d.reason_note) throw new Error('Add the reason.');
-  const within = holdCheck();
-  const h = await DB.insert('fd_holds', { school_id: fam.school_id, family_id: fam.id, student_ids: ids, reason: d.reason, reason_note: d.reason_note || null, certificate: d.certificate || null, offered: d.offered || null,
-    start_on: d.start_on, back_on: d.back_on, their_words: d.their_words || null, staff_notes: d.staff_notes || null, dealt_by: d.dealt_by || S.me.id, within_terms: !!within, status: d.makeups ? 'makeups' : within ? 'approved' : 'pending' });
-  await refresh();
-  if (h.status === 'approved') sendLink(fam.school_id, 'hold', h.token, fam, ids); else { close(); toast(h.status === 'makeups' ? 'Saved: make-ups instead' : 'Saved: waiting for the owner’s approval'); }
-}
 function holdOpen(id) {
   const h = S.fd_holds.find(x => x.id === id), fam = famOf(h.family_id), lead = leads(h.school_id), [st] = HOLDST[h.status], by = x => (S._p[x] || {}).name;
   const btn = (act, t, pri) => `<button class="btn${pri ? ' pri' : ''}" data-act="${act}" data-id="${h.id}">${t}</button>`;
@@ -2214,34 +1965,6 @@ function holdOpen(id) {
     ['Dealt with by', by(h.dealt_by)], ['Decided by', h.decided_by ? `${by(h.decided_by)}, ${fmtWhen(h.decided_at)}` : '']].filter(([, v]) => v).map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
     ${sigImg(h)}<div class="row">${acts}<a class="btn" href="#fam/${h.school_id}/${h.family_id}" data-act="close">Family card</a></div>
     ${h.status === 'signed' ? '<p class="muted small">Pause their payments in your billing system, then tap Billing paused. MAM Hub doesn’t change billing.</p>' : ''}</div>`, true);
-}
-function cancelForm(fid) {
-  const f = famOf(fid), sid = f.school_id, c = cfgOf(sid), kids = famKids(fid).filter(k => ['active', 'hold'].includes(k.status));
-  const first = (kids[0] || {}).name || 'them', joined = kids.map(k => k.joined_on).filter(Boolean).sort()[0];
-  const young = joined && daysBetween(joined, today()) < (Number(c.uniform_months) || 12) * 30.4;
-  modal('Cancellation: ' + famName(f), `<form data-form="cancel" data-id="${fid}" class="stack">
-    <div class="list">${kidChecks(fid)}</div>
-    <h3>Why are they leaving?</h3><div class="reasons">${c.cancel_reasons.map((r, i) => `<label class="reason"><input type="radio" name="reason" value="${esc(r.label)}" data-i="${i}" required><span><b>${esc(r.label)}</b>
-      ${r.say ? `<span class="say">Say this: “${esc(r.say.replace(/\{student\}/g, first))}”</span>` : ''}${r.offer ? `<span class="small muted">Offer: ${esc(r.offer)}</span>` : ''}</span></label>`).join('')}</div>
-    <label>In their words<textarea name="their_words" rows="2"></textarea></label><label>What we offered<input name="offered"></label>
-    <div class="radios"><label class="check"><input type="radio" name="outcome" value="staying" required data-act="can-out"> Staying: saved</label><label class="check"><input type="radio" name="outcome" value="cancelling" data-act="can-out"> Still cancelling</label></div>
-    <div data-show="staying" hidden><label>What kept them<input name="saved_with"></label></div>
-    <div data-show="cancelling" hidden class="stack"><div class="two"><label>Notice (days)<input type="number" min="0" name="notice_days" value="${esc(c.notice_days)}"></label><label>Notice given on<input type="date" name="notice_on" value="${today()}"></label></div>
-      <div class="two"><label>Last class<input type="date" name="last_class_on" value="${addDays(today(), Number(c.notice_days) || 30)}"></label><label>Last payment<input type="date" name="last_payment_on" value="${addDays(today(), Number(c.notice_days) || 30)}"></label></div>
-      ${young ? `<label>Uniform balance owing <span class="muted small">(joined under ${esc(c.uniform_months)} months ago)</span><input type="number" step="0.01" min="0" name="uniform_balance"></label>` : ''}
-      <label class="check"><input type="checkbox" name="early_stop"> They want to stop before the notice ends (needs the owner’s approval)</label></div>
-    <label>Staff notes<textarea name="staff_notes" rows="2"></textarea></label><label>Dealt with by${teamPick(sid, 'dealt_by')}</label>
-    <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`, true);
-}
-async function saveCancel(f, d) {
-  const fam = famOf(f.dataset.id), ids = Object.keys(d).filter(k => k.startsWith('kid_')).map(k => k.slice(4));
-  if (!ids.length) throw new Error('Tick who’s cancelling.');
-  const stay = d.outcome === 'staying', num = v => (v === '' || v == null ? null : Number(v));
-  const c = await DB.insert('fd_cancels', { school_id: fam.school_id, family_id: fam.id, student_ids: ids, reason: d.reason, their_words: d.their_words || null, offered: d.offered || null, outcome: d.outcome, saved_with: stay ? d.saved_with || null : null,
-    notice_days: stay ? Number(cfgOf(fam.school_id).notice_days) || 30 : num(d.notice_days) ?? 30, notice_on: stay ? null : d.notice_on || null, last_class_on: stay ? null : d.last_class_on || null, last_payment_on: stay ? null : d.last_payment_on || null,
-    uniform_balance: stay ? null : num(d.uniform_balance), early_stop: !stay && !!d.early_stop, status: stay ? 'saved' : 'to_sign', staff_notes: d.staff_notes || null, dealt_by: d.dealt_by || S.me.id });
-  await refresh();
-  if (stay) { close(); toast('Saved: they’re staying'); } else sendLink(fam.school_id, 'cancel', c.token, fam, ids);
 }
 function cancelOpen(id) {
   const c = S.fd_cancels.find(x => x.id === id), fam = famOf(c.family_id), lead = leads(c.school_id), by = x => (S._p[x] || {}).name;
@@ -2254,6 +1977,539 @@ function cancelOpen(id) {
     ['Staff notes', c.staff_notes], ['Dealt with by', by(c.dealt_by)], ['Decided by', c.decided_by ? `${by(c.decided_by)}, ${fmtWhen(c.decided_at)}` : '']].filter(([, v]) => v).map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>
     ${c.outcome === 'cancelling' ? sigImg(c) : ''}<div class="row">${acts}<a class="btn" href="#fam/${c.school_id}/${c.family_id}" data-act="close">Family card</a></div>
     ${['notice', 'approved_early'].includes(c.status) ? '<p class="muted small">Stop their payments in your billing system after the last payment, then tap Billing stopped. MAM Hub doesn’t change billing.</p>' : ''}</div>`, true);
+}
+
+// ---------- the front desk, laid out like AMA OS: a home with what needs doing, trials by day, and step-by-step forms ----------
+const ini = n => String(n || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
+const hueOf = n => [...String(n || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % 360;
+const avatar = (n, big) => `<span class="av${big ? ' big' : ''}" style="--h:${hueOf(n)}" aria-hidden="true">${esc(ini(n))}</span>`;
+const pk = (name, val, label, sub = '', on = false, type = 'radio', extra = '') => `<label class="pk"><input type="${type}" name="${name}" value="${esc(val)}"${on ? ' checked' : ''}${extra}><span><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span></label>`;
+const ck = (name, val, label, on = false, type = 'radio', extra = '') => `<label class="ck"><input type="${type}" name="${name}" value="${esc(val)}"${on ? ' checked' : ''}${extra}><span>${label}</span></label>`;
+const hstep = (n, title, body, attrs = '') => `<section class="hf-step"${attrs}><h3><span>${n}</span>${title}</h3>${body}</section>`;
+const sayBox = t => `<div class="hf-say"><b>Say this</b>${esc(t)}</div>`;
+const seeTag = k => `<span class="seetag ${k}">${k === 'fam' ? 'The family sees this' : 'Staff only'}</span>`;
+const dayLabel = s => { const d = parse(String(s).slice(0, 10)); return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`; };
+const timeLabel = ts => { const d = new Date(ts); return `${d.getHours() % 12 || 12}:${p2(d.getMinutes())}${d.getHours() < 12 ? 'am' : 'pm'}`; };
+const localDay = ts => iso(new Date(ts));
+const dateChips = (name, list) => `<div class="cks">${list.map(([l, v]) => `<button type="button" class="chip" data-act="set-date" data-name="${name}" data-v="${v}">${l}</button>`).join('')}</div>`;
+const nextMon = () => addDays(today(), ((8 - parse(today()).getDay()) % 7) || 7);
+const memberKids = fid => famKids(fid).filter(k => ['active', 'hold'].includes(k.status));
+function famTag(fid) {
+  const ks = famKids(fid);
+  return ks.some(k => k.status === 'active') ? ['Member', 'mem'] : ks.some(k => k.status === 'hold') ? ['On hold', 'hold'] : ks.some(k => ['booked', 'came'].includes(k.status)) ? ['Trial', 'tri']
+    : ks.some(k => k.status === 'lead') ? ['Enquiry', 'tri'] : ks.length ? ['Left', ''] : ['Family', ''];
+}
+const famRow = (f, attrs, tagName = 'button') => { const [t, k] = famTag(f.id);
+  return `<${tagName} ${tagName === 'button' ? 'type="button" ' : ''}class="fr-i" ${attrs}>${avatar(famName(f))}<span class="fr-b"><b>${esc(famName(f))}</b>${famKids(f.id).length ? `<span class="fr-kids">${famKids(f.id).map(x => `<i>${esc(x.name)}</i>`).join('')}</span>` : ''}
+    <small>${esc([f.mobile || 'no mobile', f.email].filter(Boolean).join(' · '))}</small></span><span class="fr-tag ${k}">${t}</span><em aria-hidden="true">›</em></${tagName}>`; };
+function famHits(sid, q, only, max = 8) {
+  q = String(q || '').toLowerCase().trim(); const qd = q.replace(/\D/g, '');
+  return (S.fd_families || []).filter(f => f.school_id === sid && !f.archived && (!only || only(f)) && (!q || [famName(f), f.email, ...famKids(f.id).map(k => k.name)].join(' ').toLowerCase().includes(q) || (qd.length >= 3 && String(f.mobile || '').replace(/\D/g, '').includes(qd))))
+    .sort((a, b) => famName(a).localeCompare(famName(b))).slice(0, max);
+}
+function msgText(sid, kind, fam, names, link) {
+  return (cfgOf(sid)['msg_' + kind] || DESK_DEFAULTS['msg_' + kind]).replace(/\{parent\}/g, fam.first_name || '').replace(/\{students\}/g, names.join(' and ')).replace(/\{school\}/g, brandOf(sid)).replace(/\{link\}/g, link);
+}
+function sendLink(sid, kind, token, fam, kidIds) {
+  const link = famLink(kind, token), text = msgText(sid, kind, fam, kidIds.map(kidName).filter(Boolean), link);
+  S.linkTo = { mobile: fam.mobile || '', email: fam.email || '', subject: brandOf(sid), link };
+  modal('Send the link', `<div class="stack"><p class="muted small">Send it from your own phone or email. Nothing is sent from MAM Hub. You can change the words before you send.</p>
+    <label>Message<textarea id="linkText" rows="4">${esc(text)}</textarea></label>
+    <div class="row">${fam.mobile ? `<button class="btn pri" data-act="link-send" data-v="sms">Text ${esc(fam.mobile)}</button>` : ''}${fam.email ? '<button class="btn" data-act="link-send" data-v="mail">Email</button>' : ''}
+      <button class="btn" data-act="link-send" data-v="copy">Copy message</button><button class="btn" data-act="copy" data-text="${esc(link)}">Copy link only</button>
+      <a class="btn" href="${esc(link)}" target="_blank" rel="noopener">Open it</a></div></div>`);
+}
+
+// ---------- the forms open as a page inside the Admin Hub ----------
+function deskOpen(kind, sid, fid = null, extra = {}) {
+  S.desk = { kind, sid, fid, q: '', ...extra }; S.chk = null; close();
+  S.ahubTab = { book: 'trials', enrol: 'trials', hold: 'holds', cancel: 'holds' }[kind];
+  if (S.view === 'ahub') draw(); else go('ahub/' + sid);
+  scrollTo(0, 0);
+}
+const DESK_TITLE = { book: 'Book a trial', enrol: 'Enrol', hold: 'Hold', cancel: 'Cancellation' };
+function deskPage() {
+  const D = S.desk, body = { book: bookPage, enrol: enrolPage, hold: holdPage, cancel: cancelPage }[D.kind](D);
+  const title = D.kind === 'book' && D.from ? 'Move or rebook the trial' : DESK_TITLE[D.kind];
+  return `<button class="back" data-act="desk-close">‹ Back</button><div class="hf-head"><h2>${title}</h2></div>${body}`;
+}
+const deskFoot = (btn, sum = '') => `<div class="hf-foot"><div class="hf-terms" data-sum>${sum}</div><div class="row"><button class="btn pri" type="submit">${btn}</button><button class="btn" type="button" data-act="desk-close">Cancel</button></div></div>`;
+// Step 1 of every form: find the family first, so nothing is entered twice.
+function famStep(n, D, o) {
+  const f = D.fid && famOf(D.fid);
+  if (f) {
+    const ks = famKids(f.id).filter(k => o.kids.includes(k.status)), pre = D.kids;
+    return hstep(n, o.title, `<div class="hf-fam">${avatar(famName(f))}<div class="grow"><div class="hf-fh"><b>${esc(famName(f))}</b><span class="fr-tag ${famTag(f.id)[1]}">${famTag(f.id)[0]}</span></div>
+      <p class="muted small">${esc([f.mobile || 'no mobile', f.email || 'no email'].join(' · '))}</p>
+      ${ks.length ? `<p class="hf-q">${o.kidLabel}</p><div class="cks">${ks.map(k => ck('kid_' + k.id, '1', esc(k.name) + (k.program ? ` <small>${esc(k.program)}</small>` : ''), !pre || pre.includes(k.id), 'checkbox', ` data-n="${esc(k.name)}"`)).join('')}</div>` : `<p class="hf-warn">${o.noKids}</p>`}
+      ${o.after ? o.after(f) : ''}${D.from ? '' : '<button type="button" class="link" data-act="desk-fam" data-id="">Not them: search again</button>'}</div></div>`);
+  }
+  return hstep(n, o.title, `<input type="search" data-act="desk-q" placeholder="Parent or student name, mobile or email" value="${esc(D.q || '')}" autocomplete="off" aria-label="Find the family">
+    <p class="muted small">${o.help}</p><div id="hfRes" class="fr-list">${deskResults()}</div>${o.newFam || ''}`);
+}
+function deskResults() {
+  const D = S.desk; if (!D || D.fid) return '';
+  const only = D.kind === 'book' ? null : D.kind === 'enrol' ? f => famKids(f.id).some(k => k.status !== 'active') : f => memberKids(f.id).length;
+  const q = String(D.q || '').trim(), hits = q.length >= 2 || D.kind !== 'book' ? famHits(D.sid, q, only, D.kind === 'book' ? 6 : 8) : [];
+  return hits.map(f => famRow(f, `data-act="desk-fam" data-id="${f.id}"`)).join('') + (q.length >= 2 && !hits.length ? `<p class="muted small">No family matches${D.kind === 'book' ? '. Fill in a new family below.' : '.'}</p>` : '');
+}
+// The preview before anything is saved: what the family will be sent and will sign, and what only staff see.
+function preview(f, P) {
+  f.querySelectorAll('.fp-box').forEach(x => x.remove());
+  const foot = f.querySelector('.hf-foot'), tb = rows => `<table class="fp-t">${rows.filter(([, v]) => v).map(([a, b]) => `<tr><th>${esc(a)}</th><td>${esc(b)}</td></tr>`).join('')}</table>`;
+  const box = document.createElement('div'); box.className = 'fp-box';
+  box.innerHTML = `<h3>Check before saving</h3><p>${P.next}</p>
+    ${P.msg ? `<div class="fp-sec">${seeTag('fam')}<b>Text to ${esc(P.msg.to || '(no mobile on file)')}</b><pre class="fp-mail">${esc(P.msg.text)}</pre><p class="muted small">You send it from your own phone or email after saving. The link is made when you save.</p></div>` : ''}
+    ${P.fam && P.fam.some(([, v]) => v) ? `<div class="fp-sec">${seeTag('fam')}<b>On the form they sign</b>${tb(P.fam)}</div>` : ''}
+    ${P.staff && P.staff.some(([, v]) => v) ? `<div class="fp-sec">${seeTag('staff')}${tb(P.staff)}</div>` : ''}
+    <div class="row gap-top"><button type="button" class="btn pri" data-act="fp-go">Looks right: save</button><button type="button" class="btn" data-act="fp-back">Change something</button></div>`;
+  foot.before(box); foot.hidden = true; box.scrollIntoView({ block: 'start', behavior: 'smooth' });
+}
+const previewed = f => { const ok = f.dataset.ok === '1'; delete f.dataset.ok; return ok; };
+const pickedKids = (d, fid) => famKids(fid).filter(k => d['kid_' + k.id]).map(k => k.id);
+
+// ---------- Today: needs you now, this week, and the trials ----------
+const trialsOf = sid => (S.fd_trials || []).filter(t => t.school_id === sid);
+const liveLead = t => !['not_interested', 'not_now', 'enrolled', 'member'].includes(t.outcome) && !(S.fd_enrolments || []).some(e => e.family_id === t.family_id && e.status === 'enrolled');
+function deskCounts(sid) {
+  const now = new Date().toISOString(), d = today(), tr = trialsOf(sid), hs = (S.fd_holds || []).filter(h => h.school_id === sid), cs = (S.fd_cancels || []).filter(c => c.school_id === sid);
+  const ens = (S.fd_enrolments || []).filter(e => e.school_id === sid);
+  return {
+    check: tr.filter(t => t.status === 'booked' && t.at < now), today: tr.filter(t => t.status === 'booked' && localDay(t.at) === d && t.at >= now), up: tr.filter(t => t.status === 'booked' && t.at >= now),
+    came: tr.filter(t => t.status === 'attended' && liveLead(t)), noshow: tr.filter(t => t.status === 'absent' && liveLead(t)),
+    calls: tr.filter(t => ['attended', 'absent'].includes(t.status) && liveLead(t) && (!t.next_on || t.next_on <= d)),
+    pay: ens.filter(e => e.status === 'signed'), links: ens.filter(e => ['sent', 'started'].includes(e.status)),
+    leads: (S.fd_families || []).filter(f => f.school_id === sid && !f.archived && famKids(f.id).some(k => k.status === 'lead') && !tr.some(t => t.family_id === f.id && t.status !== 'removed')),
+    approve: [...hs.filter(h => h.status === 'pending'), ...cs.filter(c => c.status === 'pending')],
+    sign: [...hs.filter(h => h.status === 'approved'), ...cs.filter(c => c.status === 'to_sign')],
+    billing: [...hs.filter(h => h.status === 'signed' || (h.status === 'paused' && h.start_on <= d) || (h.status === 'on_hold' && h.back_on <= addDays(d, 3))),
+      ...cs.filter(c => c.status === 'approved_early' || (c.status === 'notice' && (!c.last_payment_on || c.last_payment_on <= addDays(d, 3))))],
+    hs, cs, ens
+  };
+}
+function deskHome(sid) {
+  const C = deskCounts(sid), d = today(), wk = monday(d), inWk = s => s && String(s).slice(0, 10) >= wk && String(s).slice(0, 10) <= addDays(wk, 6);
+  const nr = (n, l, tab, fl, hot) => n ? `<button type="button" class="hn-r${hot ? ' hot' : ''}" data-act="desk-go" data-v="${tab}" data-f="${fl}"><span>${l}</span><b>${n}</b><i aria-hidden="true">›</i></button>` : '';
+  const rows = nr(C.check.length, 'Trials to check: did they come?', 'trials', 'check', 1) + nr(C.pay.length, 'Enrolments signed: set up payment', 'trials', 'links', 1) + nr(C.calls.length, 'Follow-up calls due', 'trials', 'came')
+    + nr(C.approve.length, 'Holds and cancellations to approve', 'holds', 'approve', 1) + nr(C.billing.length, 'Billing to pause, restart or stop', 'holds', 'billing', 1)
+    + nr(C.sign.length, 'Waiting for the family to sign', 'holds', 'sign') + nr(C.links.length, 'Enrolment links not finished', 'trials', 'links') + nr(C.leads.length, 'Enquiries with no trial booked', 'trials', 'leads');
+  const tr = trialsOf(sid), wc = (n, l) => `<div class="hw-s"><b>${n}</b><span>${l}</span></div>`;
+  const active = S.osStudents.filter(k => k.school_id === sid && k.status === 'active').length;
+  const qa = [['book', 'Book a trial', 'Enquiry, fact-find and a class'], ['enrol', 'Enrol', 'Membership, terms and signature'], ['hold', 'Hold', 'Pause a membership'], ['cancel', 'Cancellation', 'Try to save it first']];
+  return `<div class="hm-top"><section class="hm-c"><h2 class="hm-h">Needs you now</h2>${rows || '<p class="hn-ok">Nothing waiting. All clear.</p>'}</section>
+      <section class="hm-c"><h2 class="hm-h">This week <small>${esc(fmtShort(wk))} – ${esc(fmtShort(addDays(wk, 6)))}</small></h2><div class="hw">${wc(tr.filter(t => t.status !== 'removed' && t.status !== 'rebooked' && inWk(localDay(t.at))).length, 'Trials')}
+        ${wc(C.ens.filter(e => e.status === 'enrolled' && inWk(e.payment_done_at)).length, 'Joined')}${wc(C.hs.filter(h => inWk(h.created_at)).length, 'Holds')}${wc(C.cs.filter(c => inWk(c.created_at) && !['saved', 'withdrawn', 'duplicate'].includes(c.status)).length, 'Cancels')}${wc(active, 'Active')}</div>
+        <div class="ih-tiles">${qa.map(([k, t, s], i) => `<button type="button" class="ih-tile" data-act="desk-new" data-k="${k}" data-school="${sid}"><span class="ih-ti" style="--h:${[85, 150, 40, 0][i]}">${t[0]}</span><span><b>${t}</b><small>${s}</small></span></button>`).join('')}</div></section></div>
+    ${trialsCard(sid)}`;
+}
+// Trials by day, like AMA OS: Today, the last 7 days, coming up.
+function trialsCard(sid) {
+  const mode = S.trMode || 'today', now = new Date().toISOString(), d = today();
+  const all = trialsOf(sid).filter(t => !['removed', 'rebooked'].includes(t.status));
+  let list = mode === 'today' ? all.filter(t => localDay(t.at) === d) : mode === 'recent' ? all.filter(t => t.at < now && localDay(t.at) >= addDays(d, -7)) : all.filter(t => localDay(t.at) > d);
+  list = list.sort((a, b) => a.at.localeCompare(b.at)); if (mode === 'recent') list.reverse();
+  const n = k => list.filter(t => t.status === k).length;
+  const sum = [plural(list.length, 'trial'), n('attended') && n('attended') + ' came', n('absent') && n('absent') + ' no-show', n('enrolled') && n('enrolled') + ' enrolled', mode !== 'up' && list.filter(t => t.status === 'booked' && t.at < now).length && list.filter(t => t.status === 'booked' && t.at < now).length + ' to check'].filter(Boolean).join(' · ');
+  return `<section class="tcard"><div class="tc-head"><h3>Trials</h3><div class="tc-seg" role="group" aria-label="Which trials">${[['today', 'Today'], ['recent', 'Last 7 days'], ['up', 'Coming up']].map(([k, t]) => `<button type="button" data-act="tr-mode" data-v="${k}" aria-pressed="${mode === k}">${t}</button>`).join('')}</div></div>
+    <p class="muted small">${sum}</p>${trialList(sid, list, mode === 'today' ? 'No trials today.' : mode === 'recent' ? 'No trials in the last 7 days.' : 'No trials coming up.')}</section>`;
+}
+function trialList(sid, list, empty, byDay = true) {
+  if (!list.length) return `<div class="trials"><div class="tempty">${empty}</div></div>`;
+  let day = '', h = '';
+  list.forEach(t => { const dd = localDay(t.at); if (byDay && dd !== day) { day = dd; h += `<div class="tday">${dd === today() ? 'Today · ' : ''}${esc(dayLabel(dd))}</div>`; } h += trialRow(t, sid); });
+  return `<div class="trials">${h}</div>`;
+}
+const TRST = { booked: ['Booked', ''], attended: ['Came', 'warn'], absent: ['No-show', 'err'], rebooked: ['Rebooked', 'gone'], removed: ['Removed', 'gone'], enrolled: ['Enrolled', 'ok'] };
+const FUP = { enrolled: 'Enrolled', member: 'Already a member', rec_sent: 'Recommendation sent', rebooked: 'Booked another trial', call_again: 'Call again', no_answer: 'No answer (back in 2 days)', not_interested: 'Not interested', not_now: 'Contact list: not right now', note: 'Note' };
+const ENST = { sent: ['Link sent', 'warn'], started: ['Filling it in', 'warn'], signed: ['Signed: set up payment', 'err'], enrolled: ['Enrolled', 'ok'], cancelled: ['Cancelled', 'gone'] };
+function trialRow(t, sid) {
+  const f = famOf(t.family_id) || {}, past = t.at < new Date().toISOString(), [st, k] = t.status === 'booked' && past ? ['To check', 'warn'] : TRST[t.status] || [t.status, ''];
+  const chip = (act, txt, pri, extra = '') => `<button type="button" class="chip${pri ? ' pri' : ''}" data-act="${act}" data-id="${t.id}"${extra}>${txt}</button>`;
+  const acts = t.status === 'booked' ? (past ? chip('tr-chk', 'Check', 1) : chip('tr-rebook', 'Move') + chip('tr-remove', 'Remove'))
+    : t.status === 'attended' && liveLead(t) ? chip('tr-follow', 'Log a call') + `<button type="button" class="chip pri" data-act="fenrol-new" data-school="${sid}" data-fam="${t.family_id}">Enrol</button>`
+    : t.status === 'absent' && liveLead(t) ? chip('tr-follow', 'Log a call') + chip('tr-rebook', 'Rebook', 1) : '';
+  const due = t.next_on && ['attended', 'absent'].includes(t.status) && liveLead(t) ? (t.next_on <= today() ? ' · <b class="warn">call today</b>' : ' · call ' + esc(fmtShort(t.next_on))) : '';
+  return `<div class="trial"><div class="t">${esc(timeLabel(t.at))}</div><div class="w"><b><a href="#fam/${sid}/${t.family_id}">${esc(kidName(t.student_id))}</a></b>
+    <span>${esc([t.class_label, famName(f)].filter(Boolean).join(' · '))}${t.outcome && t.outcome !== 'enrolled' ? ' · ' + esc(FUP[t.outcome] || t.outcome) : ''}${due}</span></div>
+    <div class="tright"><span class="st ${k}">${esc(st)}</span>${f.mobile ? `<a class="chip" href="tel:${esc(f.mobile)}">Call</a>` : ''}${acts}</div>
+    ${S.chk === t.id ? checkForm(t) : S.chk === 'f:' + t.id ? callForm(t) : ''}</div>`;
+}
+// The after-trial check, in the row: came, no-show or rebook, then what happens next.
+function checkForm(t) {
+  return `<form class="tform" data-form="trcheck" data-live="trcheck" data-id="${t.id}"><p class="hf-q">After-trial check · ${esc(kidName(t.student_id))}</p>
+    <div class="cks">${ck('att', 'attended', 'Came')}${ck('att', 'absent', 'No-show')}${ck('att', 'rebook', 'Move to another class')}</div>
+    <div data-if="attended" hidden><p class="hf-q">How did it go?</p><div class="cks">${ck('next', 'enrol', 'Joining now: enrol')}${ck('next', 'rec_sent', 'Recommendation sent')}${ck('next', 'call_again', 'Call them later', true)}${ck('next', 'not_interested', 'Not for them')}</div>
+      <div data-if="call_again"><label>Call on<input type="date" name="next_on" value="${addDays(today(), 1)}"></label>${dateChips('next_on', [['Tomorrow', addDays(today(), 1)], ['2 days', addDays(today(), 2)], ['1 week', addDays(today(), 7)]])}</div></div>
+    <p data-if="absent" class="muted small" hidden>Call them today to book another time. They show under No-show until they rebook.</p>
+    <textarea name="note" rows="2" placeholder="Note (optional)" aria-label="Note"></textarea>
+    <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="tr-chk" data-id="">Cancel</button></div></form>`;
+}
+function callForm(t) {
+  const fam = famOf(t.family_id) || {};
+  return `<form class="tform" data-form="trcall" data-live="trcall" data-id="${t.id}"><p class="hf-q">Call ${esc(famName(fam))}${fam.mobile ? ` on <a href="tel:${esc(fam.mobile)}">${esc(fam.mobile)}</a>` : ''}</p>
+    <div class="cks">${Object.entries(FUP).filter(([k]) => !['note', 'member'].includes(k)).map(([k, v]) => ck('outcome', k, esc(v))).join('')}</div>
+    <div data-if="call_again" hidden><label>Call again on<input type="date" name="next_on" value="${addDays(today(), 7)}"></label>${dateChips('next_on', [['Tomorrow', addDays(today(), 1)], ['1 week', addDays(today(), 7)], ['2 weeks', addDays(today(), 14)], ['1 month', addDays(today(), 30)]])}</div>
+    <textarea name="note" rows="2" placeholder="What they said (optional)" aria-label="Note"></textarea>
+    <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="tr-chk" data-id="">Cancel</button></div></form>`;
+}
+async function saveCheck(f, d) {
+  const t = S.fd_trials.find(x => x.id === f.dataset.id); if (!d.att) throw new Error('Choose came, no-show or move.');
+  if (d.att === 'rebook') { S.chk = null; return deskOpen('book', t.school_id, t.family_id, { from: t.id, kids: [t.student_id] }); }
+  const outcome = d.att === 'absent' ? null : d.next === 'enrol' ? null : d.next || null;
+  const next = d.att === 'absent' ? today() : d.next === 'call_again' ? d.next_on || addDays(today(), 1) : d.next === 'rec_sent' ? addDays(today(), 2) : null;
+  await DB.update('fd_trials', { id: t.id }, { status: d.att, outcome, next_on: next });
+  await DB.update('os_students', { id: t.student_id }, d.next === 'not_interested' ? { status: 'lost', reason: 'Not interested after the trial' } : { status: d.att === 'attended' ? 'came' : 'lead' });
+  if (outcome || d.note) await DB.insert('fd_contacts', { school_id: t.school_id, family_id: t.family_id, trial_id: t.id, outcome: outcome || 'note', note: d.note || null, next_on: next });
+  S.chk = null; await refresh();
+  if (d.next === 'enrol') return deskOpen('enrol', t.school_id, t.family_id, { kids: [t.student_id] });
+  toast(d.att === 'absent' ? 'Saved: call them to rebook' : 'Saved');
+}
+async function saveFollow(f, d) {
+  const t = S.fd_trials.find(x => x.id === f.dataset.id); if (!d.outcome) throw new Error('Choose what happened.');
+  if (d.outcome === 'rebooked') { S.chk = null; return deskOpen('book', t.school_id, t.family_id, { from: t.id, kids: [t.student_id] }); }
+  if (d.outcome === 'enrolled') { S.chk = null; return deskOpen('enrol', t.school_id, t.family_id, { kids: [t.student_id] }); }
+  const next = d.outcome === 'no_answer' ? addDays(today(), 2) : d.outcome === 'call_again' ? (d.next_on || addDays(today(), 7)) : null;
+  await DB.insert('fd_contacts', { school_id: t.school_id, family_id: t.family_id, trial_id: t.id, outcome: d.outcome, note: d.note || null, next_on: next });
+  await DB.update('fd_trials', { id: t.id }, { outcome: d.outcome, next_on: next });
+  if (['not_interested', 'not_now'].includes(d.outcome)) await DB.update('os_students', { id: t.student_id }, { status: 'lost', reason: FUP[d.outcome] });
+  S.chk = null; await refresh(); toast('Saved');
+}
+function removeForm(tid) {
+  modal('Remove this trial', `<form data-form="tr-remove" data-id="${tid}" class="stack"><div class="cks">${Object.entries({ duplicate: 'Duplicate booking', family_cancelled: 'Family cancelled', mistake: 'Booked by mistake', spam: 'Test or spam', other: 'Other' }).map(([k, v]) => ck('reason', k, v)).join('')}</div>
+    <label>Note (needed for Other)<input name="note"></label><p class="muted small">It stays on the family’s card as removed.</p>
+    <div class="row"><button class="btn pri" type="submit">Remove</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
+}
+
+// ---------- Trials tab: tiles that filter, like AMA OS ----------
+function trialsTab(sid) {
+  const C = deskCounts(sid), d = today();
+  const T = [['check', 'To check', C.check], ['up', 'Booked', C.up], ['came', 'Came, not joined', C.came], ['noshow', 'No-show', C.noshow], ['links', 'Enrolment links', [...C.pay, ...C.links]], ['leads', 'No trial yet', C.leads]];
+  if (!T.some(([k]) => k === S.trF)) S.trF = (T.find(([, , l]) => l.length) || T[1])[0];
+  const [key, , list] = T.find(([k]) => k === S.trF);
+  const due = t => !t.next_on || t.next_on <= d;
+  let body;
+  if (key === 'links') body = list.length ? `<div class="trials">${list.sort((a, b) => (b.status === 'signed') - (a.status === 'signed')).map(e => { const f = famOf(e.family_id) || {}, [st, k] = ENST[e.status];
+    return `<div class="trial"><div class="t">${esc(fmtShort(iso(new Date(e.signed_at || e.created_at))))}</div><div class="w"><b><a href="#fam/${sid}/${e.family_id}">${esc(famName(f))}</a></b><span>${esc(((e.plan || {}).students || []).map(x => x.name + (x.membership ? ' · ' + x.membership : '')).join(', '))}</span></div>
+      <div class="tright"><span class="st ${k}">${esc(st)}</span>${e.status === 'signed' ? `<button type="button" class="chip pri" data-act="enrol-paid" data-id="${e.id}">Payment set up: enrol</button>` : `<button type="button" class="chip" data-act="enrol-send" data-id="${e.id}">Send again</button>`}<button type="button" class="chip" data-act="enrol-view" data-id="${e.id}">View</button></div></div>`; }).join('')}</div>`
+    : '<div class="trials"><div class="tempty">No enrolment links waiting.</div></div>';
+  else if (key === 'leads') body = list.length ? `<div class="fr-list">${list.map(f => famRow(f, `data-act="tr-book" data-fam="${f.id}"`)).join('')}</div>` : '<div class="trials"><div class="tempty">Every enquiry has a trial.</div></div>';
+  else body = trialList(sid, key === 'came' ? list.sort((a, b) => due(b) - due(a) || a.at.localeCompare(b.at)) : list.sort((a, b) => a.at.localeCompare(b.at)),
+    { check: 'All trials are checked.', up: 'No trials booked.', came: 'Nobody waiting.', noshow: 'Nobody waiting.' }[key], key !== 'came' && key !== 'noshow');
+  return `<div class="ls-bar"><button class="btn pri" data-act="desk-new" data-k="book" data-school="${sid}">Book a trial</button><button class="btn" data-act="fam-new" data-school="${sid}">Add a family who’s already training</button></div>
+    <div class="ls-tiles">${T.map(([k, t, l]) => `<button type="button" class="ls-t${l.length ? '' : ' zero'}" data-act="tr-filter" data-v="${k}" aria-pressed="${k === key}"><b>${l.length}</b><span>${t}</span></button>`).join('')}</div>${body}`;
+}
+
+// ---------- booking: the enquiry call, step by step ----------
+function bookPage(D) {
+  const sid = D.sid, c = cfgOf(sid), f = D.fid && famOf(D.fid), from = D.from && S.fd_trials.find(t => t.id === D.from);
+  const kidRow = (i, req) => `<div class="three"><label>Name<input name="k${i}_name"${req ? ' required' : ''}></label><label>Date of birth<input type="date" name="k${i}_dob"></label><label>Program${progPick(sid, 'k' + i + '_program')}</label></div>`;
+  let n = 0, h = famStep(++n, D, { title: f ? 'The family' : 'Find the family', kids: ['lead', 'booked', 'came', 'lost', 'ended'], kidLabel: 'Who’s coming to the trial?', noKids: 'No students yet: add them below.',
+    help: 'Been in touch before? Find them first so nothing is entered twice. Otherwise fill in a new family below.',
+    after: fm => from ? '' : `<details class="hf-more"><summary>Add ${famKids(fm.id).length ? 'another child' : 'a child'}</summary>${kidRow(0)}${kidRow(1)}</details>`,
+    newFam: `<div class="hf-new"><p class="hf-q">New family</p><div class="two"><label>Parent first name<input name="first_name" required></label><label>Last name<input name="last_name"></label></div>
+      <div class="two"><label>Mobile<input name="mobile" type="tel" required></label><label>Email<input name="email" type="email"></label></div><div data-dup></div></div>` });
+  if (!f) h += hstep(++n, 'Who’s it for?', `${kidRow(0, true)}<details class="hf-more"><summary>Another child</summary>${kidRow(1)}${kidRow(2)}${kidRow(3)}</details>`);
+  if (!from) {
+    const ff = (f && f.factfind) || {};
+    h += hstep(++n, 'Why martial arts?', `${sayBox('What made you start looking at martial arts now? What would you love it to help with?')}
+      <div class="hf-pick">${c.reasons.map(r => pk('ff_reason', r, esc(r), '', ff.reason === r)).join('')}</div>
+      <label>In their words<textarea name="ff_why" rows="2">${esc(ff.why || '')}</textarea></label>
+      <p class="hf-q">How important is it to them, 1 to 10?</p><div class="cks">${[5, 6, 7, 8, 9, 10].map(x => ck('ff_importance', x, x, String(ff.importance) === String(x))).join('')}</div>
+      <p class="hf-q">When would they like to see a change?</p><div class="cks">${c.timeframes.map(x => ck('ff_when', x, esc(x), ff.when === x)).join('')}</div>
+      <p class="hf-q">How did they hear about us?</p><div class="cks">${c.heard.map(x => ck('heard', x, esc(x), f && f.heard === x)).join('')}</div>
+      <details class="hf-more"><summary>More questions</summary><div class="stack gap-top"><div class="two"><label>Why now?<input name="ff_why_now" value="${esc(ff.why_now || '')}"></label><label>Who decides<input name="ff_decides" value="${esc(ff.decides || '')}"></label></div>
+        <div class="two"><label>Trained before?<select name="ff_experience">${['', 'No, first time', 'Yes, another style or club', 'Yes, trained here before'].map(x => `<option${ff.experience === x ? ' selected' : ''}>${x}</option>`).join('')}</select></label><label>Days and times that suit<input name="ff_days" value="${esc(ff.days || '')}"></label></div>
+        <div class="two"><label>Will they all be at the trial?<select name="ff_all_there">${['', 'Yes', 'No', 'Not sure'].map(x => `<option${ff.all_there === x ? ' selected' : ''}>${x}</option>`).join('')}</select></label><label>Referred by<input name="referred_by" value="${esc((f && f.referred_by) || '')}"></label></div>
+        <label>Anything the instructor should know<textarea name="ff_instructor" rows="2">${esc(ff.instructor || '')}</textarea></label></div></details>`);
+  }
+  const ss = slots(sid), days = Object.entries(groupBy(ss, x => localDay(x.at)));
+  const dayBlock = ([dd, xs]) => `<div class="slotday"><div class="hf-q">${esc(dayLabel(dd))}</div><div class="hf-pick">${xs.map(x => pk('slot', `${x.at}|${x.name}`, timeLabel(x.at), `${esc(x.name)}${x.left != null ? ' · ' + (x.left === 0 ? 'full' : plural(x.left, 'place') + ' left') : ''}`, false, 'radio', x.left === 0 ? ' disabled' : '')).join('')}</div></div>`;
+  h += hstep(++n, 'Choose the class', (ss.length ? days.slice(0, 5).map(dayBlock).join('') + (days.length > 5 ? `<details class="hf-more"><summary>Later dates</summary>${days.slice(5).map(dayBlock).join('')}</details>` : '') : '<p class="hf-warn">Add your timetable in Settings to book from your class times.</p>')
+    + `<details class="hf-more"><summary>A different time</summary><div class="two gap-top"><label>Day and time<input type="datetime-local" name="slot_at"></label><label>Class<input name="slot_name"></label></div></details>
+    ${from ? '' : `<div class="cks gap-top">${ck('slot', '', 'No trial yet: just save the enquiry')}</div>`}`);
+  h += hstep(++n, 'Notes', `<textarea name="notes" rows="2" aria-label="Notes" placeholder="Anything else from the call (optional)"></textarea>`);
+  return `<form class="hf" data-form="enquiry" data-live="book">${h}${deskFoot('Book the trial', 'Choose a class to book the trial.')}</form>`;
+}
+const kidNamesIn = (f, d) => [...f.querySelectorAll('input[name^=kid_]:checked')].map(x => x.dataset.n).concat([0, 1, 2, 3].map(i => d['k' + i + '_name']).filter(Boolean));
+async function saveEnquiry(f, d) {
+  const D = S.desk, sid = D.sid, slot = slotOf(d), em = (d.email || '').toLowerCase(), from = D.from && S.fd_trials.find(t => t.id === D.from);
+  let fam = D.fid && famOf(D.fid);
+  const ids = fam ? pickedKids(d, fam.id) : [], fresh = [0, 1, 2, 3].filter(i => d['k' + i + '_name']);
+  if (!ids.length && !fresh.length) throw new Error('Add who the trial is for.');
+  if (from && !slot) throw new Error('Choose the new class time.');
+  if (!fam) {
+    const mob = (d.mobile || '').replace(/\D/g, '');
+    const dup = (S.fd_families || []).find(x => x.school_id === sid && !x.archived && ((mob.length >= 8 && String(x.mobile || '').replace(/\D/g, '') === mob) || (em && x.email === em)));
+    if (dup && !d.force) throw new Error(`${famName(dup)} is already here with that ${em && dup.email === em ? 'email' : 'mobile'}. Use that family, or tick “It’s a different family”.`);
+  }
+  const ff = Object.fromEntries(Object.entries(d).filter(([k, v]) => k.startsWith('ff_') && v).map(([k, v]) => [k.slice(3), v]));
+  if (!fam) fam = await DB.insert('fd_families', { school_id: sid, first_name: d.first_name, last_name: d.last_name || null, mobile: d.mobile || null, email: em || null, factfind: ff, heard: d.heard || null, referred_by: d.referred_by || null, notes: d.notes || null });
+  else if (Object.keys(ff).length || d.heard || d.referred_by) await DB.update('fd_families', { id: fam.id }, { factfind: { ...(fam.factfind || {}), ...ff }, heard: d.heard || fam.heard || null, referred_by: d.referred_by || fam.referred_by || null });
+  for (const i of fresh) {
+    const dob = d['k' + i + '_dob'] || null, age = ageOf(dob);
+    const k = await DB.insert('os_students', { school_id: sid, family_id: fam.id, name: d['k' + i + '_name'], dob, age: age != null && age > 0 ? age : null, program: d['k' + i + '_program'] || null, parent_name: famName(fam), phone: fam.mobile || null, email: fam.email || null, source: d.heard || fam.heard || null, status: 'lead' });
+    ids.push(k.id);
+  }
+  if (slot) for (const id of ids) {
+    const old = from && from.student_id === id ? from : null;
+    if (old) await DB.update('fd_trials', { id: old.id }, { status: 'rebooked' });
+    await DB.insert('fd_trials', { school_id: sid, family_id: fam.id, student_id: id, at: slot.at, class_label: slot.name || '', notes: d.notes || null, rebooked_from: old ? old.id : null });
+    await DB.update('os_students', { id }, { status: 'booked', trial_at: slot.at });
+  }
+  else if (d.notes) await DB.insert('fd_contacts', { school_id: sid, family_id: fam.id, outcome: 'note', note: d.notes });
+  if (from) await DB.insert('fd_contacts', { school_id: sid, family_id: fam.id, trial_id: from.id, outcome: 'rebooked', note: fmtWhen(slot.at) });
+  S.desk = null; await refresh(); toast(slot ? `Trial booked: ${dayLabel(localDay(slot.at))} ${timeLabel(slot.at)}` : 'Enquiry saved');
+}
+
+// ---------- enrolment: membership, start and offer, then a link to fill in and sign ----------
+function enrolPage(D) {
+  const sid = D.sid, c = cfgOf(sid), ms = c.memberships || [], t = latestTerms(sid), f = D.fid && famOf(D.fid);
+  let h = famStep(1, D, { title: f ? 'The family' : 'Find the family', kids: ['lead', 'booked', 'came', 'lost', 'ended', 'hold'], kidLabel: 'Who’s joining?', noKids: 'Everyone in this family is already a member.', help: 'Families with someone who isn’t a member yet.' });
+  if (!f) return `<form class="hf" data-form="fenrol">${h}</form>`;
+  const ks = famKids(f.id).filter(k => k.status !== 'active');
+  h += hstep(2, 'Choose the membership', (t ? '' : '<p class="hf-warn">Your terms aren’t set up yet. The owner adds them in Settings; the family can still sign without them.</p>') + ks.map(k => `<div class="kidm" data-kid="${k.id}"><p class="hf-q">${esc(k.name)}${k.program ? ` <span class="muted">· ${esc(k.program)}</span>` : ''}</p>
+      ${ms.length ? `<div class="hf-pick">${ms.map(m => pk('m_' + k.id, m.name, esc(m.name), [m.weekly != null && dollars(m.weekly) + ' a week', m.startup && 'start-up ' + dollars(m.startup)].filter(Boolean).join(' · '))).join('')}</div>`
+        : `<div class="two"><label>Membership<input name="m_${k.id}"></label><label>Weekly price<input type="number" step="0.01" min="0" name="w_${k.id}"></label></div>`}
+      ${k.program ? '' : `<label>Program${progPick(sid, 'p_' + k.id, '')}</label>`}</div>`).join('') + (ms.length ? '' : '<p class="muted small">Add your memberships and prices in Settings to pick them here.</p>'));
+  h += hstep(3, 'Start and offer', `<div class="two"><div><label>First class<input type="date" name="start_on" value="${addDays(today(), 1)}"></label>${dateChips('start_on', [['Tomorrow', addDays(today(), 1)], ['Next Monday', nextMon()]])}</div>
+      <label>Start-up cost<input type="number" step="0.01" min="0" name="startup"></label></div>
+    ${(c.promos || []).length ? `<p class="hf-q">Offer</p><div class="cks">${ck('promo', '', 'None', true)}${c.promos.map(p => ck('promo', p, esc(p))).join('')}</div>` : '<label>Offer<input name="promo"></label>'}
+    <label>${seeTag('fam')}Note for the family<input name="note" placeholder="Optional"></label>`);
+  return `<form class="hf" data-form="fenrol" data-live="enrol" data-id="${f.id}">${h}${deskFoot('Preview', 'Choose a membership for each student.')}</form>`;
+}
+function enrolPlan(f, d) {
+  const fam = famOf(f.dataset.id), sid = fam.school_id, ms = cfgOf(sid).memberships || [];
+  return famKids(fam.id).filter(k => d['kid_' + k.id]).map(k => { const m = ms.find(x => x.name === d['m_' + k.id]) || {};
+    return { id: k.id, name: k.name, membership: d['m_' + k.id] || '', weekly: d['w_' + k.id] ? Number(d['w_' + k.id]) : m.weekly ?? null, startup: m.startup ?? null, program: d['p_' + k.id] || k.program || '' }; });
+}
+async function saveEnrol(f, d) {
+  const fam = famOf(f.dataset.id), sid = fam.school_id, students = enrolPlan(f, d);
+  if (!students.length) throw new Error('Tick who’s joining.');
+  if (students.some(s => !s.membership)) throw new Error('Choose a membership for each student.');
+  const t = latestTerms(sid), startup = d.startup === '' ? null : Number(d.startup);
+  if (!previewed(f)) return preview(f, { next: 'After saving, send the family the link. They fill in their details, read the terms and sign. Then you set up the payment and enrol them.',
+    msg: { to: fam.mobile, text: msgText(sid, 'enrol', fam, students.map(s => s.name), '[link]') },
+    fam: [...students.map(s => [s.name, [s.membership, s.weekly != null && dollars(s.weekly) + ' a week'].filter(Boolean).join(', ')]), ['Start-up cost', dollars(startup)], ['First class', fmtD(d.start_on)], ['Offer', d.promo], ['Note', d.note], ['Terms', t ? 'Version ' + t.version : 'None yet']] });
+  const e = await DB.insert('fd_enrolments', { school_id: sid, family_id: fam.id, terms_id: t ? t.id : null, plan: { students: students.map(({ startup: _, ...s }) => s), startup, start_on: d.start_on || null, promo: d.promo || '', note: d.note || '' } });
+  S.desk = null; await refresh(); sendLink(sid, 'enrol', e.token, fam, students.map(s => s.id));
+}
+
+// ---------- families ----------
+function familiesTab(sid) {
+  const q = S.famQ || '', list = famHits(sid, q, null, 80);
+  const unlinked = S.osStudents.filter(k => k.school_id === sid && !k.family_id && ['active', 'hold'].includes(k.status)).length;
+  return `<div class="ls-bar"><input type="search" data-act="fam-q" placeholder="Search by student, parent, mobile or email" value="${esc(q)}" aria-label="Search families"><button class="btn" data-act="fam-new" data-school="${sid}">Add a family</button></div>
+    ${unlinked ? `<p class="muted small">${plural(unlinked, 'member')} from the School OS aren’t in a family yet. Add the family here.</p>` : ''}
+    <div class="fr-list">${list.map(f => famRow(f, `href="#fam/${sid}/${f.id}"`, 'a')).join('') || `<div class="tcard"><p class="muted">${q ? 'No family matches.' : 'No families yet. They’re added when you book a trial.'}</p></div>`}</div>`;
+}
+function vFamily(sid, fid) {
+  const f = famOf(fid);
+  if (!f || !hubSchools('admin_hub').some(s => s.id === sid)) return head('Family not found', '', '', ['ahub', 'Admin Hub']);
+  const kids = famKids(fid), ff = f.factfind || {}, [tg, tk] = famTag(fid);
+  const docs = [...(S.fd_enrolments || []).filter(e => e.family_id === fid).map(e => ({ at: e.signed_at || e.created_at, t: 'Enrolment', st: ENST[e.status], act: `data-act="enrol-view" data-id="${e.id}"` })),
+    ...(S.fd_holds || []).filter(h => h.family_id === fid).map(h => ({ at: h.created_at, t: `Hold ${fmtShort(h.start_on)} to ${fmtShort(h.back_on)}`, st: HOLDST[h.status], act: `data-act="hold-open" data-id="${h.id}"` })),
+    ...(S.fd_cancels || []).filter(c => c.family_id === fid).map(c => ({ at: c.created_at, t: 'Cancellation: ' + c.reason, st: CANST[c.status], act: `data-act="cancel-open" data-id="${c.id}"` }))].sort((a, b) => b.at.localeCompare(a.at));
+  const ids = new Set(kids.map(k => k.id));
+  const tl = [...(S.fd_trials || []).filter(t => t.family_id === fid).map(t => ({ at: t.created_at, t: `Trial for ${kidName(t.student_id)}: ${dayLabel(localDay(t.at))} ${timeLabel(t.at)}${t.class_label ? ', ' + t.class_label : ''} (${TRST[t.status][0]}${t.remove_reason ? ': ' + t.remove_reason.replace('_', ' ') : ''})`, by: t.created_by })),
+    ...(S.fd_contacts || []).filter(c => c.family_id === fid).map(c => ({ at: c.at, t: `${FUP[c.outcome]}${c.note ? ': ' + c.note : ''}${c.next_on ? ' · call ' + fmtShort(c.next_on) : ''}`, by: c.by })),
+    ...S.osEvents.filter(e => ids.has(e.student_id)).map(e => ({ at: e.at, t: `${kidName(e.student_id)}: ${OSEV[e.kind]}`, by: e.by })),
+    ...docs.map(x => ({ at: x.at, t: `${x.t}: ${x.st[0]}` }))].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 40);
+  const members = memberKids(fid), chip = (attrs, t, pri) => `<button type="button" class="chip${pri ? ' pri' : ''}" ${attrs}>${t}</button>`;
+  return `<a class="back" href="#ahub">‹ Admin Hub</a><header class="fam-hero">${avatar(famName(f), 1)}<div class="grow"><div class="row"><h1>${esc(famName(f))}</h1><span class="fr-tag ${tk}">${tg}</span></div>
+      <p>${esc([f.mobile, f.email].filter(Boolean).join(' · ') || 'No contact details')}</p>
+      <div class="cks gap-top">${f.mobile ? `<a class="chip" href="tel:${esc(f.mobile)}">Call</a><a class="chip" href="sms:${esc(f.mobile)}">Text</a>` : ''}${f.email ? `<a class="chip" href="mailto:${esc(f.email)}">Email</a>` : ''}
+        ${chip(`data-act="tr-book" data-fam="${fid}"`, 'Book a trial')}${kids.some(k => k.status !== 'active') ? chip(`data-act="fenrol-new" data-school="${sid}" data-fam="${fid}"`, 'Enrol', 1) : ''}
+        ${members.length ? chip(`data-act="hold-new" data-fam="${fid}"`, 'Hold') + chip(`data-act="cancel-new" data-fam="${fid}"`, 'Cancel') : ''}${chip(`data-act="fam-note" data-fam="${fid}"`, 'Add a note')}${chip(`data-act="fam-edit" data-school="${sid}" data-id="${fid}"`, 'Edit')}</div></div></header>
+    <div class="ih-tiles big">${kids.map(k => { const nb = nextBelt(sid, k), age = ageOf(k.dob); return `<div class="ih-card"><div class="row between"><b>${esc(k.name)}</b>${pill(OSST[k.status], OSPILL[k.status])}</div>
+      <dl class="facts">${[['Age', age != null ? age : k.age], ['Program', k.program], ['Membership', k.membership || k.plan], ['Rank', k.rank ? k.rank + (nb ? ' → ' + nb : '') : ''], ['Last trained', k.last_seen ? fmtD(k.last_seen) : ''], ['Medical', k.medical]].filter(([, v]) => v != null && v !== '').map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl></div>`; }).join('') || '<div class="ih-card"><p class="muted">No students yet.</p></div>'}</div>
+    <div class="ih-grid gap-top"><div class="ih-col"><section class="ih-card"><div class="ih-k">Timeline</div>${tl.length ? tl.map(x => `<div class="ih-li"><b>${esc(fmtShort(iso(new Date(x.at))))}</b><span>${esc(x.t)}${x.by && S._p[x.by] ? ` <small class="muted">· ${esc(S._p[x.by].name)}</small>` : ''}</span></div>`).join('') : '<p class="muted">Nothing yet.</p>'}</section></div>
+      <div class="ih-col"><section class="ih-card"><div class="ih-k">Signed and sent</div>${docs.length ? `<div class="list">${docs.map(x => `<button class="item tap" ${x.act}><span class="grow t">${esc(x.t)}</span><span class="st ${x.st[1]}">${esc(x.st[0])}</span></button>`).join('')}</div>` : '<p class="muted">Nothing yet.</p>'}</section>
+        <section class="ih-card"><div class="ih-k">Fact-find</div>${Object.keys(ff).length || f.heard ? `<dl class="facts">${[['Main reason', ff.reason], ['In their words', ff.why], ['Why now', ff.why_now], ['How important', ff.importance && ff.importance + ' out of 10'], ['Change wanted by', ff.when], ['Who decides', ff.decides], ['All at the trial', ff.all_there], ['Trained before', ff.experience], ['Days that suit', ff.days], ['Heard about us', f.heard], ['Referred by', f.referred_by], ['For the instructor', ff.instructor]].filter(([, v]) => v).map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>` : '<p class="muted">No fact-find.</p>'}
+          ${f.emergency_name ? `<p class="small"><b>Emergency:</b> ${esc(f.emergency_name)} ${esc(f.emergency_phone || '')}</p>` : ''}${f.address ? `<p class="small">${esc(f.address)}</p>` : ''}${f.notes ? `<p class="small pre">${esc(f.notes)}</p>` : ''}</section></div></div>`;
+}
+
+// ---------- holds and cancellations: tiles that filter, and the next step on each row ----------
+const HOLDST = { pending: ['Waiting for approval', 'warn'], approved: ['Approved: to sign', 'warn'], signed: ['Signed: pause billing', 'err'], paused: ['Billing paused', ''], on_hold: ['On hold', ''], resumed: ['Back', 'ok'], declined: ['Declined', 'gone'], makeups: ['Make-ups instead', 'ok'] };
+const CANST = { saved: ['Saved: staying', 'ok'], to_sign: ['Waiting for signature', 'warn'], pending: ['Early stop to approve', 'warn'], approved_early: ['Early stop approved', 'err'], notice: ['Notice running', 'err'], withdrawn: ['Withdrawn: staying', 'ok'], duplicate: ['Duplicate', 'gone'], stopped: ['Billing stopped', 'gone'] };
+const HOLD_WHY = { medical: 'Sick or injured', away: 'Going away', other: 'Something else' };
+function holdsTab(sid) {
+  const C = deskCounts(sid), since = addDays(today(), -90), recent = r => r.created_at.slice(0, 10) >= since, lead = leads(sid);
+  const T = [['approve', 'To approve', C.approve], ['sign', 'Waiting to sign', C.sign], ['billing', 'Billing to change', C.billing], ['onhold', 'On hold', C.hs.filter(h => ['paused', 'on_hold'].includes(h.status))],
+    ['notice', 'Notice running', C.cs.filter(c => ['notice', 'approved_early'].includes(c.status))], ['saved', 'Saved (90 days)', [...C.cs.filter(c => ['saved', 'withdrawn'].includes(c.status) && recent(c)), ...C.hs.filter(h => h.status === 'makeups' && recent(h))]],
+    ['ended', 'Finished (90 days)', [...C.cs.filter(c => ['stopped', 'duplicate'].includes(c.status) && recent(c)), ...C.hs.filter(h => ['resumed', 'declined'].includes(h.status) && recent(h))]]];
+  if (!T.some(([k]) => k === S.hcF)) S.hcF = (T.find(([, , l]) => l.length) || T[3])[0];
+  const [, , list] = T.find(([k]) => k === S.hcF);
+  const isHold = r => 'back_on' in r && 'reason' in r && Array.isArray(r.student_ids) && 'within_terms' in r;
+  const btn = (act, id, t, pri) => `<button type="button" class="chip${pri ? ' pri' : ''}" data-act="${act}" data-id="${id}">${t}</button>`;
+  const row = r => { const h = isHold(r), [st, k] = (h ? HOLDST : CANST)[r.status];
+    const next = h ? { pending: lead ? btn('hold-approve', r.id, 'Approve', 1) : '', approved: btn('hold-send', r.id, 'Send the link', 1), signed: btn('hold-paused', r.id, 'Billing paused', 1), paused: r.start_on <= today() ? btn('hold-start', r.id, 'Start the hold', 1) : '', on_hold: btn('hold-back', r.id, 'Back from hold', 1) }[r.status]
+      : { pending: lead ? btn('cancel-approve', r.id, 'Approve early stop', 1) : '', to_sign: btn('cancel-send', r.id, 'Send the link', 1), notice: btn('cancel-stopped', r.id, 'Billing stopped', 1), approved_early: btn('cancel-stopped', r.id, 'Billing stopped', 1) }[r.status];
+    return `<div class="trial"><div class="t"><span class="kind ${h ? 'h' : 'c'}">${h ? 'Hold' : 'Cancel'}</span></div><div class="w"><b><a href="#fam/${sid}/${r.family_id}">${esc(famName(famOf(r.family_id)))}</a></b>
+      <span>${esc(r.student_ids.map(kidName).join(', '))} · ${h ? `${esc(fmtShort(r.start_on))} to ${esc(fmtShort(r.back_on))} · ${esc(HOLD_WHY[r.reason])}` : `${esc(r.reason)}${r.last_payment_on ? ' · last payment ' + esc(fmtShort(r.last_payment_on)) : ''}`}</span></div>
+      <div class="tright"><span class="st ${k}">${esc(st)}</span>${next || ''}${btn(h ? 'hold-open' : 'cancel-open', r.id, 'Open')}</div></div>`; };
+  return `<div class="ls-bar"><button class="btn pri" data-act="desk-new" data-k="hold" data-school="${sid}">Start a hold</button><button class="btn" data-act="desk-new" data-k="cancel" data-school="${sid}">Start a cancellation</button></div>
+    <div class="ls-tiles">${T.map(([k, t, l]) => `<button type="button" class="ls-t${l.length ? '' : ' zero'}" data-act="hc-filter" data-v="${k}" aria-pressed="${k === S.hcF}"><b>${l.length}</b><span>${t}</span></button>`).join('')}</div>
+    <div class="trials">${list.sort((a, b) => b.created_at.localeCompare(a.created_at)).map(row).join('') || '<div class="tempty">Nothing here.</div>'}</div>
+    ${S.hcF === 'billing' && list.length ? '<p class="muted small gap-top">Pause, restart or stop the payments in your billing system first, then tap the button. MAM Hub doesn’t change billing.</p>' : ''}`;
+}
+const recentHolds = fid => (S.fd_holds || []).filter(h => h.family_id === fid && !['declined', 'makeups'].includes(h.status) && h.back_on >= addDays(today(), -365));
+function holdPage(D) {
+  const sid = D.sid, c = cfgOf(sid), max = Number(c.hold_max_weeks) || 8, f = D.fid && famOf(D.fid);
+  let h = famStep(1, D, { title: f ? 'The family' : 'Find the family', kids: ['active'], kidLabel: 'Who’s going on hold?', noKids: 'Nobody in this family is training right now.', help: 'Members and families on hold.',
+    after: fm => { const p = recentHolds(fm.id); return p.length ? `<p class="hf-warn">Earlier hold${p.length > 1 ? 's' : ''} in the last year: ${p.map(x => `${esc(fmtShort(x.start_on))} to ${esc(fmtShort(x.back_on))} (${esc(HOLD_WHY[x.reason])})`).join('; ')}</p>` : ''; } });
+  if (!f) return `<form class="hf" data-form="hold">${h}</form>`;
+  h += hstep(2, 'Why do they want to pause?', `<div class="hf-pick">${pk('reason', 'medical', 'Sick or injured', `Up to ${plural(max, 'week')} is inside your terms`)}${pk('reason', 'away', 'Going away', 'Needs approval')}${pk('reason', 'other', 'Something else', 'Needs approval')}</div>
+    <div data-if="medical" hidden><p class="hf-q">Medical certificate</p><div class="cks">${ck('certificate', 'received', 'Received')}${ck('certificate', 'to_follow', 'To follow')}</div></div>
+    <div data-if="other" hidden><label>What’s the reason?<input name="reason_note"></label></div>
+    ${sayBox('Before we pause, would make-up classes or a change of days help you keep going?')}
+    <label>What you offered instead<input name="offered" list="hoffers" placeholder="${esc(c.hold_offers.join(', '))}"><datalist id="hoffers">${c.hold_offers.map(o => `<option value="${esc(o)}">`).join('')}</datalist></label>
+    <label class="check"><input type="checkbox" name="makeups"> They took the make-up classes instead, so no hold is needed (it’s just recorded)</label>`);
+  h += hstep(3, 'Dates', `<div class="two"><div><label>Hold starts<input type="date" name="start_on" value="${today()}" min="${today()}"></label>${dateChips('start_on', [['Today', today()], ['Next Monday', nextMon()]])}</div>
+    <div><label>Back (billing restarts)<input type="date" name="back_on" min="${today()}"></label><div class="cks">${[1, 2, 3, 4, 6, 8].map(n => `<button type="button" class="chip" data-act="hold-weeks" data-n="${n}">${n} wk${n > 1 ? 's' : ''}</button>`).join('')}</div></div></div>
+    <p class="hf-len" data-len></p>`, ' data-dates');
+  h += hstep(4, 'Notes', `<div class="two"><label>${seeTag('fam')}What the family told you, in their words<textarea name="their_words" rows="3"></textarea><small class="muted">Shown on the form they sign, as “What you told us”.</small></label>
+    <label>${seeTag('staff')}Notes for the owner (optional)<textarea name="staff_notes" rows="3"></textarea><small class="muted">The family never sees this.</small></label></div>
+    <label>Who dealt with the family?${teamPick(sid, 'dealt_by')}</label>`);
+  return `<form class="hf" data-form="hold" data-live="hold" data-id="${f.id}">${h}${deskFoot('Preview', 'Choose the reason and dates to see whether this is inside your terms.')}</form>`;
+}
+function holdFacts(f, d) {
+  const sid = famOf(f.dataset.id).school_id, max = Number(cfgOf(sid).hold_max_weeks) || 8;
+  const wks = d.start_on && d.back_on ? Math.round(daysBetween(d.start_on, d.back_on) / 7 * 10) / 10 : 0;
+  return { max, wks, inside: d.reason === 'medical' && wks > 0 && wks <= max };
+}
+async function saveHold(f, d) {
+  const fam = famOf(f.dataset.id), sid = fam.school_id, ids = pickedKids(d, fam.id), H = holdFacts(f, d);
+  if (!ids.length) throw new Error('Tap who’s going on hold.');
+  if (!d.reason) throw new Error('Choose why they want to pause.');
+  if (d.reason === 'other' && !d.reason_note) throw new Error('Add the reason.');
+  if (!d.makeups && !(H.wks > 0)) throw new Error('Check the dates: the hold must end after it starts.');
+  if (!d.makeups && (d.their_words || '').length < 5) throw new Error('Add what the family told you.');
+  const status = d.makeups ? 'makeups' : H.inside ? 'approved' : 'pending', names = ids.map(kidName);
+  if (!previewed(f)) return preview(f, {
+    next: status === 'makeups' ? 'This is only recorded. Nothing goes to the family.' : status === 'approved' ? `<b>Inside your terms.</b> After saving, send the family the link to sign.` : `<b>Outside your terms.</b> It goes to the owner to approve first. The family gets the link once it’s approved.`,
+    msg: status === 'makeups' ? null : { to: fam.mobile, text: msgText(sid, 'hold', fam, names, '[link]') },
+    fam: status === 'makeups' ? [] : [['Students', names.join(', ')], ['Reason', HOLD_WHY[d.reason] + (d.reason_note ? ': ' + d.reason_note : '')], ['Hold', `${fmtD(d.start_on)} to ${fmtD(d.back_on)} (${H.wks} weeks)`], ['What you told us', d.their_words]],
+    staff: [['Offered', d.offered], ['Certificate', { received: 'Received', to_follow: 'To follow' }[d.certificate]], ['Notes', d.staff_notes], ['Dealt with by', (S._p[d.dealt_by] || {}).name]] });
+  const h = await DB.insert('fd_holds', { school_id: sid, family_id: fam.id, student_ids: ids, reason: d.reason, reason_note: d.reason_note || null, certificate: d.certificate || null, offered: d.offered || null,
+    start_on: d.start_on, back_on: d.back_on || d.start_on, their_words: d.their_words || null, staff_notes: d.staff_notes || null, dealt_by: d.dealt_by || S.me.id, within_terms: H.inside, status });
+  S.desk = null; S.hcF = null; await refresh();
+  if (status === 'approved') sendLink(sid, 'hold', h.token, fam, ids); else toast(status === 'makeups' ? 'Saved: make-ups instead' : 'Saved: waiting for the owner’s approval');
+}
+function cancelPage(D) {
+  const sid = D.sid, c = cfgOf(sid), f = D.fid && famOf(D.fid);
+  let h = famStep(1, D, { title: f ? 'The family' : 'Find the family', kids: ['active', 'hold'], kidLabel: 'Who’s stopping?', noKids: 'Nobody in this family is a member.', help: 'Members and families on hold.',
+    after: fm => { const j = memberKids(fm.id).map(k => k.joined_on).filter(Boolean).sort()[0]; if (!j) return ''; const mo = Math.floor(daysBetween(j, today()) / 30.4);
+      return `<p class="muted small">Joined ${esc(fmtD(j))} (${plural(mo, 'month')}).${mo < (Number(c.uniform_months) || 12) ? ` <b>Under ${esc(c.uniform_months)} months:</b> any uniform or equipment balance goes on the final payment.` : ''}</p>`; } });
+  if (!f) return `<form class="hf" data-form="cancel">${h}</form>`;
+  const offers = [...new Set([...c.cancel_reasons.map(r => r.offer), ...c.hold_offers].filter(Boolean))];
+  const j = memberKids(f.id).map(k => k.joined_on).filter(Boolean).sort()[0], young = j && daysBetween(j, today()) < (Number(c.uniform_months) || 12) * 30.4;
+  h += hstep(2, 'Why are they stopping?', `<p class="muted small">Pick the closest, then try the offer before anything is logged as a cancellation.</p>
+    <div class="hf-pick">${c.cancel_reasons.map(r => pk('reason', r.label, esc(r.label), r.offer ? 'Offer: ' + esc(r.offer) : '')).join('')}</div><div data-say></div>
+    <label>${seeTag('fam')}In their words<textarea name="their_words" rows="2"></textarea></label>
+    <label>What did you offer?<select name="offered"><option value=""></option>${[...offers, 'Nothing: they had already decided'].map(o => `<option>${esc(o)}</option>`).join('')}</select></label>
+    <p class="hf-q">What happened?</p><div class="cks">${ck('outcome', 'staying', 'They’re staying')}${ck('outcome', 'cancelling', 'Still want to cancel')}</div>
+    <div data-if="staying" hidden><label>What kept them<input name="saved_with" placeholder="For example: moved to Saturdays"></label></div>`);
+  h += hstep(3, 'Notice and final payment', `<p class="muted small">Your terms: ${plural(Number(c.notice_days) || 30, 'day')}’ notice.</p>
+    <div class="two"><label>Notice given on<input type="date" name="notice_on" value="${today()}" max="${today()}"></label><label>When do they want their last class? (optional)<input type="date" name="wanted" min="${today()}"></label></div>
+    <p class="hf-len" data-end></p>
+    <div data-if="short" hidden><p class="hf-warn" data-shortwarn></p><div data-shortsay></div><p class="hf-q">How did they take it?</p><div class="cks">${ck('push', 'fine', 'Fine with the notice', true)}${ck('push', 'early', 'Want to stop earlier: ask the owner')}</div></div>
+    <div class="two"><label>Last payment date (check their billing cycle)<input type="date" name="last_payment_on"></label>${young ? `<label>Uniform or equipment balance<input type="number" step="0.01" min="0" name="uniform_balance"></label>` : ''}</div>`, ' data-if="cancelling" hidden');
+  h += hstep(4, 'Notes', `<label>${seeTag('staff')}Anything else for the owner (optional)<textarea name="staff_notes" rows="2"></textarea></label><label>Who dealt with the family?${teamPick(sid, 'dealt_by')}</label>`);
+  return `<form class="hf" data-form="cancel" data-live="cancel" data-id="${f.id}">${h}${deskFoot('Preview', 'Choose why they are stopping.')}</form>`;
+}
+function cancelFacts(f, d) {
+  const c = cfgOf(famOf(f.dataset.id).school_id), days = Number(c.notice_days) || 30, end = addDays(d.notice_on || today(), days);
+  return { days, end, short: !!(d.wanted && d.wanted < end), r: c.cancel_reasons.find(x => x.label === d.reason) };
+}
+async function saveCancel(f, d) {
+  const fam = famOf(f.dataset.id), sid = fam.school_id, ids = pickedKids(d, fam.id), F = cancelFacts(f, d), stay = d.outcome === 'staying';
+  if (!ids.length) throw new Error('Tap who’s stopping.');
+  if (!d.reason) throw new Error('Choose why they are stopping.');
+  if (!d.outcome) throw new Error('Try the offer, then choose what happened.');
+  const num = v => (v === '' || v == null ? null : Number(v)), early = !stay && F.short && d.push === 'early', last = d.wanted || F.end, pay = d.last_payment_on || F.end, names = ids.map(kidName);
+  if (!stay && !previewed(f)) return preview(f, {
+    next: early ? `<b>Needs the owner.</b> Until they say yes, the full notice stands (to ${esc(fmtD(F.end))}). After saving, send the family the link to sign.` : `<b>Notice runs to ${esc(fmtD(F.end))}.</b> After saving, send the family the link to check the details and sign.`,
+    msg: { to: fam.mobile, text: msgText(sid, 'cancel', fam, names, '[link]') },
+    fam: [['Students', names.join(', ')], ['Reason', d.reason], ['Notice', `${F.days} days from ${fmtD(d.notice_on || today())}`], ['Last class', fmtD(last)], ['Last payment', fmtD(pay)], ['Uniform balance', dollars(num(d.uniform_balance))], ['What you told us', d.their_words]],
+    staff: [['Offered', d.offered], ['Asked to stop early', early ? 'Yes: the owner decides' : ''], ['Notes', d.staff_notes], ['Dealt with by', (S._p[d.dealt_by] || {}).name]] });
+  const c = await DB.insert('fd_cancels', { school_id: sid, family_id: fam.id, student_ids: ids, reason: d.reason, their_words: d.their_words || null, offered: d.offered || null, outcome: stay ? 'staying' : 'cancelling', saved_with: stay ? d.saved_with || null : null,
+    notice_days: F.days, notice_on: stay ? null : d.notice_on || today(), last_class_on: stay ? null : last, last_payment_on: stay ? null : pay,
+    uniform_balance: stay ? null : num(d.uniform_balance), early_stop: early, status: stay ? 'saved' : 'to_sign', staff_notes: d.staff_notes || null, dealt_by: d.dealt_by || S.me.id });
+  S.desk = null; S.hcF = null; await refresh();
+  if (stay) toast('Saved: they’re staying'); else sendLink(sid, 'cancel', c.token, fam, ids);
+}
+
+// What each form shows as you go: the next question, the terms check and the summary at the bottom.
+const LIVE = {
+  trcheck: f => { const d = formData(f); f.querySelectorAll('[data-if]').forEach(x => { x.hidden = !(x.dataset.if === d.att || x.dataset.if === d.next && d.att === 'attended'); }); },
+  trcall: f => { const d = formData(f); f.querySelectorAll('[data-if]').forEach(x => { x.hidden = x.dataset.if !== d.outcome; }); },
+  book: f => { const d = formData(f), sl = slotOf(d), names = kidNamesIn(f, d), sum = f.querySelector('[data-sum]'), btn = f.querySelector('[type=submit]'), D = S.desk || {};
+    sum.className = 'hf-terms' + (sl ? ' in' : '');
+    sum.innerHTML = sl ? `Booking <b>${esc(names.join(' and ') || 'the student')}</b> into <b>${esc(sl.name || 'a class')}</b>, ${esc(dayLabel(localDay(sl.at)))} at ${esc(timeLabel(sl.at))}.` : d.slot === '' && f.querySelector('input[name=slot][value=""]:checked') ? 'No trial yet: this saves the enquiry. It shows under No trial yet.' : 'Choose a class to book the trial.';
+    btn.textContent = sl ? (D.from ? 'Move the trial' : 'Book the trial') : 'Save the enquiry';
+    const dup = f.querySelector('[data-dup]');
+    if (dup) { const mob = (d.mobile || '').replace(/\D/g, ''), em = (d.email || '').toLowerCase();
+      const x = (S.fd_families || []).find(y => y.school_id === D.sid && !y.archived && ((mob.length >= 8 && String(y.mobile || '').replace(/\D/g, '') === mob) || (em && y.email === em)));
+      const key = x ? x.id : ''; if (dup.dataset.k !== key) { dup.dataset.k = key; dup.innerHTML = x ? `<div class="hf-warn">${esc(famName(x))} is already here with that ${em && x.email === em ? 'email' : 'mobile'} (${esc(famKids(x.id).map(k => k.name).join(', ') || 'no students')}).
+        <div class="row gap-top"><button type="button" class="chip pri" data-act="desk-fam" data-id="${x.id}">Use this family</button><label class="check"><input type="checkbox" name="force"> It’s a different family</label></div></div>` : ''; } } },
+  enrol: f => { const d = formData(f), plan = enrolPlan(f, d), sum = f.querySelector('[data-sum]'), st = f.elements.startup;
+    if (st && !st.dataset.touched) { const s = Math.max(0, ...plan.map(p => Number(p.startup) || 0)); st.value = s ? s : ''; }
+    const wk = plan.reduce((a, p) => a + (Number(p.weekly) || 0), 0), ok = plan.length && plan.every(p => p.membership);
+    sum.className = 'hf-terms' + (ok ? ' in' : '');
+    sum.innerHTML = !plan.length ? 'Tick who’s joining.' : ok ? `${plan.map(p => `<b>${esc(p.name)}</b>: ${esc(p.membership)}${p.weekly != null ? ' ' + dollars(p.weekly) + ' a week' : ''}`).join('<br>')}<br>${wk ? `Total ${dollars(wk)} a week. ` : ''}${d.startup ? `Start-up ${dollars(d.startup)}. ` : ''}${d.start_on ? 'First class ' + esc(dayLabel(d.start_on)) + '.' : ''}` : 'Choose a membership for each student.'; },
+  hold: f => { const d = formData(f), H = holdFacts(f, d), sum = f.querySelector('[data-sum]');
+    f.querySelectorAll('[data-if]').forEach(x => { x.hidden = x.dataset.if !== d.reason; }); f.querySelector('[data-dates]').hidden = !!d.makeups;
+    f.querySelector('[data-len]').innerHTML = d.start_on && d.back_on ? (H.wks > 0 ? `<b>${H.wks} week${H.wks === 1 ? '' : 's'}</b>: paused from ${esc(dayLabel(d.start_on))}, back and billing restarts ${esc(dayLabel(d.back_on))}.` : '<span class="err">The hold must end after it starts.</span>') : '';
+    sum.className = 'hf-terms' + (d.makeups ? '' : !d.reason || !H.wks ? '' : H.inside ? ' in' : ' out');
+    sum.innerHTML = d.makeups ? 'This is only recorded. Nothing is sent to the family.' : !d.reason || !(H.wks > 0) ? 'Choose the reason and dates to see whether this is inside your terms.'
+      : H.inside ? `<b>Inside your terms</b> (${H.wks} weeks). The family can sign straight away.` : `<b>Outside your terms:</b> ${d.reason === 'medical' ? `${H.wks} weeks is over your ${H.max}-week limit` : d.reason === 'away' ? 'going away isn’t a hold under your terms' : 'only sickness or injury is a hold under your terms'}. It goes to the owner to approve first.`;
+    f.querySelector('[type=submit]').textContent = d.makeups ? 'Save' : 'Preview'; },
+  cancel: f => { const d = formData(f), F = cancelFacts(f, d), sum = f.querySelector('[data-sum]'), sayEl = f.querySelector('[data-say]'), fam = famOf(f.dataset.id);
+    const first = (famKids(fam.id).find(k => d['kid_' + k.id]) || {}).name || 'them';
+    if (sayEl.dataset.k !== (d.reason || '')) { sayEl.dataset.k = d.reason || '';
+      sayEl.innerHTML = F.r ? sayBox(F.r.say.replace(/\{student\}/g, first)) + (/injur|ill|away/i.test(F.r.label) ? `<p class="hf-warn">A hold may suit them better. <button type="button" class="chip" data-act="desk-new" data-k="hold" data-school="${fam.school_id}" data-fam="${fam.id}">Open the hold form</button> Come back here only if they still want to cancel.</p>` : '') : '';
+      if (F.r && F.r.offer && !f.elements.offered.value) f.elements.offered.value = F.r.offer; }
+    f.querySelectorAll('[data-if=staying]').forEach(x => { x.hidden = d.outcome !== 'staying'; }); f.querySelectorAll('[data-if=cancelling]').forEach(x => { x.hidden = d.outcome !== 'cancelling'; });
+    f.querySelector('[data-end]').innerHTML = `${F.days} days’ notice ends <b>${esc(fmtD(F.end))}</b>. ${d.wanted && d.wanted > F.end ? `They want to keep training until <b>${esc(fmtD(d.wanted))}</b>, which is fine: that will be their last class.` : 'They can keep training until then.'}`;
+    f.querySelector('[data-if=short]').hidden = !F.short;
+    if (F.short) { f.querySelector('[data-shortwarn]').innerHTML = `They want to stop on <b>${esc(fmtD(d.wanted))}</b>, before the notice is up.`;
+      f.querySelector('[data-shortsay]').innerHTML = sayBox(`Your terms need ${F.days} days’ notice, so payments continue until ${fmtD(F.end)}. You’re welcome to keep coming to class until then.`); }
+    const lp = f.elements.last_payment_on; if (lp && (!lp.value || lp.dataset.auto)) { lp.value = F.end; lp.dataset.auto = '1'; }
+    const stay = d.outcome === 'staying', early = F.short && d.push === 'early';
+    sum.className = 'hf-terms' + (stay ? ' in' : early ? ' out' : '');
+    sum.innerHTML = !F.r ? 'Choose why they are stopping.' : !d.outcome ? 'Try the offer, then choose what happened.' : stay ? '<b>Logged as a save.</b> Nothing goes to the family. If they changed days or membership, change it in your billing system as normal.'
+      : early ? `<b>Needs the owner.</b> Until they say yes, the notice stands (to ${esc(fmtD(F.end))}).` : `<b>Notice running</b> to ${esc(fmtD(F.end))}. The family gets a link to check the details and sign.`;
+    f.querySelector('[type=submit]').textContent = stay ? 'Log the save' : 'Preview'; }
+};
+const deskLive = f => { if (f && LIVE[f.dataset.live]) LIVE[f.dataset.live](f); };
+document.addEventListener('change', e => { const f = e.target.closest && e.target.closest('form[data-live]'); if (!f) return;
+  if (e.target.name === 'startup') e.target.dataset.touched = '1'; if (e.target.name === 'last_payment_on') delete e.target.dataset.auto; deskLive(f); });
+document.addEventListener('input', e => { const f = e.target.closest && e.target.closest('form[data-live]'); if (f && e.target.matches('input:not([type=radio]):not([type=checkbox]),textarea')) deskLive(f);
+  if (e.target.dataset.act === 'desk-q' && S.desk) { S.desk.q = e.target.value; const r = $('#hfRes'); if (r) r.innerHTML = deskResults(); } });
+
+// ---------- the Instructor Hub's home ----------
+function hubHero(sid, hub, list, view) {
+  const hr = new Date().getHours(), first = (S.me.name || '').split(' ')[0], c = cfgOf(sid), theme = (c.themes || [])[new Date().getMonth()];
+  const nClass = (c.classes || []).filter(x => x.day === DAYS[new Date().getDay()]).length, nTrial = deskCounts(sid).today.length;
+  const line = hub === 'admin' ? (nTrial ? `${plural(nTrial, 'trial')} still to come today` : 'No more trials today') : (nClass ? `${plural(nClass, 'class', 'classes')} on today` : 'No classes on the timetable today');
+  return `<header class="ih-hero"><div><div class="ih-eye">${hub === 'admin' ? 'Admin Hub' : 'Instructor Hub'} · ${esc(brandOf(sid))}</div><h2>${hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'}${first ? ', ' + esc(first) : ''}</h2><p>${line}</p></div>
+    <div class="ih-side">${theme ? `<div class="ih-val"><small>This month</small><b>${esc(theme)}</b></div>` : ''}<div class="row">${schoolSwitch(list, sid, view)}${helpBtn(view)}</div></div></header>`;
+}
+function ihToday(sid) {
+  const c = cfgOf(sid), theme = (c.themes || [])[new Date().getMonth()] || 'respect', dn = DAYS[new Date().getDay()], r = staffRec(sid, S.me.id), d = today();
+  const cls = (c.classes || []).filter(x => x.day === dn).sort((a, b) => a.time.localeCompare(b.time));
+  const tt = (S.fd_trials || []).filter(t => t.school_id === sid && t.status === 'booked' && localDay(t.at) === d);
+  const exp = (label, v) => !v ? `<div class="ih-li"><b class="warn">Missing</b><span>${label}</span></div>` : `<div class="ih-li"><b class="${v < d ? 'err' : v <= addDays(d, 60) ? 'warn' : ''}">${esc(fmtShort(v))}</b><span>${label}${v < d ? ': expired' : v <= addDays(d, 60) ? ': renew soon' : ''}</span></div>`;
+  const onb = c.onboarding.filter(s => (r.onboarding || {})[s]).length;
+  const tile = (attrs, t, s, h) => `<button type="button" class="ih-tile" ${attrs}><span class="ih-ti" style="--h:${h}">${t[0]}</span><span><b>${t}</b><small>${s}</small></span></button>`;
+  return `<div class="ih-grid"><div class="ih-col">
+      <section class="ih-card"><div class="ih-k">Today’s classes · ${esc(dn)}</div>${cls.length ? cls.map(x => `<div class="ih-li"><b>${esc(timeLabel(new Date(`${d}T${x.time}`)))}</b><span>${esc(x.name)}${x.cap ? ` <small class="muted">· ${x.cap} places</small>` : ''}</span></div>`).join('') : '<p class="muted">No classes on the timetable today.</p>'}
+        ${tt.length ? `<div class="ih-k gap-top">Trials in class today</div>${tt.map(t => `<div class="ih-li"><b>${esc(timeLabel(t.at))}</b><span>${esc(kidName(t.student_id))}${t.class_label ? ' · ' + esc(t.class_label) : ''}${(famOf(t.family_id) || {}).factfind?.instructor ? ` <small class="muted">· ${esc(famOf(t.family_id).factfind.instructor)}</small>` : ''}</span></div>`).join('')}` : ''}</section>
+      <section class="ih-card ih-huddle"><div class="ih-k">Today’s huddle · 10 minutes</div><ol><li>One win from your last class.</li><li>One thing you’re working on as an instructor.</li><li>How will we show <b>${esc(theme)}</b> on the mat today?</li></ol></section></div>
+    <div class="ih-col"><section class="ih-card"><div class="ih-k">Quick</div><div class="ih-tiles">${tile('data-act="hub-tab" data-tk="ihubTab" data-v="lessons"', 'Lesson plans', 'What to teach today', 85)}${tile('data-act="hub-tab" data-tk="ihubTab" data-v="curriculum"', 'Curriculum', 'Moves for each belt', 150)}
+        ${tile(`data-act="inc-new" data-school="${sid}"`, 'Report an incident', 'Injury, behaviour or a concern', 0)}${tile('data-act="hub-tab" data-tk="ihubTab" data-v="training"', 'My training', 'Courses and sign-offs', 210)}</div></section>
+      <section class="ih-card"><div class="ih-k">Your records</div>${exp('Working with children check', r.wwcc_expiry)}${exp('First aid', r.first_aid_expiry)}<div class="ih-li"><b>${onb}/${c.onboarding.length}</b><span>Onboarding steps done</span></div></section>
+      <section class="ih-card"><div class="ih-k">In an emergency</div><div class="ih-li"><b>${esc(c.emergency || '000')}</b><span>Emergency services</span></div>${c.child_line ? `<div class="ih-li"><b>${esc(c.child_line)}</b><span>Child protection line</span></div>` : ''}<button type="button" class="link" data-act="hub-tab" data-tk="ihubTab" data-v="safety">The safety protocol ›</button></section></div></div>`;
 }
 
 // ---------- settings: the school's own lists, rules and wording ----------
@@ -2424,24 +2680,24 @@ Object.assign(HUB_ACT, {
   'link-send': el => { const t = ($('#linkText') || {}).value || '', L = S.linkTo;
     if (el.dataset.v === 'copy') return navigator.clipboard.writeText(t).then(() => toast('Copied'), () => toast('Couldn’t copy'));
     location.href = el.dataset.v === 'sms' ? `sms:${encodeURIComponent(L.mobile.replace(/\s/g, ''))}?&body=${encodeURIComponent(t)}` : `mailto:${encodeURIComponent(L.email)}?subject=${encodeURIComponent(L.subject)}&body=${encodeURIComponent(t)}`; },
-  'enq-new': el => enquiryForm(el.dataset.school),
+  'enq-new': el => deskOpen('book', el.dataset.school),
   'fam-new': el => famForm(el.dataset.school, null),
   'fam-edit': el => famForm(el.dataset.school, el.dataset.id),
   'fam-archive': el => busy(el, async () => { if (!confirm('Archive this family? Their records stay; they no longer show in lists.')) return; await DB.update('fd_families', { id: el.dataset.id }, { archived: true }); close(); await refresh(); go('ahub'); }),
   'fam-note': el => { const f = famOf(el.dataset.fam); modal('Add a note', `<form data-form="famnote" data-id="${f.id}" class="stack"><label>Note<textarea name="note" rows="3" required></textarea></label><label>Call again on<input type="date" name="next_on"></label><div class="row"><button class="btn pri" type="submit">Save</button></div></form>`); },
   'tr-mark': el => busy(el, async () => { const t = S.fd_trials.find(x => x.id === el.dataset.id); await DB.update('fd_trials', { id: t.id }, { status: el.dataset.v, next_on: today() }); await DB.update('os_students', { id: t.student_id }, { status: el.dataset.v === 'attended' ? 'came' : 'lead' }); await refresh(); }),
-  'tr-rebook': el => { const t = S.fd_trials.find(x => x.id === el.dataset.id); bookForm(t.family_id, t.id); },
-  'tr-book': el => bookForm(el.dataset.fam, null),
+  'tr-rebook': el => { const t = S.fd_trials.find(x => x.id === el.dataset.id); deskOpen('book', t.school_id, t.family_id, { from: t.id, kids: [t.student_id] }); },
+  'tr-book': el => deskOpen('book', famOf(el.dataset.fam).school_id, el.dataset.fam),
   'tr-remove': el => removeForm(el.dataset.id),
-  'tr-follow': el => followForm(el.dataset.id),
-  'set-date': el => { const i = el.form.elements[el.dataset.name]; if (i) i.value = el.dataset.v; },
-  'fenrol-new': el => famEnrolForm(el.dataset.school, el.dataset.fam),
+  'tr-follow': el => { S.chk = 'f:' + el.dataset.id; draw(); },
+  'set-date': el => { const i = el.form.elements[el.dataset.name]; if (i) { i.value = el.dataset.v; delete i.dataset.auto; } deskLive(el.form); },
+  'fenrol-new': el => deskOpen('enrol', el.dataset.school, el.dataset.fam),
   'enrol-send': el => { const e = S.fd_enrolments.find(x => x.id === el.dataset.id); sendLink(e.school_id, 'enrol', e.token, famOf(e.family_id), ((e.plan || {}).students || []).map(s => s.id)); },
   'enrol-view': el => enrolView(el.dataset.id),
   'enrol-paid': el => busy(el, () => enrolPaid(el.dataset.id)),
   'enrol-cancel': el => busy(el, async () => { if (!confirm('Cancel this link? The family won’t be able to use it.')) return; await DB.update('fd_enrolments', { id: el.dataset.id }, { status: 'cancelled' }); close(); await refresh(); }),
-  'hold-new': el => holdForm(el.dataset.fam),
-  'hold-weeks': el => { const f = el.form; f.elements.back_on.value = addDays(f.elements.start_on.value || today(), 7 * Number(el.dataset.n)); holdCheck(); },
+  'hold-new': el => deskOpen('hold', famOf(el.dataset.fam).school_id, el.dataset.fam),
+  'hold-weeks': el => { const f = el.form; if (!f.elements.start_on.value) f.elements.start_on.value = today(); f.elements.back_on.value = addDays(f.elements.start_on.value, 7 * Number(el.dataset.n)); deskLive(f); },
   'hold-open': el => holdOpen(el.dataset.id),
   'hold-approve': el => busy(el, async () => { await DB.update('fd_holds', { id: el.dataset.id }, { status: 'approved', ...decided() }); await refresh(); const h = S.fd_holds.find(x => x.id === el.dataset.id); sendLink(h.school_id, 'hold', h.token, famOf(h.family_id), h.student_ids); }),
   'hold-decline': el => busy(el, async () => { if (!confirm('Decline this hold?')) return; await DB.update('fd_holds', { id: el.dataset.id }, { status: 'declined', ...decided() }); close(); await refresh(); }),
@@ -2450,7 +2706,7 @@ Object.assign(HUB_ACT, {
     await DB.update('fd_holds', { id: h.id }, { status: now ? 'on_hold' : 'paused' }); if (now) await setStudents(h.student_ids, { status: 'hold', reason: 'Hold until ' + fmtD(h.back_on) }); close(); await refresh(); toast(now ? 'On hold' : 'Billing paused: the hold starts ' + fmtShort(h.start_on)); }),
   'hold-start': el => busy(el, async () => { const h = S.fd_holds.find(x => x.id === el.dataset.id); await DB.update('fd_holds', { id: h.id }, { status: 'on_hold' }); await setStudents(h.student_ids, { status: 'hold', reason: 'Hold until ' + fmtD(h.back_on) }); close(); await refresh(); }),
   'hold-back': el => busy(el, async () => { const h = S.fd_holds.find(x => x.id === el.dataset.id); if (!confirm('Are they back, with billing started again?')) return; await DB.update('fd_holds', { id: h.id }, { status: 'resumed' }); await setStudents(h.student_ids, { status: 'active', reason: null }); close(); await refresh(); toast('Welcome back'); }),
-  'cancel-new': el => cancelForm(el.dataset.fam),
+  'cancel-new': el => deskOpen('cancel', famOf(el.dataset.fam).school_id, el.dataset.fam),
   'cancel-open': el => cancelOpen(el.dataset.id),
   'cancel-send': el => { const c = S.fd_cancels.find(x => x.id === el.dataset.id); sendLink(c.school_id, 'cancel', c.token, famOf(c.family_id), c.student_ids); },
   'cancel-approve': el => busy(el, async () => { await DB.update('fd_cancels', { id: el.dataset.id }, { status: 'approved_early', ...decided() }); close(); await refresh(); }),
@@ -2475,14 +2731,22 @@ Object.assign(HUB_ACT, {
   'inc-status': el => busy(el, async () => { await DB.update('ih_incidents', { id: el.dataset.id }, { status: el.dataset.v, ...(el.dataset.v === 'reviewed' ? { reviewed_by: S.me.id, reviewed_at: new Date().toISOString() } : {}) }); close(); await refresh(); }),
   'inc-void': el => busy(el, async () => { const why = prompt('Why is this report void? (It stays on record.)'); if (!why || !why.trim()) return; await DB.update('ih_incidents', { id: el.dataset.id }, { status: 'void', void_reason: why.trim() }); close(); await refresh(); })
 });
-Object.assign(HUB_CHANGE, {
-  'hc-fam': el => { if (!el.value) return; const fid = el.value; el.value = ''; modal('Hold or cancellation?', `<div class="row"><button class="btn pri" data-act="hold-new" data-fam="${fid}">Hold</button><button class="btn" data-act="cancel-new" data-fam="${fid}">Cancellation</button></div>`); },
-  'hold-check': () => holdCheck(),
-  'mem-pick': el => { const o = el.selectedOptions[0], w = el.form.elements['w_' + el.dataset.k], s = el.form.elements.startup; if (o && w && o.dataset.w) w.value = o.dataset.w; if (o && s && o.dataset.s && !s.value) s.value = o.dataset.s; },
-  'can-out': el => { el.form.querySelectorAll('[data-show]').forEach(x => { x.hidden = x.dataset.show !== el.value; }); }
+Object.assign(HUB_CHANGE, {});
+Object.assign(HUB_ACT, {
+  'hub-tab': el => { S.desk = null; S.chk = null; S[el.dataset.tk] = el.dataset.v; draw(); },
+  'desk-new': el => deskOpen(el.dataset.k, el.dataset.school, el.dataset.fam || null),
+  'desk-close': () => { S.desk = null; draw(); },
+  'desk-fam': el => { S.desk.fid = el.dataset.id || null; S.desk.q = ''; S.desk.kids = null; draw(); },
+  'desk-go': el => { S.desk = null; S.ahubTab = el.dataset.v; if (el.dataset.v === 'trials') S.trF = el.dataset.f; else S.hcF = el.dataset.f; draw(); },
+  'tr-mode': el => { S.trMode = el.dataset.v; draw(); },
+  'tr-filter': el => { S.trF = el.dataset.v; S.chk = null; draw(); },
+  'hc-filter': el => { S.hcF = el.dataset.v; draw(); },
+  'tr-chk': el => { S.chk = el.dataset.id || null; draw(); },
+  'fp-go': el => { const f = el.closest('form'); f.dataset.ok = '1'; f.querySelector('.hf-foot').hidden = false; el.closest('.fp-box').remove(); f.requestSubmit(); },
+  'fp-back': el => { const f = el.closest('form'); el.closest('.fp-box').remove(); f.querySelector('.hf-foot').hidden = false; }
 });
 Object.assign(HUB_FORMS, {
-  enquiry: saveEnquiry, book: saveBook, follow: saveFollow, fenrol: saveEnrol, fam: saveFam, hold: saveHold, cancel: saveCancel, deskcfg: saveCfg, staffrec: saveStaff,
+  enquiry: saveEnquiry, trcheck: saveCheck, trcall: saveFollow, follow: saveFollow, fenrol: saveEnrol, fam: saveFam, hold: saveHold, cancel: saveCancel, deskcfg: saveCfg, staffrec: saveStaff,
   famnote: async (f, d) => { const fam = famOf(f.dataset.id); await DB.insert('fd_contacts', { school_id: fam.school_id, family_id: fam.id, outcome: 'note', note: d.note, next_on: d.next_on || null }); close(); await refresh(); toast('Saved'); },
   'tr-remove': async (f, d) => { if (d.reason === 'other' && !d.note) throw new Error('Add a note for Other.'); const t = S.fd_trials.find(x => x.id === f.dataset.id);
     await DB.update('fd_trials', { id: t.id }, { status: 'removed', remove_reason: d.reason, remove_note: d.note || null }); await DB.update('os_students', { id: t.student_id }, { status: 'lost', reason: 'Trial removed: ' + d.reason.replace('_', ' ') }); close(); await refresh(); toast('Removed'); },
@@ -2518,6 +2782,7 @@ function draw() {
   const lg = $('#rpLog'); if (lg) lg.scrollTop = lg.scrollHeight;
   const scroll = window.scrollY;
   $('#app').innerHTML = shell(views[S.view]());
+  document.querySelectorAll('form[data-live]').forEach(deskLive);
   if (S.view === S._lastView && S.arg === arg + '/' + arg2) window.scrollTo(0, scroll);
   S._lastView = S.view; S.arg = arg + '/' + arg2;
 }

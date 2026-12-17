@@ -91,6 +91,15 @@
    "mam_role": null,
    "active": true,
    "created_at": "2026-12-01T00:00:00Z"
+  },
+  {
+   "id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "name": "Pat Kim (sample)",
+   "email": "pat@example.com",
+   "mobile": "0400 000 111",
+   "mam_role": null,
+   "active": true,
+   "created_at": "2026-12-01T00:00:00.000Z"
   }
  ],
  "schools": [
@@ -201,6 +210,12 @@
    "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
    "role": "instructor",
    "created_at": "2026-12-01T00:00:00Z"
+  },
+  {
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "role": "desk",
+   "created_at": "2026-12-01T00:00:00.000Z"
   }
  ],
  "programs": [
@@ -259,6 +274,27 @@
    "kind": "tool",
    "active": true,
    "sort": 80
+  },
+  {
+   "key": "instructor_hub",
+   "name": "Instructor Hub",
+   "kind": "tool",
+   "active": true,
+   "sort": 90
+  },
+  {
+   "key": "admin_hub",
+   "name": "Admin Hub",
+   "kind": "tool",
+   "active": true,
+   "sort": 91
+  },
+  {
+   "key": "core_bundle",
+   "name": "Instructor Hub + Admin Hub",
+   "kind": "tool",
+   "active": true,
+   "sort": 92
   }
  ],
  "settings": [
@@ -1290,7 +1326,9 @@
    "certificate": true,
    "sort": 0,
    "created_at": "2026-10-17T09:00:00Z",
-   "updated_at": "2026-11-26T09:00:00Z"
+   "updated_at": "2026-11-26T09:00:00Z",
+   "hub": null,
+   "level": null
   },
   {
    "id": "c0000000-0000-4000-8000-000000000011",
@@ -1303,7 +1341,9 @@
    "certificate": true,
    "sort": 10,
    "created_at": "2026-10-17T09:00:00Z",
-   "updated_at": "2026-11-26T09:00:00Z"
+   "updated_at": "2026-11-26T09:00:00Z",
+   "hub": null,
+   "level": null
   },
   {
    "id": "c0000000-0000-4000-8000-000000000016",
@@ -1316,7 +1356,39 @@
    "certificate": true,
    "sort": 20,
    "created_at": "2026-10-17T09:00:00Z",
-   "updated_at": "2026-11-26T09:00:00Z"
+   "updated_at": "2026-11-26T09:00:00Z",
+   "hub": null,
+   "level": null
+  },
+  {
+   "id": "4886778b-c325-525b-8fb8-1055fb45e14f",
+   "program_key": null,
+   "title": "Front Desk Foundations",
+   "summary": "Everything a front desk person needs to turn enquiries into members and keep them.",
+   "published": true,
+   "included_platinum": false,
+   "pass_mark": 80,
+   "certificate": true,
+   "sort": 100,
+   "hub": "admin",
+   "level": 1,
+   "created_at": "2026-12-01T00:00:00.000Z",
+   "updated_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "4bc43b05-7ca5-5186-b92e-22c9bf12367c",
+   "program_key": null,
+   "title": "Instructor Foundations",
+   "summary": "The basics every instructor needs before running classes on their own.",
+   "published": true,
+   "included_platinum": false,
+   "pass_mark": 80,
+   "certificate": true,
+   "sort": 110,
+   "hub": "instructor",
+   "level": 1,
+   "created_at": "2026-12-01T00:00:00.000Z",
+   "updated_at": "2026-12-01T00:00:00.000Z"
   }
  ],
  "course_modules": [
@@ -1343,6 +1415,90 @@
    "course_id": "c0000000-0000-4000-8000-000000000016",
    "title": "Term 1",
    "sort": 10
+  },
+  {
+   "id": "4c76e010-088d-5972-98c0-5e361a1b919d",
+   "course_id": "4886778b-c325-525b-8fb8-1055fb45e14f",
+   "title": "Phone and enquiry handling",
+   "sort": 0
+  },
+  {
+   "id": "7360c2f8-2289-518e-8740-5e53fd15ebd2",
+   "course_id": "4886778b-c325-525b-8fb8-1055fb45e14f",
+   "title": "Speed to lead",
+   "sort": 10
+  },
+  {
+   "id": "ea770c54-fbb5-50ad-aaf8-bd7c05c75efe",
+   "course_id": "4886778b-c325-525b-8fb8-1055fb45e14f",
+   "title": "Booking trials",
+   "sort": 20
+  },
+  {
+   "id": "d96e89ca-a20e-5c68-bfc7-768fe388df92",
+   "course_id": "4886778b-c325-525b-8fb8-1055fb45e14f",
+   "title": "Trial-to-join conversations",
+   "sort": 30
+  },
+  {
+   "id": "8ea77e51-19b6-5e79-bc78-1ad5c43d7b5f",
+   "course_id": "4886778b-c325-525b-8fb8-1055fb45e14f",
+   "title": "Hold and cancellation saves",
+   "sort": 40
+  },
+  {
+   "id": "ec4f74bc-7e6d-51be-b985-ad1a8ed4fcab",
+   "course_id": "4886778b-c325-525b-8fb8-1055fb45e14f",
+   "title": "Retention calls",
+   "sort": 50
+  },
+  {
+   "id": "fa5d439c-36e9-5584-a61c-a3a80d3f797e",
+   "course_id": "4886778b-c325-525b-8fb8-1055fb45e14f",
+   "title": "Referrals",
+   "sort": 60
+  },
+  {
+   "id": "5d8b129d-e615-5d54-becc-9d0ecf92ba96",
+   "course_id": "4886778b-c325-525b-8fb8-1055fb45e14f",
+   "title": "Parent communication",
+   "sort": 70
+  },
+  {
+   "id": "18e68b38-89f6-50d2-8363-46846e58dd25",
+   "course_id": "4bc43b05-7ca5-5186-b92e-22c9bf12367c",
+   "title": "Running a great class",
+   "sort": 0
+  },
+  {
+   "id": "6240cf5b-ee55-5661-b88b-7d9e5024ceb1",
+   "course_id": "4bc43b05-7ca5-5186-b92e-22c9bf12367c",
+   "title": "Managing a kids class",
+   "sort": 10
+  },
+  {
+   "id": "e496ed9f-8bbc-5e5c-a2c0-fc90c28bf79c",
+   "course_id": "4bc43b05-7ca5-5186-b92e-22c9bf12367c",
+   "title": "Teaching a technique",
+   "sort": 20
+  },
+  {
+   "id": "128e9b1e-2e55-5724-b6f9-d4f392a5c079",
+   "course_id": "4bc43b05-7ca5-5186-b92e-22c9bf12367c",
+   "title": "The trial class",
+   "sort": 30
+  },
+  {
+   "id": "8b18665c-d631-5044-befd-41da21621c3b",
+   "course_id": "4bc43b05-7ca5-5186-b92e-22c9bf12367c",
+   "title": "Safety and duty of care",
+   "sort": 40
+  },
+  {
+   "id": "9c0bf6ee-4f14-5cab-9b23-2fbead1435aa",
+   "course_id": "4bc43b05-7ca5-5186-b92e-22c9bf12367c",
+   "title": "Talking with parents",
+   "sort": 50
   }
  ],
  "lessons": [
@@ -1408,6 +1564,132 @@
    "video_url": null,
    "body": "Sample draft.",
    "sort": 10
+  },
+  {
+   "id": "c86930b6-11bd-508c-b0bd-253ab5210b36",
+   "course_id": "4886778b-c325-525b-8fb8-1055fb45e14f",
+   "module_id": "4c76e010-088d-5972-98c0-5e361a1b919d",
+   "title": "Phone and enquiry handling",
+   "video_url": null,
+   "body": "Sample lesson: MAM adds the video and notes for this lesson.",
+   "sort": 0
+  },
+  {
+   "id": "44435668-602a-53ce-b463-364986ba8619",
+   "course_id": "4886778b-c325-525b-8fb8-1055fb45e14f",
+   "module_id": "7360c2f8-2289-518e-8740-5e53fd15ebd2",
+   "title": "Speed to lead",
+   "video_url": null,
+   "body": "Sample lesson: MAM adds the video and notes for this lesson.",
+   "sort": 0
+  },
+  {
+   "id": "eb7d0755-fb80-593d-93af-9ec9cf824950",
+   "course_id": "4886778b-c325-525b-8fb8-1055fb45e14f",
+   "module_id": "ea770c54-fbb5-50ad-aaf8-bd7c05c75efe",
+   "title": "Booking trials",
+   "video_url": null,
+   "body": "Sample lesson: MAM adds the video and notes for this lesson.",
+   "sort": 0
+  },
+  {
+   "id": "5b107ee5-7873-5c21-85a0-b0e381457bba",
+   "course_id": "4886778b-c325-525b-8fb8-1055fb45e14f",
+   "module_id": "d96e89ca-a20e-5c68-bfc7-768fe388df92",
+   "title": "Trial-to-join conversations",
+   "video_url": null,
+   "body": "Sample lesson: MAM adds the video and notes for this lesson.",
+   "sort": 0
+  },
+  {
+   "id": "ba9014e0-2a17-5d8c-9cc7-7930a930d8a6",
+   "course_id": "4886778b-c325-525b-8fb8-1055fb45e14f",
+   "module_id": "8ea77e51-19b6-5e79-bc78-1ad5c43d7b5f",
+   "title": "Hold and cancellation saves",
+   "video_url": null,
+   "body": "Sample lesson: MAM adds the video and notes for this lesson.",
+   "sort": 0
+  },
+  {
+   "id": "99dfde49-7d3a-5d5b-b522-d1eada7761a1",
+   "course_id": "4886778b-c325-525b-8fb8-1055fb45e14f",
+   "module_id": "ec4f74bc-7e6d-51be-b985-ad1a8ed4fcab",
+   "title": "Retention calls",
+   "video_url": null,
+   "body": "Sample lesson: MAM adds the video and notes for this lesson.",
+   "sort": 0
+  },
+  {
+   "id": "ab0e4043-8080-5aaa-9a61-b3b1094eb8de",
+   "course_id": "4886778b-c325-525b-8fb8-1055fb45e14f",
+   "module_id": "fa5d439c-36e9-5584-a61c-a3a80d3f797e",
+   "title": "Referrals",
+   "video_url": null,
+   "body": "Sample lesson: MAM adds the video and notes for this lesson.",
+   "sort": 0
+  },
+  {
+   "id": "f942ddad-271b-5a61-8999-2d380bd089ee",
+   "course_id": "4886778b-c325-525b-8fb8-1055fb45e14f",
+   "module_id": "5d8b129d-e615-5d54-becc-9d0ecf92ba96",
+   "title": "Parent communication",
+   "video_url": null,
+   "body": "Sample lesson: MAM adds the video and notes for this lesson.",
+   "sort": 0
+  },
+  {
+   "id": "15374180-8e8f-529e-9197-fae60bec4915",
+   "course_id": "4bc43b05-7ca5-5186-b92e-22c9bf12367c",
+   "module_id": "18e68b38-89f6-50d2-8363-46846e58dd25",
+   "title": "Running a great class",
+   "video_url": null,
+   "body": "Sample lesson: MAM adds the video and notes for this lesson.",
+   "sort": 0
+  },
+  {
+   "id": "7febcdb5-5929-5932-bf4a-b396655ac5ad",
+   "course_id": "4bc43b05-7ca5-5186-b92e-22c9bf12367c",
+   "module_id": "6240cf5b-ee55-5661-b88b-7d9e5024ceb1",
+   "title": "Managing a kids class",
+   "video_url": null,
+   "body": "Sample lesson: MAM adds the video and notes for this lesson.",
+   "sort": 0
+  },
+  {
+   "id": "14c60714-c316-5600-a7ea-bf83fad53c26",
+   "course_id": "4bc43b05-7ca5-5186-b92e-22c9bf12367c",
+   "module_id": "e496ed9f-8bbc-5e5c-a2c0-fc90c28bf79c",
+   "title": "Teaching a technique",
+   "video_url": null,
+   "body": "Sample lesson: MAM adds the video and notes for this lesson.",
+   "sort": 0
+  },
+  {
+   "id": "2814d57f-4fe3-566d-871f-171904deda7d",
+   "course_id": "4bc43b05-7ca5-5186-b92e-22c9bf12367c",
+   "module_id": "128e9b1e-2e55-5724-b6f9-d4f392a5c079",
+   "title": "The trial class",
+   "video_url": null,
+   "body": "Sample lesson: MAM adds the video and notes for this lesson.",
+   "sort": 0
+  },
+  {
+   "id": "ed42fbf3-9ace-592c-becb-358cbd75f7ba",
+   "course_id": "4bc43b05-7ca5-5186-b92e-22c9bf12367c",
+   "module_id": "8b18665c-d631-5044-befd-41da21621c3b",
+   "title": "Safety and duty of care",
+   "video_url": null,
+   "body": "Sample lesson: MAM adds the video and notes for this lesson.",
+   "sort": 0
+  },
+  {
+   "id": "db2f7b20-f076-57d5-bd4c-9f46ddd89e5b",
+   "course_id": "4bc43b05-7ca5-5186-b92e-22c9bf12367c",
+   "module_id": "9c0bf6ee-4f14-5cab-9b23-2fbead1435aa",
+   "title": "Talking with parents",
+   "video_url": null,
+   "body": "Sample lesson: MAM adds the video and notes for this lesson.",
+   "sort": 0
   }
  ],
  "quiz_questions": [
@@ -1557,6 +1839,33 @@
    "last_viewed_at": "2026-11-16T09:00:00Z",
    "views": 2,
    "done_at": "2026-11-16T09:00:00Z"
+  },
+  {
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "lesson_id": "c86930b6-11bd-508c-b0bd-253ab5210b36",
+   "course_id": "4886778b-c325-525b-8fb8-1055fb45e14f",
+   "first_viewed_at": "2026-12-01T00:00:00.000Z",
+   "last_viewed_at": "2026-12-01T00:00:00.000Z",
+   "views": 1,
+   "done_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "lesson_id": "44435668-602a-53ce-b463-364986ba8619",
+   "course_id": "4886778b-c325-525b-8fb8-1055fb45e14f",
+   "first_viewed_at": "2026-12-01T00:00:00.000Z",
+   "last_viewed_at": "2026-12-01T00:00:00.000Z",
+   "views": 1,
+   "done_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "lesson_id": "eb7d0755-fb80-593d-93af-9ec9cf824950",
+   "course_id": "4886778b-c325-525b-8fb8-1055fb45e14f",
+   "first_viewed_at": "2026-12-01T00:00:00.000Z",
+   "last_viewed_at": "2026-12-01T00:00:00.000Z",
+   "views": 1,
+   "done_at": "2026-12-01T00:00:00.000Z"
   }
  ],
  "quiz_results": [
@@ -4629,6 +4938,24 @@
    "note": null,
    "created_at": "2026-12-01T00:00:00.000Z",
    "updated_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "5b000000-0000-4000-8000-000000000005",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "program_key": "core_bundle",
+   "provider": "stripe",
+   "customer_ref": "cus_sample1",
+   "subscription_ref": "sub_sample5",
+   "price_ref": "price_core_week_sample",
+   "status": "trialing",
+   "amount_cents": 4900,
+   "currency": "aud",
+   "billing_interval": "week",
+   "current_period_end": "2026-12-30T00:00:00.000Z",
+   "cancel_at_period_end": false,
+   "note": null,
+   "created_at": "2026-12-01T00:00:00.000Z",
+   "updated_at": "2026-12-01T00:00:00.000Z"
   }
  ],
  "billing_products": [
@@ -4640,7 +4967,10 @@
    "program_key": "platinum",
    "course_id": null,
    "active": true,
-   "created_at": "2026-12-01T00:00:00.000Z"
+   "created_at": "2026-12-01T00:00:00.000Z",
+   "trial_days": 0,
+   "school_id": null,
+   "blurb": ""
   },
   {
    "id": "5c000000-0000-4000-8000-000000000002",
@@ -4650,7 +4980,10 @@
    "program_key": "platinum",
    "course_id": null,
    "active": true,
-   "created_at": "2026-12-01T00:00:00.000Z"
+   "created_at": "2026-12-01T00:00:00.000Z",
+   "trial_days": 0,
+   "school_id": null,
+   "blurb": ""
   },
   {
    "id": "5c000000-0000-4000-8000-000000000003",
@@ -4660,6 +4993,48 @@
    "program_key": "instructor_academy",
    "course_id": "c0000000-0000-4000-8000-000000000001",
    "active": true,
+   "created_at": "2026-12-01T00:00:00.000Z",
+   "trial_days": 0,
+   "school_id": null,
+   "blurb": ""
+  },
+  {
+   "id": "5c000000-0000-4000-8000-000000000004",
+   "provider": "stripe",
+   "ref": "price_core_week_sample",
+   "label": "Instructor Hub + Admin Hub, weekly (sample)",
+   "program_key": "core_bundle",
+   "course_id": null,
+   "active": true,
+   "trial_days": 14,
+   "school_id": null,
+   "blurb": "Both hubs for your whole team: lesson plans, scripts, checklists, training paths and scorecards.",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "5c000000-0000-4000-8000-000000000005",
+   "provider": "stripe",
+   "ref": "price_core_year_sample",
+   "label": "Instructor Hub + Admin Hub, yearly (sample)",
+   "program_key": "core_bundle",
+   "course_id": null,
+   "active": true,
+   "trial_days": 14,
+   "school_id": null,
+   "blurb": "The same, paid yearly: two months free.",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "5c000000-0000-4000-8000-000000000006",
+   "provider": "stripe",
+   "ref": "price_ihub_week_sample",
+   "label": "Instructor Hub only, weekly (sample)",
+   "program_key": "instructor_hub",
+   "course_id": null,
+   "active": true,
+   "trial_days": 14,
+   "school_id": null,
+   "blurb": "Lesson plans, the instructor training path and weekly scorecards.",
    "created_at": "2026-12-01T00:00:00.000Z"
   }
  ],
@@ -4699,6 +5074,2075 @@
    "error": "No product set up for this in Connections",
    "payload": null,
    "received_at": "2026-12-08T05:10:00.000Z"
+  }
+ ],
+ "hub_systems": [
+  {
+   "key": "hub",
+   "name": "MAM Hub",
+   "blurb": "Business Mastery, coaching calls, your actions and your numbers.",
+   "tier": "included",
+   "program_key": null,
+   "in_platinum": false,
+   "active": true,
+   "sort": 0
+  },
+  {
+   "key": "instructor_hub",
+   "name": "Instructor Hub",
+   "blurb": "Curriculum, training, KPIs.",
+   "tier": "core",
+   "program_key": null,
+   "in_platinum": false,
+   "active": true,
+   "sort": 10
+  },
+  {
+   "key": "admin_hub",
+   "name": "Admin Hub",
+   "blurb": "Front desk training, scripts, KPIs.",
+   "tier": "core",
+   "program_key": null,
+   "in_platinum": false,
+   "active": true,
+   "sort": 20
+  },
+  {
+   "key": "employment_pack",
+   "name": "Employment Pack Builder",
+   "blurb": "Contracts and packs for every hire.",
+   "tier": "dfy",
+   "program_key": null,
+   "in_platinum": false,
+   "active": true,
+   "sort": 30
+  },
+  {
+   "key": "kids_curriculum",
+   "name": "Kids Curriculum Library",
+   "blurb": "Full-year plans for every age.",
+   "tier": "dfy",
+   "program_key": null,
+   "in_platinum": false,
+   "active": true,
+   "sort": 40
+  },
+  {
+   "key": "nurture",
+   "name": "Nurture Sequences",
+   "blurb": "Enquiry to 3+ years, ready to load.",
+   "tier": "dfy",
+   "program_key": null,
+   "in_platinum": false,
+   "active": true,
+   "sort": 50
+  },
+  {
+   "key": "retention",
+   "name": "Retention System",
+   "blurb": "Win-backs, hold and cancel saves.",
+   "tier": "dfy",
+   "program_key": null,
+   "in_platinum": false,
+   "active": true,
+   "sort": 60
+  },
+  {
+   "key": "birthday_party",
+   "name": "Birthday Party System",
+   "blurb": "Bookings, deposits, staffing.",
+   "tier": "dfy",
+   "program_key": null,
+   "in_platinum": false,
+   "active": true,
+   "sort": 70
+  },
+  {
+   "key": "holiday_camp",
+   "name": "Holiday Camp System",
+   "blurb": "Bookings, payments, rosters.",
+   "tier": "dfy",
+   "program_key": null,
+   "in_platinum": false,
+   "active": true,
+   "sort": 80
+  },
+  {
+   "key": "private_lessons",
+   "name": "Private Lesson Booking",
+   "blurb": "Availability, rates, online booking.",
+   "tier": "dfy",
+   "program_key": null,
+   "in_platinum": false,
+   "active": true,
+   "sort": 90
+  },
+  {
+   "key": "grading",
+   "name": "Grading System",
+   "blurb": "Eligibility, invites, results.",
+   "tier": "dfy",
+   "program_key": null,
+   "in_platinum": false,
+   "active": true,
+   "sort": 100
+  },
+  {
+   "key": "member_app",
+   "name": "Member Hub App",
+   "blurb": "Progress, videos, badges.",
+   "tier": "dfy",
+   "program_key": null,
+   "in_platinum": false,
+   "active": true,
+   "sort": 110
+  },
+  {
+   "key": "child_safety",
+   "name": "Staff Child Safety Course",
+   "blurb": "Yearly compliance, tracked.",
+   "tier": "dfy",
+   "program_key": null,
+   "in_platinum": false,
+   "active": true,
+   "sort": 120
+  },
+  {
+   "key": "growth_planner",
+   "name": "Growth Planner",
+   "blurb": "Plan your year, step by step.",
+   "tier": "dfy",
+   "program_key": null,
+   "in_platinum": false,
+   "active": true,
+   "sort": 130
+  },
+  {
+   "key": "sales_lab",
+   "name": "Sales Lab",
+   "blurb": "Live sales training for your front desk and sales team, run by MAM.",
+   "tier": "live",
+   "program_key": null,
+   "in_platinum": false,
+   "active": true,
+   "sort": 200
+  },
+  {
+   "key": "instructor_academy",
+   "name": "Instructor Academy",
+   "blurb": "Live training for your instructors, run by MAM.",
+   "tier": "live",
+   "program_key": "instructor_academy",
+   "in_platinum": false,
+   "active": true,
+   "sort": 210
+  },
+  {
+   "key": "mentoring",
+   "name": "1:1 Mentoring",
+   "blurb": "Bespoke training for your school, with accountability and implementation.",
+   "tier": "live",
+   "program_key": null,
+   "in_platinum": true,
+   "active": true,
+   "sort": 220
+  }
+ ],
+ "program_systems": [
+  {
+   "program_key": "instructor_academy",
+   "system_key": "instructor_academy"
+  },
+  {
+   "program_key": "sales_lab",
+   "system_key": "sales_lab"
+  },
+  {
+   "program_key": "epb",
+   "system_key": "employment_pack"
+  },
+  {
+   "program_key": "instructor_hub",
+   "system_key": "instructor_hub"
+  },
+  {
+   "program_key": "admin_hub",
+   "system_key": "admin_hub"
+  },
+  {
+   "program_key": "core_bundle",
+   "system_key": "admin_hub"
+  },
+  {
+   "program_key": "core_bundle",
+   "system_key": "instructor_hub"
+  }
+ ],
+ "school_systems": [
+  {
+   "school_id": "1d226ae3-2f8d-4ba4-853a-c810b937b829",
+   "system_key": "admin_hub",
+   "switched_on": true,
+   "created_at": "2026-12-01T00:00:00.000Z",
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
+  }
+ ],
+ "system_requests": [
+  {
+   "id": "8fce3c34-c6b1-58b7-a657-2f34b5801151",
+   "school_id": "1d226ae3-2f8d-4ba4-853a-c810b937b829",
+   "system_key": "nurture",
+   "person_id": "6d1faf58-dd55-4dda-b658-cbc5fd13f41e",
+   "message": "",
+   "status": "open",
+   "created_at": "2026-12-14T03:00:00.000Z",
+   "done_at": null,
+   "done_by": null
+  }
+ ],
+ "school_setup": [
+  {
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "brand_name": "Northside Karate",
+   "logo_url": null,
+   "colour": "#d4f53c",
+   "programs": [
+    {
+     "name": "Little Dragons",
+     "ages": "3 to 5",
+     "belts": [
+      "White",
+      "Yellow stripe",
+      "Yellow",
+      "Orange stripe",
+      "Orange"
+     ]
+    },
+    {
+     "name": "Kids Karate",
+     "ages": "6 to 12",
+     "belts": [
+      "White",
+      "Yellow",
+      "Orange",
+      "Green",
+      "Blue",
+      "Purple",
+      "Brown",
+      "Black"
+     ]
+    },
+    {
+     "name": "Adults",
+     "ages": "13+",
+     "belts": [
+      "White",
+      "Yellow",
+      "Orange",
+      "Green",
+      "Blue",
+      "Brown",
+      "Black"
+     ]
+    }
+   ],
+   "step": 6,
+   "done_at": "2026-12-02T00:00:00.000Z",
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+  },
+  {
+   "school_id": "55f287b9-09b2-4922-9fa5-505535f50eb8",
+   "brand_name": "Riverbend Kung Fu",
+   "logo_url": null,
+   "colour": "#d4f53c",
+   "programs": [],
+   "step": 2,
+   "done_at": null,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "67eb6d5e-4b23-40d3-b5b4-063cfda97d34"
+  }
+ ],
+ "hub_items": [
+  {
+   "kind": "script",
+   "section": "Enquiries",
+   "title": "Answering an enquiry call",
+   "body": "Thanks for calling {school}, this is {staff_name}. How can I help?\n\nAsk: Who is the class for, and how old are they?\nAsk: What made you look into martial arts right now?\nListen, then say: That's exactly what our {program} classes help with.\nBook it: The best next step is a free trial class. I have {day} at {time} or {day} at {time}. Which suits you better?\nConfirm their name, mobile and email, and tell them what to wear and when to arrive.",
+   "fields": {
+    "channel": "phone"
+   },
+   "sort": 0,
+   "id": "ca45e92b-3e93-59fe-8160-ea081d49cd40",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Enquiries",
+   "title": "Answering an enquiry call",
+   "body": "Thanks for calling {school}, this is {staff_name}. How can I help?\n\nAsk: Who is the class for, and how old are they?\nAsk: What made you look into martial arts right now?\nListen, then say: That's exactly what our {program} classes help with.\nBook it: The best next step is a free trial class. I have {day} at {time} or {day} at {time}. Which suits you better?\nConfirm their name, mobile and email, and tell them what to wear and when to arrive.",
+   "fields": {
+    "channel": "phone"
+   },
+   "sort": 0,
+   "id": "24cf9d96-1391-508b-b23f-c4c26efee28a",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "ca45e92b-3e93-59fe-8160-ea081d49cd40",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Enquiries",
+   "title": "Missed call",
+   "body": "Hi, it's {staff_name} from {school}. Sorry we missed your call. When's a good time to call you back? Or reply here and I can help straight away.",
+   "fields": {
+    "channel": "sms"
+   },
+   "sort": 10,
+   "id": "a9177d7e-84cf-5b66-bb3c-fbdb11f41da6",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Enquiries",
+   "title": "Missed call",
+   "body": "Hi, it's {staff_name} from {school}. Sorry we missed your call. When's a good time to call you back? Or reply here and I can help straight away.",
+   "fields": {
+    "channel": "sms"
+   },
+   "sort": 10,
+   "id": "57c3d966-aff6-55e5-a237-65729ef75fbf",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "a9177d7e-84cf-5b66-bb3c-fbdb11f41da6",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Enquiries",
+   "title": "New web enquiry (send within 5 minutes)",
+   "body": "Hi {first_name}, it's {staff_name} from {school}. Thanks for your enquiry about {program}. Can I give you a quick call to find a trial class time that suits?",
+   "fields": {
+    "channel": "sms"
+   },
+   "sort": 20,
+   "id": "4000bf47-7039-50e2-8e24-22ef679f83b7",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Enquiries",
+   "title": "New web enquiry (send within 5 minutes)",
+   "body": "Hi {first_name}, it's {staff_name} from {school}. Thanks for your enquiry about {program}. Can I give you a quick call to find a trial class time that suits?",
+   "fields": {
+    "channel": "sms"
+   },
+   "sort": 20,
+   "id": "2017a607-d584-5c0e-aadc-ca1ca2b716a9",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "4000bf47-7039-50e2-8e24-22ef679f83b7",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Enquiries",
+   "title": "Enquiry follow-up",
+   "body": "Subject: Your free trial at {school}\n\nHi {first_name},\n\nThanks for getting in touch about {program}. The easiest way to see if it's a fit is a free trial class. Reply with a day that suits, or call us on {phone}, and we'll lock it in.\n\n{staff_name}\n{school}",
+   "fields": {
+    "channel": "email"
+   },
+   "sort": 30,
+   "id": "e8778bee-fed8-5a5b-9764-004dd761b2ca",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Enquiries",
+   "title": "Enquiry follow-up",
+   "body": "Subject: Your free trial at {school}\n\nHi {first_name},\n\nThanks for getting in touch about {program}. The easiest way to see if it's a fit is a free trial class. Reply with a day that suits, or call us on {phone}, and we'll lock it in.\n\n{staff_name}\n{school}",
+   "fields": {
+    "channel": "email"
+   },
+   "sort": 30,
+   "id": "7d3d2ee9-1a7d-5948-8b24-a7d8bf1d0b1f",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "e8778bee-fed8-5a5b-9764-004dd761b2ca",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Trials",
+   "title": "Trial booked",
+   "body": "Hi {first_name}, you're booked in for a free {program} trial at {school} on {day} at {time}. Please arrive 10 minutes early. Comfortable clothes and a water bottle are all you need.",
+   "fields": {
+    "channel": "sms"
+   },
+   "sort": 40,
+   "id": "ab7a3bc8-5671-5212-aff6-7b98d08b8043",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Trials",
+   "title": "Trial booked",
+   "body": "Hi {first_name}, you're booked in for a free {program} trial at {school} on {day} at {time}. Please arrive 10 minutes early. Comfortable clothes and a water bottle are all you need.",
+   "fields": {
+    "channel": "sms"
+   },
+   "sort": 40,
+   "id": "01f04120-9461-5540-8332-b1837e17245e",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "ab7a3bc8-5671-5212-aff6-7b98d08b8043",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Trials",
+   "title": "Trial reminder (day before)",
+   "body": "Hi {first_name}, just a reminder about your free trial at {school} tomorrow at {time}. We're looking forward to meeting you. Reply if you need to change the time.",
+   "fields": {
+    "channel": "sms"
+   },
+   "sort": 50,
+   "id": "89647408-e7bb-585f-86df-90c14809ad8e",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Trials",
+   "title": "Trial reminder (day before)",
+   "body": "Hi {first_name}, just a reminder about your free trial at {school} tomorrow at {time}. We're looking forward to meeting you. Reply if you need to change the time.",
+   "fields": {
+    "channel": "sms"
+   },
+   "sort": 50,
+   "id": "3a98d17f-3460-5211-b527-6dfd0ed2442e",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "89647408-e7bb-585f-86df-90c14809ad8e",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Trials",
+   "title": "Missed trial",
+   "body": "Hi {first_name}, we missed you at your trial today. No problem at all. Would you like to pick a new time this week?",
+   "fields": {
+    "channel": "sms"
+   },
+   "sort": 60,
+   "id": "c22f371a-9efe-56e2-9169-a75767ad3885",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Trials",
+   "title": "Missed trial",
+   "body": "Hi {first_name}, we missed you at your trial today. No problem at all. Would you like to pick a new time this week?",
+   "fields": {
+    "channel": "sms"
+   },
+   "sort": 60,
+   "id": "78cda9c3-cc97-5f7d-bcf9-0d5a261ce209",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "c22f371a-9efe-56e2-9169-a75767ad3885",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Joining",
+   "title": "Trial-to-join conversation",
+   "body": "After the class, sit down with the parent.\n\nAsk: How did you think {child_name} went?\nAsk: What did you notice?\nShare one thing the instructor saw them do well.\nExplain the program in one minute: how often, what they learn, how progress works.\nAsk: Would you like to get {child_name} started?\nIf they hesitate, ask what's holding them back, and answer that one thing.",
+   "fields": {
+    "channel": "phone"
+   },
+   "sort": 70,
+   "id": "f33e9e87-6c0e-555e-abcd-bcd3b870499b",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Joining",
+   "title": "Trial-to-join conversation",
+   "body": "After the class, sit down with the parent.\n\nAsk: How did you think {child_name} went?\nAsk: What did you notice?\nShare one thing the instructor saw them do well.\nExplain the program in one minute: how often, what they learn, how progress works.\nAsk: Would you like to get {child_name} started?\nIf they hesitate, ask what's holding them back, and answer that one thing.",
+   "fields": {
+    "channel": "phone"
+   },
+   "sort": 70,
+   "id": "b815fd50-7a1b-541c-b551-bd653affac38",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "f33e9e87-6c0e-555e-abcd-bcd3b870499b",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Joining",
+   "title": "After the trial (no decision yet)",
+   "body": "Hi {first_name}, it was great having {child_name} in class today. Any questions about getting started? I'm happy to help.",
+   "fields": {
+    "channel": "sms"
+   },
+   "sort": 80,
+   "id": "c8db395c-8636-5495-918d-83b8f8826446",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Joining",
+   "title": "After the trial (no decision yet)",
+   "body": "Hi {first_name}, it was great having {child_name} in class today. Any questions about getting started? I'm happy to help.",
+   "fields": {
+    "channel": "sms"
+   },
+   "sort": 80,
+   "id": "9cfc496d-6f8a-59fa-9334-21ccf9e7dad2",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "c8db395c-8636-5495-918d-83b8f8826446",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Holds and cancellations",
+   "title": "Hold request",
+   "body": "Thank them for letting you know.\nAsk: What's happening at the moment?\nIf it's short term (holiday, injury, busy month), offer a hold with a set return date.\nAgree the return date together and tell them you'll check in the week before.",
+   "fields": {
+    "channel": "phone"
+   },
+   "sort": 90,
+   "id": "5beb5a8f-9441-5033-9334-06a0982f7196",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Holds and cancellations",
+   "title": "Hold request",
+   "body": "Thank them for letting you know.\nAsk: What's happening at the moment?\nIf it's short term (holiday, injury, busy month), offer a hold with a set return date.\nAgree the return date together and tell them you'll check in the week before.",
+   "fields": {
+    "channel": "phone"
+   },
+   "sort": 90,
+   "id": "d019c1c3-5b47-543e-86b8-fd7cc732d661",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "5beb5a8f-9441-5033-9334-06a0982f7196",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Holds and cancellations",
+   "title": "Cancellation save",
+   "body": "Thank them for telling you directly.\nAsk: What's led to this?\nListen fully before answering.\nIf it's time: offer a different class time or a hold.\nIf it's cost: talk through the options your school has.\nIf it's motivation: book a catch-up with the instructor and set the next goal.\nIf they still want to stop, thank them and leave the door open.",
+   "fields": {
+    "channel": "phone"
+   },
+   "sort": 100,
+   "id": "4044e1f2-199c-5714-b9c6-428361d65231",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Holds and cancellations",
+   "title": "Cancellation save",
+   "body": "Thank them for telling you directly.\nAsk: What's led to this?\nListen fully before answering.\nIf it's time: offer a different class time or a hold.\nIf it's cost: talk through the options your school has.\nIf it's motivation: book a catch-up with the instructor and set the next goal.\nIf they still want to stop, thank them and leave the door open.",
+   "fields": {
+    "channel": "phone"
+   },
+   "sort": 100,
+   "id": "9cb410fc-1524-5c97-a862-0c71e429d582",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "4044e1f2-199c-5714-b9c6-428361d65231",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Retention",
+   "title": "Absent for a week",
+   "body": "Hi {first_name}, it's {staff_name} from {school}. We noticed {child_name} wasn't in class this week and just wanted to check everything's OK. When can we expect to see them next?",
+   "fields": {
+    "channel": "phone"
+   },
+   "sort": 110,
+   "id": "2a821f0f-15d8-5167-9965-4cdb8e5aff96",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Retention",
+   "title": "Absent for a week",
+   "body": "Hi {first_name}, it's {staff_name} from {school}. We noticed {child_name} wasn't in class this week and just wanted to check everything's OK. When can we expect to see them next?",
+   "fields": {
+    "channel": "phone"
+   },
+   "sort": 110,
+   "id": "abd2d60e-48f9-5b2d-bc56-1c9edaaaede7",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "2a821f0f-15d8-5167-9965-4cdb8e5aff96",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Retention",
+   "title": "Absent for two weeks",
+   "body": "Hi {first_name}, we've missed {child_name} in class at {school}. Is everything OK? Let me know if a different class time would help.",
+   "fields": {
+    "channel": "sms"
+   },
+   "sort": 120,
+   "id": "66723e5f-e61d-59a1-bddf-cdb064f272f8",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Retention",
+   "title": "Absent for two weeks",
+   "body": "Hi {first_name}, we've missed {child_name} in class at {school}. Is everything OK? Let me know if a different class time would help.",
+   "fields": {
+    "channel": "sms"
+   },
+   "sort": 120,
+   "id": "06018cfe-5756-52d8-b291-53b9465a675a",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "66723e5f-e61d-59a1-bddf-cdb064f272f8",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Referrals",
+   "title": "Referral ask",
+   "body": "Ask happy families at the right moment: after a grading, a great class, or a nice comment.\nSay: We'd love more families like yours. Is there a friend who'd enjoy a free trial with {child_name}?\nTake the friend's name and offer to send them a booking link.",
+   "fields": {
+    "channel": "phone"
+   },
+   "sort": 130,
+   "id": "9254da74-5f07-502d-a8ac-64e674026740",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Referrals",
+   "title": "Referral ask",
+   "body": "Ask happy families at the right moment: after a grading, a great class, or a nice comment.\nSay: We'd love more families like yours. Is there a friend who'd enjoy a free trial with {child_name}?\nTake the friend's name and offer to send them a booking link.",
+   "fields": {
+    "channel": "phone"
+   },
+   "sort": 130,
+   "id": "851975a8-eb33-5056-900a-24b016d51a11",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "9254da74-5f07-502d-a8ac-64e674026740",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Parents",
+   "title": "Term update",
+   "body": "Subject: What's coming up at {school}\n\nHi {first_name},\n\nHere's what's happening this term: {details}.\n\nThanks for being part of {school}.\n\n{staff_name}",
+   "fields": {
+    "channel": "email"
+   },
+   "sort": 140,
+   "id": "65a0ba73-2354-5fe5-8dec-fccdd99e45f1",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "script",
+   "section": "Parents",
+   "title": "Term update",
+   "body": "Subject: What's coming up at {school}\n\nHi {first_name},\n\nHere's what's happening this term: {details}.\n\nThanks for being part of {school}.\n\n{staff_name}",
+   "fields": {
+    "channel": "email"
+   },
+   "sort": 140,
+   "id": "7c67874f-0185-55ce-acf6-41c27cf70e80",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "65a0ba73-2354-5fe5-8dec-fccdd99e45f1",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Opening",
+   "title": "Unlock, lights and air on",
+   "body": "",
+   "fields": {},
+   "sort": 0,
+   "id": "b428ca19-d5af-511d-8828-0de4119c5b25",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Opening",
+   "title": "Unlock, lights and air on",
+   "body": "",
+   "fields": {},
+   "sort": 0,
+   "id": "5b43b0be-56db-5b59-b402-82f469300029",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "b428ca19-d5af-511d-8828-0de4119c5b25",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Opening",
+   "title": "Check the mats and change rooms are clean",
+   "body": "",
+   "fields": {},
+   "sort": 10,
+   "id": "68ac1fdd-d860-5939-9388-96b13102caa7",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Opening",
+   "title": "Check the mats and change rooms are clean",
+   "body": "",
+   "fields": {},
+   "sort": 10,
+   "id": "e1db11aa-4877-5c69-a6b9-cea3763cbf99",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "68ac1fdd-d860-5939-9388-96b13102caa7",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Opening",
+   "title": "Read today's trials and who to call",
+   "body": "",
+   "fields": {},
+   "sort": 20,
+   "id": "1c97f689-2c45-53a4-af56-b3a8c6bf0ce8",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Opening",
+   "title": "Read today's trials and who to call",
+   "body": "",
+   "fields": {},
+   "sort": 20,
+   "id": "4294f006-31ae-5a60-987a-792fdc651a78",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "1c97f689-2c45-53a4-af56-b3a8c6bf0ce8",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Opening",
+   "title": "Check messages and missed calls from overnight",
+   "body": "",
+   "fields": {},
+   "sort": 30,
+   "id": "e3e01d11-c029-5a7a-86d7-936be4bb5db9",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Opening",
+   "title": "Check messages and missed calls from overnight",
+   "body": "",
+   "fields": {},
+   "sort": 30,
+   "id": "4375257f-44d8-54a6-88cc-6f6151860d13",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "e3e01d11-c029-5a7a-86d7-936be4bb5db9",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Opening",
+   "title": "Set up the front desk: sign-in, forms, uniforms",
+   "body": "",
+   "fields": {},
+   "sort": 40,
+   "id": "e53141f7-e87d-54f1-81f4-bf378a38159d",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Opening",
+   "title": "Set up the front desk: sign-in, forms, uniforms",
+   "body": "",
+   "fields": {},
+   "sort": 40,
+   "id": "2db00e86-b979-5807-a103-4bb0b1c4119e",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "e53141f7-e87d-54f1-81f4-bf378a38159d",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Opening",
+   "title": "Know today's class times and who's teaching",
+   "body": "",
+   "fields": {},
+   "sort": 50,
+   "id": "08b99f5b-dc2d-5418-8c0c-3d2b881b230c",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Opening",
+   "title": "Know today's class times and who's teaching",
+   "body": "",
+   "fields": {},
+   "sort": 50,
+   "id": "0de5ec84-49f3-5842-a317-817315d0410f",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "08b99f5b-dc2d-5418-8c0c-3d2b881b230c",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Call blocks",
+   "title": "Call or text every new enquiry within 5 minutes",
+   "body": "",
+   "fields": {},
+   "sort": 60,
+   "id": "fc65a316-f60e-5f16-8fc3-551479c1f0bd",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Call blocks",
+   "title": "Call or text every new enquiry within 5 minutes",
+   "body": "",
+   "fields": {},
+   "sort": 60,
+   "id": "1313076f-8d23-5bc3-a552-a5613c8b764d",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "fc65a316-f60e-5f16-8fc3-551479c1f0bd",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Call blocks",
+   "title": "Confirm tomorrow's trials",
+   "body": "",
+   "fields": {},
+   "sort": 70,
+   "id": "7e759847-46b9-5950-b007-ec597b57a7ce",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Call blocks",
+   "title": "Confirm tomorrow's trials",
+   "body": "",
+   "fields": {},
+   "sort": 70,
+   "id": "1af01746-3a6f-580e-864e-602d1632dfb9",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "7e759847-46b9-5950-b007-ec597b57a7ce",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Call blocks",
+   "title": "Follow up yesterday's trials who didn't join yet",
+   "body": "",
+   "fields": {},
+   "sort": 80,
+   "id": "093d23f9-12a4-5579-a5ea-e898b1e53469",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Call blocks",
+   "title": "Follow up yesterday's trials who didn't join yet",
+   "body": "",
+   "fields": {},
+   "sort": 80,
+   "id": "620a18e7-be95-5d76-9f72-f90326c0b86e",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "093d23f9-12a4-5579-a5ea-e898b1e53469",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Call blocks",
+   "title": "Call students absent for a week",
+   "body": "",
+   "fields": {},
+   "sort": 90,
+   "id": "c4ed7c27-c603-5288-a66a-4f66f466e98c",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Call blocks",
+   "title": "Call students absent for a week",
+   "body": "",
+   "fields": {},
+   "sort": 90,
+   "id": "702e8cc8-d254-5f40-9a70-e86667dfdc7b",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "c4ed7c27-c603-5288-a66a-4f66f466e98c",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Wrap-up",
+   "title": "Enter today's numbers: leads, trials booked, trials shown, joins",
+   "body": "",
+   "fields": {},
+   "sort": 100,
+   "id": "6781e87e-91ba-532d-a304-5e7c4b7a7e7b",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Wrap-up",
+   "title": "Enter today's numbers: leads, trials booked, trials shown, joins",
+   "body": "",
+   "fields": {},
+   "sort": 100,
+   "id": "bd73671c-c4cd-549e-91f5-2878ae012387",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "6781e87e-91ba-532d-a304-5e7c4b7a7e7b",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Wrap-up",
+   "title": "Hand over anything unfinished",
+   "body": "",
+   "fields": {},
+   "sort": 110,
+   "id": "236ed0f7-0d28-5bfb-a509-250d1111f3e9",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Wrap-up",
+   "title": "Hand over anything unfinished",
+   "body": "",
+   "fields": {},
+   "sort": 110,
+   "id": "f5566e02-e0b4-5f50-a8b5-3350c2033ae7",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "236ed0f7-0d28-5bfb-a509-250d1111f3e9",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Wrap-up",
+   "title": "Tidy the front desk",
+   "body": "",
+   "fields": {},
+   "sort": 120,
+   "id": "f4e6cb0e-9715-5c00-a922-12424b39fc60",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Wrap-up",
+   "title": "Tidy the front desk",
+   "body": "",
+   "fields": {},
+   "sort": 120,
+   "id": "c96c6f57-7c6c-5878-a5f9-fbd577f77ef6",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "f4e6cb0e-9715-5c00-a922-12424b39fc60",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Wrap-up",
+   "title": "Lights, air and alarm",
+   "body": "",
+   "fields": {},
+   "sort": 130,
+   "id": "dabe916c-dd8c-53ac-b73c-56cab2210a2f",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "check",
+   "section": "Wrap-up",
+   "title": "Lights, air and alarm",
+   "body": "",
+   "fields": {},
+   "sort": 130,
+   "id": "b384eed5-5c8b-5ef6-9362-ae5a2befcbef",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "dabe916c-dd8c-53ac-b73c-56cab2210a2f",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "lesson",
+   "section": "Preschool (3-5)",
+   "title": "Week 1: Listening and stances",
+   "body": "",
+   "fields": {
+    "week": 1,
+    "focus": "Following instructions, ready stance",
+    "warmup": "Animal walks, freeze game",
+    "drills": "Ready stance, front stance, high block",
+    "game": "Ninja says"
+   },
+   "sort": 10,
+   "id": "029ed679-b017-5193-9a25-89819b87ff82",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "lesson",
+   "section": "Preschool (3-5)",
+   "title": "Week 1: Listening and stances",
+   "body": "",
+   "fields": {
+    "week": 1,
+    "focus": "Following instructions, ready stance",
+    "warmup": "Animal walks, freeze game",
+    "drills": "Ready stance, front stance, high block",
+    "game": "Ninja says"
+   },
+   "sort": 10,
+   "id": "ce5cedfa-eb09-5043-adf0-3aaea6657768",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "029ed679-b017-5193-9a25-89819b87ff82",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "lesson",
+   "section": "Preschool (3-5)",
+   "title": "Week 2: Balance",
+   "body": "",
+   "fields": {
+    "week": 2,
+    "focus": "Standing on one leg, control",
+    "warmup": "Flamingo stands, crab walk",
+    "drills": "Knee raise, front kick on pads",
+    "game": "Stepping stones"
+   },
+   "sort": 20,
+   "id": "e5f86339-54af-5035-8f1f-806be6d129db",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "lesson",
+   "section": "Preschool (3-5)",
+   "title": "Week 2: Balance",
+   "body": "",
+   "fields": {
+    "week": 2,
+    "focus": "Standing on one leg, control",
+    "warmup": "Flamingo stands, crab walk",
+    "drills": "Knee raise, front kick on pads",
+    "game": "Stepping stones"
+   },
+   "sort": 20,
+   "id": "f340cc9a-621e-53fd-937b-6bbfd54505a5",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "e5f86339-54af-5035-8f1f-806be6d129db",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "lesson",
+   "section": "Preschool (3-5)",
+   "title": "Week 3: Stranger safety",
+   "body": "",
+   "fields": {
+    "week": 3,
+    "focus": "Safe adults, loud voice",
+    "warmup": "Jog and stop",
+    "drills": "Big voice, stop hand, run to safety",
+    "game": "Safe house tag"
+   },
+   "sort": 30,
+   "id": "8e2e0dcd-b272-5133-9a79-527fb4fd03b8",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "lesson",
+   "section": "Preschool (3-5)",
+   "title": "Week 3: Stranger safety",
+   "body": "",
+   "fields": {
+    "week": 3,
+    "focus": "Safe adults, loud voice",
+    "warmup": "Jog and stop",
+    "drills": "Big voice, stop hand, run to safety",
+    "game": "Safe house tag"
+   },
+   "sort": 30,
+   "id": "7cd1caca-ddb6-537d-b9b0-6746e2cc732b",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "8e2e0dcd-b272-5133-9a79-527fb4fd03b8",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "lesson",
+   "section": "Preschool (3-5)",
+   "title": "Week 4: Focus",
+   "body": "",
+   "fields": {
+    "week": 4,
+    "focus": "Eyes on the instructor",
+    "warmup": "Mirror me",
+    "drills": "Punches on count, kihap",
+    "game": "Statue game"
+   },
+   "sort": 40,
+   "id": "b3817683-d678-578a-9818-aba30b6bc2a1",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "lesson",
+   "section": "Preschool (3-5)",
+   "title": "Week 4: Focus",
+   "body": "",
+   "fields": {
+    "week": 4,
+    "focus": "Eyes on the instructor",
+    "warmup": "Mirror me",
+    "drills": "Punches on count, kihap",
+    "game": "Statue game"
+   },
+   "sort": 40,
+   "id": "4a91633d-6418-5e2d-997d-5f1779ef87fe",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "b3817683-d678-578a-9818-aba30b6bc2a1",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "lesson",
+   "section": "Kids (6-8)",
+   "title": "Week 1: Strong stances",
+   "body": "",
+   "fields": {
+    "week": 1,
+    "focus": "Stance, balance, posture",
+    "warmup": "Skipping, high knees",
+    "drills": "Front, back and horse stance; stance changes",
+    "game": "Stance relay"
+   },
+   "sort": 10,
+   "id": "651ab652-7b04-57d8-aa1d-5db09c53d26c",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "lesson",
+   "section": "Kids (6-8)",
+   "title": "Week 1: Strong stances",
+   "body": "",
+   "fields": {
+    "week": 1,
+    "focus": "Stance, balance, posture",
+    "warmup": "Skipping, high knees",
+    "drills": "Front, back and horse stance; stance changes",
+    "game": "Stance relay"
+   },
+   "sort": 10,
+   "id": "effa08a4-f6d2-554a-a3c1-5bf2c390c39f",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "651ab652-7b04-57d8-aa1d-5db09c53d26c",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "lesson",
+   "section": "Kids (6-8)",
+   "title": "Week 2: Blocks",
+   "body": "",
+   "fields": {
+    "week": 2,
+    "focus": "Protecting yourself",
+    "warmup": "Partner tag",
+    "drills": "High, middle and low blocks with a partner",
+    "game": "Block the noodle"
+   },
+   "sort": 20,
+   "id": "e2be407f-217d-50e2-8f05-ce375103e7eb",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "lesson",
+   "section": "Kids (6-8)",
+   "title": "Week 2: Blocks",
+   "body": "",
+   "fields": {
+    "week": 2,
+    "focus": "Protecting yourself",
+    "warmup": "Partner tag",
+    "drills": "High, middle and low blocks with a partner",
+    "game": "Block the noodle"
+   },
+   "sort": 20,
+   "id": "d811d1fd-b08f-547a-bb15-082067a91edb",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "e2be407f-217d-50e2-8f05-ce375103e7eb",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "lesson",
+   "section": "Kids (6-8)",
+   "title": "Week 3: Kicks",
+   "body": "",
+   "fields": {
+    "week": 3,
+    "focus": "Chamber and snap",
+    "warmup": "Leg swings",
+    "drills": "Front and roundhouse kicks on targets",
+    "game": "Kick the target race"
+   },
+   "sort": 30,
+   "id": "e2b2744b-7eca-59c8-80e7-758370fcaba7",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "lesson",
+   "section": "Kids (6-8)",
+   "title": "Week 4: Respect",
+   "body": "",
+   "fields": {
+    "week": 4,
+    "focus": "Respect at home and school",
+    "warmup": "Line-up drill",
+    "drills": "Bowing, partner work, saying thank you",
+    "game": "Team challenge"
+   },
+   "sort": 40,
+   "id": "62c1b43f-fb7d-55b6-87c1-904555281a0f",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "lesson",
+   "section": "Kids (6-8)",
+   "title": "Week 4: Respect",
+   "body": "",
+   "fields": {
+    "week": 4,
+    "focus": "Respect at home and school",
+    "warmup": "Line-up drill",
+    "drills": "Bowing, partner work, saying thank you",
+    "game": "Team challenge"
+   },
+   "sort": 40,
+   "id": "b92c1e17-1f7a-5a69-a34b-1d94560d1d5c",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "62c1b43f-fb7d-55b6-87c1-904555281a0f",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "lesson",
+   "section": "Kids (9-12)",
+   "title": "Week 1: Combinations",
+   "body": "",
+   "fields": {
+    "week": 1,
+    "focus": "Flow and power",
+    "warmup": "Shadow boxing",
+    "drills": "Jab, cross, front kick; add a block",
+    "game": "Pad round challenge"
+   },
+   "sort": 10,
+   "id": "6fa241fb-5cfa-5bef-8c2e-caaad956d43e",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "lesson",
+   "section": "Kids (9-12)",
+   "title": "Week 1: Combinations",
+   "body": "",
+   "fields": {
+    "week": 1,
+    "focus": "Flow and power",
+    "warmup": "Shadow boxing",
+    "drills": "Jab, cross, front kick; add a block",
+    "game": "Pad round challenge"
+   },
+   "sort": 10,
+   "id": "b9070b52-e7cb-523d-9e43-0898a32ba74e",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "6fa241fb-5cfa-5bef-8c2e-caaad956d43e",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "lesson",
+   "section": "Kids (9-12)",
+   "title": "Week 2: Self-defence",
+   "body": "",
+   "fields": {
+    "week": 2,
+    "focus": "Awareness and escape",
+    "warmup": "Footwork ladder",
+    "drills": "Wrist release, push-away, create distance",
+    "game": "Escape the circle"
+   },
+   "sort": 20,
+   "id": "0ff37678-0207-5791-8bb9-cb6fec1c4eec",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "lesson",
+   "section": "Kids (9-12)",
+   "title": "Week 2: Self-defence",
+   "body": "",
+   "fields": {
+    "week": 2,
+    "focus": "Awareness and escape",
+    "warmup": "Footwork ladder",
+    "drills": "Wrist release, push-away, create distance",
+    "game": "Escape the circle"
+   },
+   "sort": 20,
+   "id": "a745765d-643b-53c1-9991-3b8725181cbf",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "0ff37678-0207-5791-8bb9-cb6fec1c4eec",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "lesson",
+   "section": "Kids (9-12)",
+   "title": "Week 3: Sparring basics",
+   "body": "",
+   "fields": {
+    "week": 3,
+    "focus": "Control and safety",
+    "warmup": "Footwork drills",
+    "drills": "Range, guard, light touch partner drills",
+    "game": "Point game"
+   },
+   "sort": 30,
+   "id": "bd23e8e0-5e91-511b-916b-cc2d4187ea98",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "lesson",
+   "section": "Kids (9-12)",
+   "title": "Week 3: Sparring basics",
+   "body": "",
+   "fields": {
+    "week": 3,
+    "focus": "Control and safety",
+    "warmup": "Footwork drills",
+    "drills": "Range, guard, light touch partner drills",
+    "game": "Point game"
+   },
+   "sort": 30,
+   "id": "d817b96b-007f-5524-b290-a6a28530b671",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "bd23e8e0-5e91-511b-916b-cc2d4187ea98",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "lesson",
+   "section": "Kids (9-12)",
+   "title": "Week 4: Leadership",
+   "body": "",
+   "fields": {
+    "week": 4,
+    "focus": "Helping juniors",
+    "warmup": "Team warm-up led by students",
+    "drills": "Teach a partner one technique",
+    "game": "Leader of the line"
+   },
+   "sort": 40,
+   "id": "6e98a0d8-df35-579d-aabb-c4e7e314cf88",
+   "school_id": null,
+   "source_id": null,
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "kind": "lesson",
+   "section": "Kids (9-12)",
+   "title": "Week 4: Leadership",
+   "body": "",
+   "fields": {
+    "week": 4,
+    "focus": "Helping juniors",
+    "warmup": "Team warm-up led by students",
+    "drills": "Teach a partner one technique",
+    "game": "Leader of the line"
+   },
+   "sort": 40,
+   "id": "68d3f67f-d7a2-58a0-ae60-1c5644837e21",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "source_id": "6e98a0d8-df35-579d-aabb-c4e7e314cf88",
+   "published": true,
+   "archived": false,
+   "updated_at": "2026-12-01T00:00:00.000Z",
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  }
+ ],
+ "hub_ticks": [
+  {
+   "item_id": "5b43b0be-56db-5b59-b402-82f469300029",
+   "day": "2026-12-16",
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "item_id": "e1db11aa-4877-5c69-a6b9-cea3763cbf99",
+   "day": "2026-12-16",
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "item_id": "4294f006-31ae-5a60-987a-792fdc651a78",
+   "day": "2026-12-16",
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "item_id": "4375257f-44d8-54a6-88cc-6f6151860d13",
+   "day": "2026-12-16",
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "item_id": "2db00e86-b979-5807-a103-4bb0b1c4119e",
+   "day": "2026-12-16",
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "created_at": "2026-12-01T00:00:00.000Z"
+  }
+ ],
+ "hub_kpis": [
+  {
+   "id": "0551af88-de86-5912-b0a5-142c485a1a49",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "hub": "admin",
+   "person_id": null,
+   "week_start": "2026-12-07",
+   "vals": {
+    "leads": 17,
+    "booked": 14,
+    "showed": 11,
+    "joined": 8,
+    "holds_saved": 1,
+    "calls": 32
+   },
+   "note": "",
+   "entered_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "entered_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "fcff495f-7b9d-5b5f-a957-95cffb59983d",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "hub": "instructor",
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "week_start": "2026-12-07",
+   "vals": {
+    "classes": 12,
+    "trial_classes": 4,
+    "trial_joins": 3,
+    "retention_calls": 5,
+    "parent_chats": 6,
+    "training_mins": 50
+   },
+   "note": "",
+   "entered_by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "entered_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "0b0224d2-0c88-5ded-be27-d386681a2acf",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "hub": "admin",
+   "person_id": null,
+   "week_start": "2026-11-30",
+   "vals": {
+    "leads": 20,
+    "booked": 15,
+    "showed": 13,
+    "joined": 8,
+    "holds_saved": 2,
+    "calls": 34
+   },
+   "note": "",
+   "entered_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "entered_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "01e3d1b2-9bcf-5b01-82c4-3d8fdcf7312b",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "hub": "instructor",
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "week_start": "2026-11-30",
+   "vals": {
+    "classes": 12,
+    "trial_classes": 3,
+    "trial_joins": 2,
+    "retention_calls": 6,
+    "parent_chats": 6,
+    "training_mins": 55
+   },
+   "note": "",
+   "entered_by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "entered_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "c25445fe-c43b-5716-9398-c16c5b140709",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "hub": "admin",
+   "person_id": null,
+   "week_start": "2026-11-23",
+   "vals": {
+    "leads": 14,
+    "booked": 12,
+    "showed": 8,
+    "joined": 6,
+    "holds_saved": 0,
+    "calls": 36
+   },
+   "note": "",
+   "entered_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "entered_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "0bc965de-c19f-5e60-8b17-d536ae6d9cd7",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "hub": "instructor",
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "week_start": "2026-11-23",
+   "vals": {
+    "classes": 12,
+    "trial_classes": 4,
+    "trial_joins": 3,
+    "retention_calls": 4,
+    "parent_chats": 6,
+    "training_mins": 60
+   },
+   "note": "",
+   "entered_by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "entered_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "35bf47fe-042c-5529-bc19-d2b3db1e4217",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "hub": "admin",
+   "person_id": null,
+   "week_start": "2026-11-16",
+   "vals": {
+    "leads": 17,
+    "booked": 13,
+    "showed": 10,
+    "joined": 6,
+    "holds_saved": 1,
+    "calls": 38
+   },
+   "note": "",
+   "entered_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "entered_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "7d20d856-9f23-510d-89bd-8edc62f0f4bd",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "hub": "instructor",
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "week_start": "2026-11-16",
+   "vals": {
+    "classes": 12,
+    "trial_classes": 3,
+    "trial_joins": 2,
+    "retention_calls": 5,
+    "parent_chats": 6,
+    "training_mins": 65
+   },
+   "note": "",
+   "entered_by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "entered_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "2c6750f8-7233-5e77-8c69-0fa59e09f7e6",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "hub": "admin",
+   "person_id": null,
+   "week_start": "2026-11-09",
+   "vals": {
+    "leads": 20,
+    "booked": 17,
+    "showed": 14,
+    "joined": 10,
+    "holds_saved": 2,
+    "calls": 40
+   },
+   "note": "",
+   "entered_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "entered_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "e47dced9-c379-5043-a9bc-712178d2ba8d",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "hub": "instructor",
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "week_start": "2026-11-09",
+   "vals": {
+    "classes": 12,
+    "trial_classes": 4,
+    "trial_joins": 3,
+    "retention_calls": 6,
+    "parent_chats": 6,
+    "training_mins": 70
+   },
+   "note": "",
+   "entered_by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "entered_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "ee3d2a31-b7ee-52aa-939a-08d5b4e35b9c",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "hub": "admin",
+   "person_id": null,
+   "week_start": "2026-11-02",
+   "vals": {
+    "leads": 14,
+    "booked": 10,
+    "showed": 7,
+    "joined": 4,
+    "holds_saved": 0,
+    "calls": 42
+   },
+   "note": "",
+   "entered_by": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "entered_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "54a2511e-a7b9-57cb-817d-e3423505d849",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "hub": "instructor",
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "week_start": "2026-11-02",
+   "vals": {
+    "classes": 12,
+    "trial_classes": 3,
+    "trial_joins": 2,
+    "retention_calls": 4,
+    "parent_chats": 6,
+    "training_mins": 75
+   },
+   "note": "",
+   "entered_by": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "entered_at": "2026-12-01T00:00:00.000Z"
+  }
+ ],
+ "hub_targets": [
+  {
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "hub": "admin",
+   "metric": "booked",
+   "target": 12,
+   "reward": "Lunch on the school"
+  },
+  {
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "hub": "admin",
+   "metric": "calls",
+   "target": 35,
+   "reward": null
+  },
+  {
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "hub": "instructor",
+   "metric": "retention_calls",
+   "target": 5,
+   "reward": "A coffee voucher"
+  },
+  {
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "hub": "instructor",
+   "metric": "training_mins",
+   "target": 60,
+   "reward": null
   }
  ]
 }

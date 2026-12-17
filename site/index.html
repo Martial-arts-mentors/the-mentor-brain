@@ -7,6 +7,11 @@
 <meta name="theme-color" content="#0a0a0a">
 <meta name="robots" content="noindex">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="MAM Hub">
 <link rel="stylesheet" href="app.css">
 <style>
 #splash{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#f2f2ee;
@@ -67,5 +72,6 @@
 <script src="vendor/supabase.js"></script>
 <script src="db.js"></script>
 <script src="app.js"></script>
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
 </body>
 </html>

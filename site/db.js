@@ -52,11 +52,11 @@
 
   // ---------------- demo (this browser only) ----------------
   function local() {
-    const KEY = 'mentor-brain-demo-v7', AS = 'mentor-brain-demo-as';
+    const KEY = 'mentor-brain-demo-v8', AS = 'mentor-brain-demo-as';
     let D = null;
     const save = () => localStorage.setItem(KEY, JSON.stringify(D));
     const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(16).slice(2) + Date.now());
-    const PK = { os_settings: ['school_id'], os_checkins: ['student_id', 'day'], school_people: ['school_id', 'person_id'], programs: ['key'], settings: ['key'], kpi_weekly: ['school_id', 'week_start'], bm_weeks: ['week'], bm_progress: ['school_id', 'week'], quiz_keys: ['question_id'], lesson_progress: ['person_id', 'lesson_id'] };
+    const PK = { os_settings: ['school_id'], os_checkins: ['student_id', 'day'], school_people: ['school_id', 'person_id'], programs: ['key'], settings: ['key'], kpi_weekly: ['school_id', 'week_start'], bm_weeks: ['week'], bm_progress: ['school_id', 'week'], quiz_keys: ['question_id'], lesson_progress: ['person_id', 'lesson_id'], hub_systems: ['key'], school_systems: ['school_id', 'system_key'], school_setup: ['school_id'], hub_ticks: ['item_id', 'day', 'person_id'], hub_targets: ['school_id', 'hub', 'metric'], program_systems: ['program_key', 'system_key'] };
     const meId = () => (localStorage.getItem(AS) === 'owner' ? D.demo_owner : D.demo_mam);
     // What the database triggers do on bm_progress (see 0004_business_mastery.sql), for the demo.
     // What the School OS triggers do (see 0007_school_os.sql), for the demo.
@@ -103,6 +103,18 @@
       }
     }
     function stamp(t, r, before) {
+      // What 0010 and 0011 do: who changed it and when; a school's copy can't move school or kind; no emoji in scripts.
+      if (['hub_items', 'school_setup', 'school_systems', 'hub_targets'].includes(t)) {
+        r.updated_at = new Date().toISOString(); r.updated_by = meId();
+        if (t === 'hub_items') {
+          if (before) { r.school_id = before.school_id; r.kind = before.kind; r.source_id = before.source_id; }
+          if (r.school_id) r.published = true;
+          r.fields = r.fields || {}; r.archived = !!r.archived;
+        }
+        return;
+      }
+      if (t === 'hub_kpis') { r.entered_by = meId(); r.entered_at = new Date().toISOString(); return; }
+      if (t === 'system_requests' && before && r.status === 'done' && before.status !== 'done') { r.done_at = new Date().toISOString(); r.done_by = meId(); return; }
       // What 0008_templates.sql does: a new version when a template's content changes; changed wording loses its approval.
       if (t === 'tpl_templates') {
         r.updated_at = new Date().toISOString(); r.updated_by = meId();
@@ -213,12 +225,32 @@
             tasks: t.tasks.map(x => ({ ...x, done: false })), event_date: null, approved_at: null, approved_by: null, switched_on: false, archived: false, created_at: now, created_by: me, updated_at: now, updated_by: me };
           D.tpl_installs.push(i); save(); return JSON.parse(JSON.stringify(i));
         }
+        if (n === 'hub_add_staff') {
+          const email = String(a.p_email || '').trim().toLowerCase();
+          if (!['admin', 'instructor', 'desk'].includes(a.p_role)) throw new Error('Choose admin, instructor or front desk.');
+          let p = D.people.find(x => x.email === email);
+          if (p && D.school_people.some(x => x.school_id === a.p_school && x.person_id === p.id)) throw new Error('They’re already on the team.');
+          if (!p) { p = defaults('people', { name: a.p_name, email, mobile: a.p_mobile || null, mam_role: null, user_id: null }); D.people.push(p); }
+          D.school_people.push({ school_id: a.p_school, person_id: p.id, role: a.p_role, created_at: now }); save(); return p.id;
+        }
+        if (n === 'hub_remove_staff') {
+          if (a.p_person === me) throw new Error('You can’t take yourself off.');
+          const x = D.school_people.find(y => y.school_id === a.p_school && y.person_id === a.p_person);
+          if (x && x.role === 'owner') throw new Error('The owner can’t be taken off.');
+          D.school_people = D.school_people.filter(y => y !== x); save(); return null;
+        }
+        if (n === 'hub_adopt') {
+          const fresh = D.hub_items.filter(t => !t.school_id && t.kind === a.p_kind && t.published && !t.archived && !D.hub_items.some(i => i.school_id === a.p_school && i.source_id === t.id));
+          fresh.forEach(t => D.hub_items.push({ ...JSON.parse(JSON.stringify(t)), id: uid(), school_id: a.p_school, source_id: t.id, published: true, created_at: now, updated_at: now, updated_by: me }));
+          save(); return fresh.length;
+        }
         if (n === 'os_numbers_now') { osRollup(a.p_school); save(); return null; }
         if (n === 'link_me') { const as = localStorage.getItem(AS) || 'mam'; return D.people.find(p => p.id === (as === 'owner' ? D.demo_owner : D.demo_mam)) || null; }
         throw new Error('unknown rpc ' + n);
       },
       async fn(name, body) {
         if (name === 'mb-billing') return body.act === 'status' ? { ok: true, stripe: false, stripe_hook: false, ghl_hook: false, hook_url: null } : { ok: false, error: 'Stripe is only reached from the live MAM Hub, not the demo.' };
+        if (name === 'mb-signup') return { ok: false, error: 'Sign-up only works on the live MAM Hub, not the demo.' };
         if (name === 'mb-ghl') return { ok: false, connected: false, error: 'GHL is only reached from the live MAM Hub, not the demo.' };
         if (name === 'mb-practice') {
           // Demo only: no Claude call. The parent gives stock answers and the score is worked out from the checklist words used.

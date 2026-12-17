@@ -236,3 +236,50 @@ fieldset.step{border:1px solid var(--line);border-radius:10px;padding:10px 12px;
 fieldset.step legend{font-weight:600;padding:0 4px}
 fieldset.step>*+*{margin-top:8px}
 .preview{background:var(--panel-2);border-radius:9px;padding:8px 12px}.preview p{margin:4px 0 0}
+
+/* ---------- MAM Hub version 1: the hub map, setup, the two hubs, plans ---------- */
+.hubmap{display:grid;gap:14px;margin-top:6px}
+.hrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.hnode{display:flex;flex-direction:column;gap:4px;text-align:left;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;text-decoration:none;cursor:pointer}
+.hnode b{font-size:14px}.hnode span{font-size:12.5px;color:var(--ink-3);line-height:1.35}
+.hnode em{font-style:normal;font-size:11.5px;font-weight:600;color:var(--ink-3);margin-top:auto;padding-top:4px}
+.hnode.on{border-color:var(--lime);background:var(--brand-soft)}.hnode.on em{color:var(--lime)}
+.hnode.off{opacity:.78}.hnode.off:hover,.hnode:hover{border-color:var(--line-2);opacity:1}
+.hnode.core{border-style:solid}.hnode.live.off{border-style:dashed}
+.hbrain{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:stretch}
+.brain{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:18px;border-radius:16px;background:radial-gradient(circle at 50% 35%,#1d240a,var(--panel) 70%);border:1px solid var(--lime);color:var(--ink);text-decoration:none}
+.brain img{width:64px;height:64px;animation:beat 2.4s ease-in-out infinite}
+.brain b{font:400 24px/1 var(--display);text-transform:uppercase;letter-spacing:.02em}
+.brain span{font-size:13px;color:var(--ink-2);max-width:46ch}.brain em{font-style:normal;font-size:12px;color:var(--lime);font-weight:600}
+@keyframes beat{0%,100%{transform:scale(1)}12%{transform:scale(1.07)}24%{transform:scale(.98)}36%{transform:scale(1.04)}}
+@media (prefers-reduced-motion:reduce){.brain img{animation:none}}
+.hcrm{display:flex;flex-direction:column;justify-content:center;gap:4px;width:150px;padding:12px;border:1px dashed var(--line-2);border-radius:var(--r);color:var(--ink-3);font-size:12.5px}
+.hcrm b{color:var(--ink-2);font-size:14px}
+.hlabel{margin:4px 0 -4px;color:var(--ink-3);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+@media (max-width:640px){.hbrain{grid-template-columns:1fr}.hcrm{width:auto}.hrow,.hgrid{grid-template-columns:1fr 1fr}}
+.steps{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0}
+.steps button{font:inherit;font-size:13px;background:var(--panel-2);color:var(--ink-3);border:1px solid var(--line);border-radius:99px;padding:5px 11px;cursor:pointer}
+.steps li.done button{color:var(--ink-2);border-color:var(--line-2)}.steps li.on button{background:var(--lime);color:var(--brand-ink);border-color:var(--lime);font-weight:600}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.plan{display:flex;flex-direction:column;gap:6px;align-items:flex-start;background:var(--panel-2);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.plan span{font-size:13px;color:var(--ink-2)}.plan em{font-style:normal;font-size:12px;color:var(--lime);font-weight:600}.plan.on{border-color:var(--ok)}
+.plan .btn{margin-top:auto}
+.lessons{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.lesson{gap:6px;display:flex;flex-direction:column}.lesson p{margin:0}
+.checks{display:flex;flex-direction:column;gap:2px}
+.hcheck{display:flex;align-items:center;gap:10px;padding:7px 4px;border-bottom:1px solid var(--line)}
+.hcheck.done .grow{color:var(--ink-3)}
+.tick{flex:none;width:28px;height:28px;border-radius:8px;border:1.5px solid var(--line-2);background:transparent;color:var(--brand-ink);font-weight:700;cursor:pointer}
+.hcheck.done .tick{background:var(--lime);border-color:var(--lime)}
+.numgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.numgrid label small{font-weight:400}
+details.script{border-bottom:1px solid var(--line);padding:8px 2px}
+details.script summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}
+details.script summary::-webkit-details-marker{display:none}
+details.script[open] summary{margin-bottom:6px}
+mark{background:var(--gold-soft);color:var(--gold-ink);border-radius:4px;padding:0 3px}
+td.ok{color:var(--ok)}td.err{color:var(--err)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+details.signup{border-top:1px solid var(--line);padding-top:10px}
+details.signup summary{cursor:pointer;color:var(--lime);font-weight:600}

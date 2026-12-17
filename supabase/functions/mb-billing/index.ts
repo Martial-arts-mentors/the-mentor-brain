@@ -1,7 +1,8 @@
 // The Mentor Brain: MAM's own billing, called from the app (signed in).
 // act "status"   {}                         -> which keys are set and the webhook address (MAM only)
 // act "checkout" {school_id, price_ref}     -> {url} a Stripe Checkout page for that school (MAM owner/admin, or the school's owner/admin)
-// act "portal"   {school_id}                -> {url} the Stripe customer portal for that school (same people)
+// act "portal"   {school_id}                -> {url} the Stripe customer portal for that school (same people): change card, cancel
+// A price can carry a free trial (once per school per program) and can be set up for one school only (a founding rate).
 // Money only moves on Stripe's own pages; no card details come here. The key is the Supabase secret STRIPE_SECRET_KEY.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -54,6 +55,7 @@ Deno.serve(async (req) => {
       const priceRef = s(b.price_ref);
       const { data: prod } = await db.from("billing_products").select("*").eq("provider", "stripe").eq("ref", priceRef).eq("active", true).maybeSingle();
       if (!prod) return json({ ok: false, error: "That price isn't set up in Connections." });
+      if (prod.school_id && prod.school_id !== school) return json({ ok: false, error: "That price is for another school." }, 403);
       const price = await stripe("prices/" + encodeURIComponent(priceRef), undefined, "GET");
       const recurring = price.type === "recurring";
       const p: Record<string, string> = {
@@ -64,6 +66,11 @@ Deno.serve(async (req) => {
         "metadata[school_id]": school, "metadata[program_key]": s(prod.program_key),
       };
       if (recurring) { p["subscription_data[metadata][school_id]"] = school; p["subscription_data[metadata][program_key]"] = s(prod.program_key); }
+      // A free trial, once per school per program.
+      if (recurring && Number(prod.trial_days) > 0) {
+        const { count } = await db.from("subscriptions").select("id", { count: "exact", head: true }).eq("school_id", school).eq("program_key", s(prod.program_key));
+        if (!count) p["subscription_data[trial_period_days]"] = String(prod.trial_days);
+      }
       if (customer) p.customer = customer;
       else {
         const { data: owner } = await db.from("school_people").select("people(email)").eq("school_id", school).eq("role", "owner").limit(1).maybeSingle();

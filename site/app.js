@@ -37,6 +37,10 @@ const ICON = {
   people: '<circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.4"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14.5 20c0-2.6 1.1-4.7 3.5-4.7S21 17.4 21 20"/>',
   programs: '<path d="M4 5h7v14H4zM13 5h7v14h-7z"/><path d="M6.5 9h2M15.5 9h2"/>',
   connections: '<path d="M9 15l6-6"/><path d="M11 6l1.5-1.5a4 4 0 0 1 5.7 5.7L16.7 11.7M13 18l-1.5 1.5a4 4 0 0 1-5.7-5.7L7.3 12.3"/>',
+  hub: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="3.5" r="1.5"/><circle cx="12" cy="20.5" r="1.5"/><circle cx="3.5" cy="12" r="1.5"/><circle cx="20.5" cy="12" r="1.5"/><path d="M12 5v4M12 15v4M5 12h4M15 12h4"/>',
+  ihub: '<circle cx="9" cy="6" r="2.5"/><path d="M4 21v-5a5 5 0 0 1 10 0v5"/><path d="M17 8h4M19 6v4"/>',
+  ahub: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v3h6V3"/><path d="M8 11l2 2 4-4M8 17h8"/>',
+  hubadmin: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 14v7M14 17.5h7"/>',
   school: '<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/>',
   courses: '<path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/><path d="M21 8v6"/>',
   learn: '<path d="M3 8l9-4 9 4-9 4z"/><path d="M7 10v5c0 1.5 2.2 3 5 3s5-1.5 5-3v-5"/><path d="M21 8v6"/>',
@@ -76,6 +80,7 @@ async function load() {
   S.programs.sort((a, b) => a.sort - b.sort);
   S.calls.sort((a, b) => b.call_date.localeCompare(a.call_date) || String(b.created_at).localeCompare(String(a.created_at)));
   S.kpis.sort((a, b) => b.week_start.localeCompare(a.week_start));
+  await loadHub();
 }
 // The School OS: only the signed-in person's own schools (the database allows no more; the demo is filtered here).
 async function loadOS() {
@@ -172,11 +177,12 @@ const busy = async (btn, fn) => { if (btn) btn.disabled = true; try { await fn()
 const go = h => { if (location.hash === '#' + h) draw(); else location.hash = h; };
 
 // ---------- shell ----------
-const NAV_MAM = [['clients', 'Clients'], ['actions', 'Actions'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['practice', 'Practice'], ['templates', 'Templates'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
-const PARENT = { school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice', tpl: 'clients' };
-const PARENT_SCHOOL = { tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
+const NAV_MAM = [['clients', 'Clients'], ['actions', 'Actions'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['hubadmin', 'Hub content'], ['practice', 'Practice'], ['templates', 'Templates'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
+const PARENT = { setup: 'clients', school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice', tpl: 'clients' };
+const PARENT_SCHOOL = { setup: 'hub', plans: 'hub', tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
 function shell(inner) {
-  const nav = isMam() ? NAV_MAM : [['school', 'My school'], ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
+  const nav = isMam() ? NAV_MAM : [['hub', 'My Hub'], ...(hubSchools('instructor_hub').length ? [['ihub', 'Instructor Hub']] : []), ...(hubSchools('admin_hub').length ? [['ahub', 'Admin Hub']] : []),
+    ['school', 'My school'], ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
   const on = isMam() ? (PARENT[S.view] || S.view) : (PARENT_SCHOOL[S.view] || S.view);
   const overdue = isMam() ? S.actions.filter(isOverdue).length : 0, asking = isMam() ? S.requests.filter(r => r.status === 'pending').length : 0;
   const demoBar = DB.demo ? `<div class="demo">Demo: sample schools and people, stored in this browser only. Nothing is sent.
@@ -184,7 +190,7 @@ function shell(inner) {
     <button data-act="demo-reset">Reset demo</button></div>` : '';
   // Phones: a top bar with the page name, a tab bar with the main pages, and "More" for the rest and the account.
   const badge = k => k === 'actions' && overdue ? overdue : k === 'courses' && asking ? asking : 0;
-  const SHORT = { bm: 'Mastery', connections: 'Connect' };
+  const SHORT = { bm: 'Mastery', connections: 'Connect', ihub: 'Instructors', ahub: 'Front desk', hubadmin: 'Hub' };
   const tabs = nav.slice(0, 4), rest = nav.slice(4), restBadge = rest.some(([k]) => badge(k));
   const here = (nav.find(([k]) => k === on) || [, 'MAM Hub'])[1];
   const mobile = `<header class="mtop"><img src="img/icon.svg" alt=""><b>${esc(here)}</b></header>
@@ -232,7 +238,7 @@ function vClients() {
     </a>`;
   }).join('');
   return head('Clients', 'Every client school, its health, its last call and its open actions. Schools that need attention come first.', '<button class="btn pri" data-act="school-new">Add a school</button>') +
-    `<div class="kpis">${kpis.map(([n, t, h]) => `<${h ? `a href="${h}"` : 'div'} class="kpi"><b>${n}</b><span>${t}</span></${h ? 'a' : 'div'}>`).join('')}</div>
+    `<div class="kpis">${kpis.map(([n, t, h]) => `<${h ? `a href="${h}"` : 'div'} class="kpi"><b>${n}</b><span>${t}</span></${h ? 'a' : 'div'}>`).join('')}</div>${monthCard()}
     <div class="card"><div class="row between filters">
       <div class="seg" role="group" aria-label="Show">${Object.entries({ active: 'Active', paused: 'Paused', ended: 'Ended', all: 'All' }).map(([k, t]) => `<button data-act="filter" data-v="${k}" class="${S.filter === k ? 'on' : ''}">${t}</button>`).join('')}</div>
       <input type="search" placeholder="Search schools, owners, cities" value="${esc(S.q)}" data-act="search" aria-label="Search">
@@ -281,6 +287,7 @@ function vSchool(id) {
     ${s.connection === 'native' ? osMamCard(id) : ''}
     <div class="grid two gap-top">${bmCard(id)}${trainingCard(id)}</div>
     <div class="gap-top">${billingCard(id, true)}</div>
+    <div class="gap-top">${sysCard(id)}</div>
     <div class="grid two gap-top">
       <div class="card stack"><h2>Coaching calls</h2><div class="list">${callsOf(id).map(cl => `<a class="item tap" href="#call/${cl.id}">
           <span class="grow"><span class="t">${esc(fmtD(cl.call_date))}</span><span class="s">${esc((S._p[cl.coach_id] || {}).name || '')}${cl.summary ? ' · ' + esc(cl.summary.split('\n')[0]).slice(0, 110) : ''}</span></span>
@@ -403,7 +410,7 @@ function schoolForm(s = {}) {
       <label>Status<select name="status">${opts(STATUS, s.status || 'active')}</select></label></div>
     <div class="two"><label>Coach<select name="coach_id"><option value="">No coach yet</option>${coaches.map(p => `<option value="${p.id}"${p.id === s.coach_id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
       <label>Business Mastery week<input type="number" min="1" name="bm_week" value="${esc(s.bm_week || '')}"></label></div>
-    <label>Connected system<select name="connection">${opts(CONN, s.connection || 'none')}</select></label>
+    <label>Connected system<select name="connection">${opts(s.connection === 'native' ? CONN : { none: CONN.none, ama_os: CONN.ama_os, ada_hub: CONN.ada_hub }, s.connection || 'none')}</select></label>
     <label>Notes<textarea name="notes" rows="3">${esc(s.notes)}</textarea></label>
     <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div>
   </form>`;
@@ -544,6 +551,7 @@ function accessOf(pid, cid) {
   if (p && p.mam_role) return 'mam';
   if (!c.published) return null;
   const e = enrolOf(pid, cid); if (liveEnrol(e)) return e.source;
+  if (c.hub && schoolsOf(pid).some(x => x.s.status !== 'ended' && hasSys(x.s.id, c.hub + '_hub'))) return 'hub'; // as can_take() in 0011
   return c.included_platinum && atPlatinum(pid) ? 'platinum' : null;
 }
 function progressOf(pid, cid) {
@@ -602,6 +610,9 @@ function courseForm(c = {}) {
     <label>What it’s about<textarea name="summary" rows="3">${esc(c.summary || '')}</textarea></label>
     <div class="two"><label>Program<select name="program_key"><option value="">None</option>${S.programs.map(p => `<option value="${p.key}"${p.key === c.program_key ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
       <label>Quiz pass mark (%)<input type="number" min="1" max="100" name="pass_mark" value="${esc(c.pass_mark || 80)}"></label></div>
+    <div class="two"><label>Training path in<select name="hub">${opts({ '': 'Neither hub', instructor: 'Instructor Hub', admin: 'Admin Hub' }, c.hub || '')}</select></label>
+      <label>Level<select name="level">${opts({ '': '–', 1: 'Level 1', 2: 'Level 2', 3: 'Level 3', 4: 'Level 4', 5: 'Level 5' }, String(c.level || ''))}</select></label></div>
+    <p class="muted small">A course in a hub’s training path can be taken by everyone at a school with that hub.</p>
     <label class="check"><input type="checkbox" name="certificate" ${c.certificate !== false ? 'checked' : ''}> Certificate when finished</label>
     <label class="check"><input type="checkbox" name="included_platinum" ${c.included_platinum ? 'checked' : ''}> Included with Platinum: everyone at an active Platinum school can take it</label>
     <label class="check"><input type="checkbox" name="published" ${c.published ? 'checked' : ''}> Published: people with access can take it</label>
@@ -909,6 +920,10 @@ function bprodForm(p) {
     <label>Name here<input name="label" required value="${esc(p.label || '')}" placeholder="Platinum, yearly"></label>
     <div class="grid two"><label>Pays for (program)<select name="program_key"><option value="">–</option>${(S.programs || []).map(x => `<option value="${x.key}"${x.key === p.program_key ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>
       <label>Gives the buyer this course<select name="course_id"><option value="">–</option>${S.courses.map(c => `<option value="${c.id}"${c.id === p.course_id ? ' selected' : ''}>${esc(c.title)}</option>`).join('')}</select></label></div>
+    <label>What it gives, as schools see it on their Plans page<input name="blurb" maxlength="300" value="${esc(p.blurb || '')}"></label>
+    <div class="grid two"><label>Free trial (days, 0 for none)<input type="number" min="0" max="60" name="trial_days" value="${esc(p.trial_days ?? 0)}"></label>
+      <label>Only for this school (a founding price)<select name="school_id"><option value="">Every school</option>${S.schools.map(x => `<option value="${x.id}"${x.id === p.school_id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label></div>
+    <p class="muted small">Stripe prices with a program show on schools’ Plans page, so owners can start them themselves.</p>
     <label class="check"><input type="checkbox" name="active"${p.active !== false ? ' checked' : ''}> <span>In use</span></label>
     <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
 }
@@ -1266,15 +1281,438 @@ function vMySchool() {
     }).join('');
 }
 
+// ---------- MAM Hub version 1: the hub map, setup wizard, Instructor Hub, Admin Hub, plans (Mark's brief, Dec 2026) ----------
+// Staff details only: nothing here holds student or family data. Every school's content is its own copy, changed by its owner.
+const TIER = { included: 'Included with Business Mastery', core: 'Core upgrade', dfy: 'Done-for-you upgrade', live: 'Live training, run by MAM' };
+const BUILT = { hub: sid => '#school', instructor_hub: sid => '#ihub/' + sid, admin_hub: sid => '#ahub/' + sid, sales_lab: () => '#practice', instructor_academy: () => '#learn', mentoring: () => '#school' };
+const IMET = [['classes', 'Classes taught'], ['trial_classes', 'Trial classes taught'], ['trial_joins', 'Trial students who joined'], ['retention_calls', 'Absent students called'], ['parent_chats', 'Parent conversations'], ['training_mins', 'Minutes of training done']];
+const AMET = [['leads', 'New leads'], ['booked', 'Trials booked'], ['showed', 'Trials that came'], ['joined', 'Joined'], ['holds_saved', 'Holds and cancels saved'], ['calls', 'Follow-up calls made']];
+const RATES = [['booked', 'leads', 'Leads booked'], ['showed', 'booked', 'Trials that came'], ['joined', 'showed', 'Trials who joined']];
+const BENCH = 80; // MAM's 80/80/80, shown as the industry benchmark
+const CHANNEL = { phone: 'Phone', sms: 'SMS', email: 'Email' };
+const KIND = { lesson: 'lesson plans', script: 'scripts', check: 'checklist' };
+const BELTS = ['White', 'Yellow', 'Orange', 'Green', 'Blue', 'Purple', 'Brown', 'Red', 'Black'];
+const HELP = {
+  hub: 'Your MAM Hub. The middle is what you get with Business Mastery. Lit modules are switched on for your school; open them from here. The rest are upgrades: tap one to see what it does.',
+  setup: 'About 20 minutes. Your school’s name and colours, your programs and belt ranks, your staff, then send each of them an invite. You can change any of it later.',
+  ihub: 'Lesson plans you can change to suit your style, the instructor training path, and each instructor’s weekly scorecard against the targets you set.',
+  ahub: 'Today’s front desk checklist, your script library with your school’s details filled in, the front desk training path, and the weekly front desk scorecard.',
+  plans: 'Start a free trial or change your plan. Payment happens on Stripe’s own page, and you can cancel from Manage billing at any time.'
+};
+const helpBtn = k => `<button class="btn sm" data-act="help" data-k="${k}" aria-label="How this page works">?</button>`;
+
+async function loadHub() {
+  const mine = new Set(S.sp.filter(x => x.person_id === S.me.id).map(x => x.school_id)), own = r => isMam() || mine.has(r.school_id);
+  const [sys, ss, rq, ps, setup, items, ticks, kpis, targets, prods] = await Promise.all([DB.all('hub_systems'), DB.all('school_systems'), DB.all('system_requests'),
+    DB.all('program_systems'), DB.all('school_setup'), DB.all('hub_items'), DB.all('hub_ticks', { gte: { day: addDays(today(), -2) } }),
+    DB.all('hub_kpis', { gte: { week_start: addDays(monday(), -7 * 12) } }), DB.all('hub_targets'), isMam() ? Promise.resolve([]) : DB.all('billing_products')]);
+  S.hubSys = sys.filter(h => h.active || isMam()).sort((a, b) => a.sort - b.sort); S.schoolSys = ss.filter(own); S.sysReq = rq.filter(own); S.progSys = ps;
+  S.setup = setup.filter(own); S.ticks = ticks.filter(own); S.targets = targets.filter(own);
+  const lead = sid => isMam() || ['owner', 'admin'].includes(schoolRole(sid));
+  S.hkpis = kpis.filter(k => own(k) && (lead(k.school_id) || k.person_id === S.me.id || k.person_id === null));
+  S.items = items.filter(i => (i.school_id ? own(i) : isMam() || i.published));
+  S.plans = isMam() ? [] : prods.filter(p => p.active && p.provider === 'stripe' && p.program_key && (!p.school_id || mine.has(p.school_id)));
+  S.sysNow = {};
+  if (isMam() || DB.demo) S.schools.forEach(s => { S.sysNow[s.id] = sysCalc(s.id); });
+  else await Promise.all([...mine].map(async sid => { S.sysNow[sid] = Object.fromEntries((await DB.rpc('school_systems_now', { p_school: sid }) || []).map(r => [r.system_key, { has: r.has, why: r.why }])); }));
+  if (!isMam()) S.items = S.items.filter(i => !i.school_id || hasSys(i.school_id, i.kind === 'lesson' ? 'instructor_hub' : 'admin_hub'));
+}
+// What has_system() in the database works out (0010 and 0011), for MAM's screens and the demo.
+function sysCalc(sid) {
+  const s = S._s[sid]; if (!s) return {};
+  const live = b => b.school_id === sid && ['active', 'trialing', 'past_due'].includes(b.status);
+  return Object.fromEntries(S.hubSys.filter(h => h.active).map(h => {
+    const row = S.schoolSys.find(x => x.school_id === sid && x.system_key === h.key);
+    const paid = (S.subs || []).some(b => live(b) && (b.program_key === h.program_key || S.progSys.some(p => p.system_key === h.key && p.program_key === b.program_key)));
+    const why = row ? (row.switched_on ? 'switched on by MAM' : 'switched off by MAM') : h.tier === 'included' ? 'included' : h.in_platinum && s.plan === 'platinum' ? 'part of Platinum' : paid ? 'paid for' : null;
+    return [h.key, { has: s.status !== 'ended' && (row ? row.switched_on : !!why), why }];
+  }));
+}
+const hasSys = (sid, key) => !!(((S.sysNow || {})[sid] || {})[key] || {}).has;
+const setupOf = sid => (S.setup || []).find(x => x.school_id === sid);
+const brandOf = sid => ((setupOf(sid) || {}).brand_name) || (S._s[sid] || {}).name || '';
+const itemsOf = (sid, kind) => (S.items || []).filter(i => i.school_id === sid && i.kind === kind && !i.archived).sort((a, b) => a.section.localeCompare(b.section) || a.sort - b.sort || a.title.localeCompare(b.title));
+const templatesOf = kind => (S.items || []).filter(i => !i.school_id && i.kind === kind && !i.archived).sort((a, b) => a.section.localeCompare(b.section) || a.sort - b.sort);
+const newTemplates = (sid, kind) => templatesOf(kind).filter(t => t.published && !(S.items || []).some(i => i.school_id === sid && i.source_id === t.id));
+const leads = sid => isMam() || ['owner', 'admin'].includes(schoolRole(sid));
+const hubCourses = hub => S.courses.filter(c => c.hub === hub && (c.published || isMam())).sort((a, b) => (a.level || 0) - (b.level || 0) || a.sort - b.sort);
+const groupBy = (list, f) => list.reduce((m, x) => { (m[f(x)] = m[f(x)] || []).push(x); return m; }, {});
+// Schools this person can open a hub at (owners/admins: both hubs; instructors: the Instructor Hub; front desk: the Admin Hub).
+const HUBROLE = { instructor_hub: ['owner', 'admin', 'instructor'], admin_hub: ['owner', 'admin', 'desk'] };
+const hubSchools = key => (isMam() ? [] : schoolsOf(S.me.id).filter(x => x.s.status !== 'ended' && hasSys(x.s.id, key) && HUBROLE[key].includes(x.role)).map(x => x.s));
+const pickSchool = (list, sid) => list.find(s => s.id === sid) || list[0];
+const schoolSwitch = (list, sid, view) => list.length > 1 ? `<div class="seg">${list.map(s => `<a class="${s.id === sid ? 'on' : ''}" href="#${view}/${s.id}">${esc(brandOf(s.id))}</a>`).join('')}</div>` : '';
+
+// ---------- the hub map ----------
+function vHub(arg) {
+  const list = schoolsOf(S.me.id).map(x => x.s).filter(s => s.status !== 'ended');
+  if (!list.length) return head('My Hub') + '<div class="card"><p>You’re not linked to a school yet. Your school’s owner adds you from their hub.</p></div>';
+  const s = pickSchool(list, arg), sid = s.id, st = setupOf(sid), owner = leads(sid);
+  const node = h => {
+    const on = hasSys(sid, h.key), link = on && BUILT[h.key] ? BUILT[h.key](sid) : '';
+    const asked = S.sysReq.some(r => r.school_id === sid && r.system_key === h.key && r.status === 'open');
+    const state = on ? (link ? 'Open' : 'Switched on: MAM is setting it up') : asked ? 'You asked about this' : TIER[h.tier];
+    return link ? `<a class="hnode on ${h.tier}" href="${link}"><b>${esc(h.name)}</b><span>${esc(h.blurb)}</span><em>${esc(state)}</em></a>`
+      : `<button class="hnode ${on ? 'on' : 'off'} ${h.tier}" data-act="sys-info" data-school="${sid}" data-k="${h.key}"><b>${esc(h.name)}</b><span>${esc(h.blurb)}</span><em>${esc(state)}</em></button>`;
+  };
+  const by = t => S.hubSys.filter(h => h.active && h.tier === t);
+  const brain = S.hubSys.find(h => h.key === 'hub');
+  return head('My Hub', esc(brandOf(sid)), `${schoolSwitch(list, sid, 'hub')}${owner ? `<a class="btn" href="#plans/${sid}">Plans and billing</a>` : ''}${helpBtn('hub')}`) +
+    (owner && (!st || !st.done_at) ? `<div class="nudge row between"><span>Finish setting up your school: step ${st ? st.step : 1} of 6. About 20 minutes all up.</span><a class="btn pri" href="#setup/${sid}">${st && st.step > 1 ? 'Carry on' : 'Start setup'}</a></div>` : '') +
+    `<div class="hubmap">
+      <div class="hrow core">${by('core').map(node).join('')}</div>
+      <div class="hbrain"><a class="brain" href="#school"><img src="img/icon.svg" alt=""><b>MAM Hub</b><span>${esc(brain ? brain.blurb : '')}</span><em>Included with Business Mastery</em></a>
+        <div class="hcrm"><b>Your CRM</b><span>Plugs in. Not built or run by MAM.</span></div></div>
+      <div class="hgrid">${by('dfy').map(node).join('')}</div>
+      <h3 class="hlabel">The people side: live training by MAM</h3>
+      <div class="hrow live">${by('live').map(node).join('')}</div>
+    </div>
+    <p class="muted small">Systems run the school. Trained people run the systems.</p>
+    ${owner ? `<div class="gap-top">${trainedCard(sid)}</div>` : ''}`;
+}
+function sysInfo(sid, key) {
+  const h = S.hubSys.find(x => x.key === key), on = hasSys(sid, key), asked = S.sysReq.find(r => r.school_id === sid && r.system_key === key && r.status === 'open');
+  const plan = S.plans.find(p => p.program_key === h.program_key || S.progSys.some(x => x.system_key === key && x.program_key === p.program_key));
+  modal(h.name, `<div class="stack"><p>${esc(h.blurb)}</p><p class="muted small">${esc(TIER[h.tier])}${on ? ' · switched on for your school' : ''}</p>
+    ${on ? '<p>It’s switched on for your school. MAM is still building this module; it will show here as soon as it’s ready.</p>'
+      : asked ? '<p>You’ve asked MAM about this. They’ll be in touch.</p>'
+      : leads(sid) ? `<div class="row">${plan ? `<a class="btn pri" href="#plans/${sid}">See plans</a>` : ''}<button class="btn${plan ? '' : ' pri'}" data-act="sys-ask" data-school="${sid}" data-k="${key}">Ask MAM about this</button></div>`
+      : '<p class="muted">Ask your school’s owner about adding this.</p>'}</div>`);
+}
+
+// ---------- owner view: who is trained across both hubs ----------
+function trainedCard(sid) {
+  const cs = [...hubCourses('instructor'), ...hubCourses('admin')].filter(c => hasSys(sid, c.hub + '_hub') && c.published);
+  const team = teamOf(sid);
+  if (!cs.length) return `<div class="card stack"><h2>Who’s trained</h2><div class="empty">The training paths show here once MAM publishes them.</div></div>`;
+  const cell = (p, c) => { const pr = progressOf(p.id, c.id); return `<td>${pr.cert ? '<b class="ok">Done</b>' : pr.started ? `${bar(pr.pct)} ${pr.pct}%` : '<span class="muted">Not started</span>'}</td>`; };
+  return `<div class="card stack"><h2>Who’s trained</h2><div class="tablewrap"><table class="nums learners"><thead><tr><th>Person</th><th>Role</th>${cs.map(c => `<th>${esc(c.title)}${c.level ? ` <small>L${c.level}</small>` : ''}</th>`).join('')}</tr></thead>
+    <tbody>${team.map(x => `<tr><td>${esc(x.p.name)}</td><td>${esc(SROLE[x.role])}</td>${cs.map(c => cell(x.p, c)).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+}
+
+// ---------- setup wizard ----------
+const STEPS = ['Your school', 'Programs', 'Belt ranks', 'Staff', 'Invites', 'Your plan'];
+function vSetup(sid) {
+  const s = S._s[sid];
+  if (!s || !leads(sid)) return head('Setup', '', '', ['hub', 'My Hub']) + '<div class="card"><p>Only the school’s owner can set it up.</p></div>';
+  const st = setupOf(sid) || { school_id: sid, brand_name: s.name, colour: '#d4f53c', programs: [], step: 1 };
+  const n = Math.min(6, Math.max(1, Number(S.setupStep || (st.done_at ? 1 : st.step) || 1)));
+  const progs = st.programs || [];
+  const dots = `<ol class="steps">${STEPS.map((t, i) => `<li class="${i + 1 === n ? 'on' : i + 1 < (st.step || 1) || st.done_at ? 'done' : ''}"><button data-act="setup-go" data-n="${i + 1}">${i + 1}. ${t}</button></li>`).join('')}</ol>`;
+  const nav = (label = 'Save and carry on') => `<div class="row"><button class="btn pri" type="submit">${label}</button>${n > 1 ? `<button class="btn" type="button" data-act="setup-go" data-n="${n - 1}">Back</button>` : ''}</div>`;
+  let body = '';
+  if (n === 1) body = `<form data-form="setup1" data-id="${sid}" class="stack">
+      <label>Your school’s name, as your staff see it<input name="brand_name" required maxlength="120" value="${esc(st.brand_name || s.name)}"></label>
+      <label>Logo (a link to the image, starting with https://)<input name="logo_url" type="url" value="${esc(st.logo_url || '')}" placeholder="https://"></label>
+      <label>Your colour<input name="colour" type="color" value="${esc(st.colour || '#d4f53c')}"></label>${nav()}</form>`;
+  if (n === 2) body = `<form data-form="setup2" data-id="${sid}" class="stack"><p class="muted small">Each program you run, and the ages it’s for. Leave rows empty if you don’t need them.</p>
+      ${[...progs, ...Array(Math.max(2, 8 - progs.length)).fill({})].slice(0, 8).map((p, i) => `<div class="two"><label>Program ${i + 1}<input name="name${i}" value="${esc(p.name || '')}" placeholder="${['Little Dragons', 'Kids Karate', 'Teens', 'Adults'][i] || ''}"></label>
+        <label>Ages<input name="ages${i}" value="${esc(p.ages || '')}" placeholder="${['3 to 5', '6 to 12', '13 to 17', '18+'][i] || ''}"></label></div>`).join('')}${nav()}</form>`;
+  if (n === 3) body = progs.length ? `<form data-form="setup3" data-id="${sid}" class="stack"><p class="muted small">One rank per line, lowest first.</p>
+      ${progs.map((p, i) => `<label>${esc(p.name)}<textarea name="belts${i}" rows="5">${esc((p.belts || []).join('\n'))}</textarea></label>
+        <div><button class="link" type="button" data-act="setup-belts" data-i="${i}">Use a common set</button></div>`).join('')}${nav()}</form>`
+    : `<p>Add your programs first.</p><button class="btn pri" data-act="setup-go" data-n="2">Back to programs</button>`;
+  if (n === 4) body = `<div class="stack"><div class="list">${teamOf(sid).map(x => `<div class="item"><span class="grow"><span class="t">${esc(x.p.name)}</span><span class="s">${esc([x.p.email, x.p.mobile].filter(Boolean).join(' · '))}</span></span>${pill(SROLE[x.role])}
+        ${x.role !== 'owner' && x.p.id !== S.me.id ? `<button class="link" data-act="staff-remove" data-school="${sid}" data-person="${x.p.id}">Take off</button>` : ''}</div>`).join('')}</div>
+      <form data-form="staff" data-id="${sid}" class="stack card"><h3>Add someone</h3><div class="two"><label>Name<input name="name" required></label><label>Role<select name="role">${opts({ instructor: 'Instructor', desk: 'Front desk', admin: 'Admin (can change everything)' }, 'instructor')}</select></label></div>
+        <div class="two"><label>Email (they sign in with it)<input name="email" type="email" required></label><label>Mobile<input name="mobile" type="tel"></label></div>
+        <div><button class="btn" type="submit">Add to the team</button></div></form>
+      <div class="row"><button class="btn pri" data-act="setup-next" data-id="${sid}" data-n="5">Carry on to invites</button><button class="btn" data-act="setup-go" data-n="3">Back</button></div></div>`;
+  if (n === 5) { const staff = teamOf(sid).filter(x => x.p.id !== S.me.id);
+    body = `<div class="stack"><p class="muted small">Send each person their invite from your own phone or email. They sign in with the email you added.</p>
+      <div class="list">${staff.map(x => { const msg = inviteText(sid, x.p); return `<div class="item"><span class="grow"><span class="t">${esc(x.p.name)}</span><span class="s">${esc(SROLE[x.role])} · ${esc(x.p.email)}</span></span>
+        ${x.p.mobile ? `<a class="btn sm" href="sms:${esc(x.p.mobile.replace(/[^\d+]/g, ''))}?&body=${encodeURIComponent(msg)}">Text invite</a>` : ''}
+        <a class="btn sm" href="mailto:${esc(x.p.email)}?subject=${encodeURIComponent('You’re on the team at ' + brandOf(sid))}&body=${encodeURIComponent(msg)}">Email invite</a>
+        <button class="btn sm" data-act="copy" data-text="${esc(msg)}">Copy</button></div>`; }).join('') || '<div class="empty">Add your staff first.</div>'}</div>
+      <div class="row"><button class="btn pri" data-act="setup-next" data-id="${sid}" data-n="6">Carry on</button><button class="btn" data-act="setup-go" data-n="4">Back</button></div></div>`; }
+  if (n === 6) body = `<div class="stack">${plansList(sid)}<div class="row"><button class="btn pri" data-act="setup-finish" data-id="${sid}">Finish setup</button><button class="btn" data-act="setup-go" data-n="5">Back</button></div></div>`;
+  return head('Set up your school', esc(brandOf(sid)), helpBtn('setup'), ['hub', 'My Hub']) + `<div class="card stack">${dots}<h2>${n}. ${STEPS[n - 1]}</h2>${body}</div>`;
+}
+const inviteText = (sid, p) => `Hi ${p.name.split(' ')[0]}, ${S.me.name.split(' ')[0]} has added you to ${brandOf(sid)} on MAM Hub. Sign in with ${p.email} at ${location.origin}${location.pathname}`;
+
+// ---------- plans ----------
+function plansList(sid) {
+  const subs = subsOf(sid), live = subs.filter(b => ['active', 'trialing', 'past_due'].includes(b.status));
+  const has = key => live.some(b => b.program_key === key);
+  const rows = S.plans.filter(p => !p.school_id || p.school_id === sid);
+  return `${live.length ? `<div class="list">${live.map(b => `<div class="item"><span class="grow"><span class="t">${esc(progName(b.program_key))}</span><span class="s">${esc([b.status === 'trialing' ? 'Free trial' : (BSTAT[b.status] || [b.status])[0], b.amount_cents ? money(b) : '', b.current_period_end ? (b.cancel_at_period_end ? 'ends ' : 'renews ') + fmtD(b.current_period_end.slice(0, 10)) : ''].filter(Boolean).join(' · '))}</span></span></div>`).join('')}</div>
+      ${subs.some(b => b.provider === 'stripe') ? `<div><button class="btn" data-act="bill-portal" data-id="${sid}">Manage billing or cancel</button></div>` : ''}` : ''}
+    ${rows.length ? `<div class="plans">${rows.map(p => `<div class="plan${has(p.program_key) ? ' on' : ''}"><b>${esc(p.label)}</b>${p.blurb ? `<span>${esc(p.blurb)}</span>` : ''}
+        ${p.trial_days ? `<em>${p.trial_days}-day free trial</em>` : ''}${p.school_id ? '<em>Your founding-school price</em>' : ''}
+        ${has(p.program_key) ? pill('You have this', 'ok') : `<button class="btn pri" data-act="bill-link" data-id="${sid}" data-price="${esc(p.ref)}">${p.trial_days ? 'Start free trial' : 'Choose'}</button>`}</div>`).join('')}</div>`
+      : '<p class="muted">Your plan is set up with Martial Arts Mentors. Ask your coach if you’d like to add more.</p>'}`;
+}
+function vPlans(sid) {
+  const s = S._s[sid];
+  if (!s || !leads(sid)) return head('Plans and billing', '', '', ['hub', 'My Hub']) + '<div class="card"><p>Only the school’s owner can see billing.</p></div>';
+  return head('Plans and billing', esc(brandOf(sid)), helpBtn('plans'), ['hub', 'My Hub']) + `<div class="card stack">${plansList(sid)}
+    <p class="muted small">Payment happens on Stripe’s own page. No card details come to MAM Hub.</p></div>`;
+}
+
+// ---------- the two hubs ----------
+function hubPage(key, arg) {
+  const list = hubSchools(key), hub = key === 'instructor_hub' ? 'instructor' : 'admin', view = hub === 'instructor' ? 'ihub' : 'ahub';
+  const title = hub === 'instructor' ? 'Instructor Hub' : 'Admin Hub';
+  if (!list.length) return head(title) + '<div class="card"><p>Your school doesn’t have the ' + title + ' yet.</p></div>';
+  const s = pickSchool(list, arg), sid = s.id;
+  const tabs = hub === 'instructor' ? [['lessons', 'Lesson plans'], ['training', 'Training'], ['score', 'Scorecard']] : [['today', 'Today'], ['scripts', 'Scripts'], ['training', 'Training'], ['score', 'Scorecard']];
+  if (leads(sid)) tabs.push(['team', 'Team']);
+  const tk = view + 'Tab'; if (!tabs.some(([k]) => k === S[tk])) S[tk] = tabs[0][0];
+  const body = { lessons: () => lessonsTab(sid), today: () => todayTab(sid), scripts: () => scriptsTab(sid), training: () => trainingTab(sid, hub), score: () => scoreTab(sid, hub), team: () => teamTab(sid) }[S[tk]]();
+  return head(title, esc(brandOf(sid)), `${schoolSwitch(list, sid, view)}${helpBtn(view)}`) +
+    `<div class="seg ostabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${S[tk] === k}" class="${S[tk] === k ? 'on' : ''}" data-act="hub-tab" data-tk="${tk}" data-v="${k}">${t}</button>`).join('')}</div>
+    <div class="gap-top">${body}</div>`;
+}
+const vIHub = arg => hubPage('instructor_hub', arg);
+const vAHub = arg => hubPage('admin_hub', arg);
+function adoptBar(sid, kind) {
+  if (!leads(sid)) return '';
+  const fresh = newTemplates(sid, kind).length, have = itemsOf(sid, kind).length;
+  if (!fresh) return '';
+  return `<div class="nudge row between"><span>${have ? `MAM has ${plural(fresh, 'new one')} for your ${KIND[kind]}.` : `Start with MAM’s ${KIND[kind]} (${fresh}). They become yours to change.`}</span>
+    <button class="btn pri" data-act="hub-adopt" data-id="${sid}" data-k="${kind}">${have ? 'Add them' : 'Use MAM’s ' + KIND[kind]}</button></div>`;
+}
+function lessonsTab(sid) {
+  const ls = itemsOf(sid, 'lesson'), g = groupBy(ls, l => l.section || 'Other');
+  return adoptBar(sid, 'lesson') + (leads(sid) ? `<div class="row"><button class="btn" data-act="item-new" data-id="${sid}" data-k="lesson">Add a lesson plan</button></div>` : '') +
+    (Object.entries(g).map(([sec, xs]) => `<h3>${esc(sec)}</h3><div class="lessons">${xs.map(l => { const f = l.fields || {}; return `<div class="card lesson">
+      <div class="row between"><b>${esc(l.title)}</b>${leads(sid) ? `<button class="link" data-act="item-edit" data-id="${l.id}">Edit</button>` : ''}</div>
+      ${f.focus ? `<p class="small"><span class="muted">Focus</span> ${esc(f.focus)}</p>` : ''}
+      <dl class="facts">${[['Warm-up', f.warmup], ['Drills', f.drills], ['Game', f.game]].filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      ${l.body ? `<p class="pre small">${esc(l.body)}</p>` : ''}</div>`; }).join('')}</div>`).join('') || '<div class="card"><div class="empty">No lesson plans yet.</div></div>');
+}
+const fillMerge = (sid, text, prog) => text.replace(/\{school\}/g, brandOf(sid)).replace(/\{staff_name\}/g, S.me.name.split(' ')[0]).replace(/\{program\}/g, prog || '{program}');
+function scriptsTab(sid) {
+  const progs = ((setupOf(sid) || {}).programs || []).map(p => p.name).filter(Boolean), prog = progs.includes(S.scriptProg) ? S.scriptProg : progs[0] || '';
+  const ss = itemsOf(sid, 'script'), g = groupBy(ss, x => x.section || 'Other');
+  return adoptBar(sid, 'script') + `<div class="row between">${progs.length ? `<label class="row">Program <select data-act="script-prog">${progs.map(p => `<option${p === prog ? ' selected' : ''}>${esc(p)}</option>`).join('')}</select></label>` : '<span></span>'}
+      ${leads(sid) ? `<button class="btn" data-act="item-new" data-id="${sid}" data-k="script">Add a script</button>` : ''}</div>
+    <p class="muted small">Your school’s name, your name and the program are filled in. Words in {braces} are for you to fill in each time.</p>` +
+    (Object.entries(g).map(([sec, xs]) => `<h3>${esc(sec)}</h3><div class="list card">${xs.map(x => { const t = fillMerge(sid, x.body, prog); return `<details class="script"><summary><span class="grow t">${esc(x.title)}</span>${pill(CHANNEL[(x.fields || {}).channel] || 'Script')}</summary>
+      <p class="pre">${esc(t).replace(/\{[a-z_]+\}/g, m => `<mark>${m}</mark>`)}</p>
+      <div class="row"><button class="btn sm" data-act="copy" data-text="${esc(t)}">Copy</button>${leads(sid) ? `<button class="link" data-act="item-edit" data-id="${x.id}">Edit</button>` : ''}</div></details>`; }).join('')}</div>`).join('') || '<div class="card"><div class="empty">No scripts yet.</div></div>');
+}
+function todayTab(sid) {
+  const cs = itemsOf(sid, 'check'), d = today(), g = groupBy(cs, x => x.section || 'Other');
+  const ticksOf = id => S.ticks.filter(t => t.item_id === id && t.day === d);
+  const done = cs.filter(c => ticksOf(c.id).length).length;
+  return adoptBar(sid, 'check') + `<div class="card stack"><div class="row between"><h2>Today, ${esc(fmtD(d))}</h2><span class="muted">${done} of ${cs.length} done</span></div>${bar(cs.length ? Math.round(done / cs.length * 100) : 0)}
+    ${Object.entries(g).map(([sec, xs]) => `<h3>${esc(sec)}</h3><div class="checks">${xs.map(c => { const t = ticksOf(c.id), mine = t.some(x => x.person_id === S.me.id); return `<div class="hcheck${t.length ? ' done' : ''}">
+      <button class="tick" data-act="hub-tick" data-id="${c.id}" data-school="${sid}" aria-pressed="${mine}" aria-label="${esc(c.title)}">${t.length ? '✓' : ''}</button>
+      <span class="grow">${esc(c.title)}${t.length ? `<small class="muted"> · ${esc(t.map(x => (S._p[x.person_id] || {}).name || 'Someone').join(', '))}</small>` : ''}</span>
+      ${leads(sid) ? `<button class="link" data-act="item-edit" data-id="${c.id}">Edit</button>` : ''}</div>`; }).join('')}</div>`).join('') || '<div class="empty">No checklist yet.</div>'}
+    ${leads(sid) ? `<div><button class="btn sm" data-act="item-new" data-id="${sid}" data-k="check">Add to the checklist</button></div>` : ''}</div>`;
+}
+function trainingTab(sid, hub) {
+  const cs = hubCourses(hub).filter(c => c.published);
+  return `<div class="card stack"><h2>Your training path</h2><div class="list">${cs.map(c => { const pr = progressOf(S.me.id, c.id); return `<a class="item tap" href="#learn/${c.id}">
+      <span class="grow"><span class="t">${esc(c.title)}${c.level ? ` · Level ${c.level}` : ''}</span><span class="s">${esc(c.summary || '')}</span></span>
+      <span class="row">${bar(pr.pct)} ${pr.pct}%${pr.cert ? pill('Certified', 'ok') : ''}</span></a>`; }).join('') || '<div class="empty">MAM is finishing this training path.</div>'}</div>
+    ${hub === 'admin' ? '<p class="small">Practise enquiry calls, price questions and cancellation saves against an AI parent in <a href="#practice">Practice</a>.</p>' : ''}</div>`;
+}
+const metricsOf = hub => (hub === 'instructor' ? IMET : AMET);
+const targetOf = (sid, hub, m) => S.targets.find(t => t.school_id === sid && t.hub === hub && t.metric === m);
+const pctOfN = (a, b) => (b ? Math.round((a / b) * 100) : null);
+function scoreTab(sid, hub) {
+  const M = metricsOf(hub), wk = S.scoreWeek || monday(), lead = leads(sid);
+  const who = hub === 'admin' ? null : (lead && S.scorePerson ? S.scorePerson : S.me.id);
+  const cards = S.hkpis.filter(k => k.school_id === sid && k.hub === hub && (hub === 'admin' || k.person_id === who));
+  const cur = cards.find(k => k.week_start === wk) || { vals: {} };
+  const staff = teamOf(sid).filter(x => ['instructor', 'admin', 'owner'].includes(x.role));
+  const weeks = [...new Set(cards.map(k => k.week_start))].sort().reverse().slice(0, 8);
+  const hit = (m, v) => { const t = targetOf(sid, hub, m); return t && t.target != null && v != null ? (v >= t.target ? 'ok' : 'err') : ''; };
+  const rates = k => RATES.map(([a, b, t]) => { const p = pctOfN(k.vals[a] || 0, k.vals[b] || 0); return `<td class="${p == null ? '' : p >= BENCH ? 'ok' : 'err'}">${p == null ? '–' : p + '%'}</td>`; }).join('');
+  return `<div class="card stack"><div class="row between"><h2>${hub === 'admin' ? 'Front desk numbers' : who === S.me.id ? 'Your numbers' : 'Numbers for ' + esc((S._p[who] || {}).name || '')}</h2>
+      <div class="row">${hub === 'instructor' && lead ? `<select data-act="score-person" aria-label="Whose card">${staff.map(x => `<option value="${x.p.id}"${x.p.id === who ? ' selected' : ''}>${esc(x.p.name)}</option>`).join('')}</select>` : ''}
+        <select data-act="score-week" aria-label="Week">${[0, 1, 2, 3].map(i => addDays(monday(), -7 * i)).map(w => `<option value="${w}"${w === wk ? ' selected' : ''}>Week of ${esc(fmtShort(w))}</option>`).join('')}</select></div></div>
+    <form data-form="score" data-id="${sid}" data-hub="${hub}" data-person="${who || ''}" data-week="${wk}" class="stack"><div class="numgrid">${M.map(([k, t]) => { const tg = targetOf(sid, hub, k);
+      return `<label>${esc(t)}<input type="number" min="0" step="1" inputmode="numeric" name="${k}" value="${cur.vals[k] ?? ''}">${tg && tg.target != null ? `<small class="muted">Target ${tg.target}${tg.reward ? ' · ' + esc(tg.reward) : ''}</small>` : ''}</label>`; }).join('')}</div>
+      <div class="row"><button class="btn pri" type="submit">Save the week</button>${lead ? `<button class="btn" type="button" data-act="targets" data-id="${sid}" data-hub="${hub}">Set targets</button>` : ''}</div></form></div>
+    <div class="card stack gap-top"><h2>The last 8 weeks</h2>${weeks.length ? `<div class="tablewrap"><table class="nums"><thead><tr><th>Week</th>${M.map(([, t]) => `<th>${esc(t)}</th>`).join('')}${hub === 'admin' ? RATES.map(r => `<th>${r[2]}</th>`).join('') : ''}</tr></thead>
+      <tbody>${weeks.map(w => { const k = cards.find(x => x.week_start === w); return `<tr><td>${esc(fmtShort(w))}</td>${M.map(([m]) => `<td class="${hit(m, k.vals[m])}">${k.vals[m] ?? '–'}</td>`).join('')}${hub === 'admin' ? rates(k) : ''}</tr>`; }).join('')}</tbody></table></div>
+      ${hub === 'admin' ? `<p class="muted small">Industry benchmark: ${BENCH}% of leads book a trial, ${BENCH}% of trials come, ${BENCH}% of those join.</p>` : ''}` : '<div class="empty">No weeks yet.</div>'}</div>`;
+}
+function teamTab(sid) {
+  return trainedCard(sid) + `<div class="card stack gap-top"><div class="row between"><h2>Team</h2><button class="btn sm" data-act="setup-go" data-school="${sid}" data-n="4">Add or invite staff</button></div>
+    <div class="list">${teamOf(sid).map(x => { const last = S.hkpis.filter(k => k.school_id === sid && k.person_id === x.p.id).map(k => k.week_start).sort().pop(); return `<div class="item"><span class="grow"><span class="t">${esc(x.p.name)}</span><span class="s">${esc(SROLE[x.role])}${last ? ' · last scorecard ' + esc(fmtShort(last)) : ''}</span></span></div>`; }).join('')}</div></div>`;
+}
+function itemForm(it) {
+  const f = it.fields || {}, sid = it.school_id, tpl = !sid, progs = sid ? ((setupOf(sid) || {}).programs || []).map(p => p.name) : [];
+  const secs = [...new Set((S.items || []).filter(i => i.kind === it.kind && i.school_id === sid).map(i => i.section))];
+  modal((it.id ? 'Edit ' : 'Add ') + ({ lesson: 'lesson plan', script: 'script', check: 'checklist item' }[it.kind]), `<form data-form="item" data-id="${it.id || ''}" data-school="${sid || ''}" data-k="${it.kind}" class="stack">
+    <div class="two"><label>${it.kind === 'lesson' ? 'Program or age group' : it.kind === 'script' ? 'Category' : 'Part of the day'}<input name="section" list="secs" value="${esc(it.section || '')}"><datalist id="secs">${[...progs, ...secs].map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>
+      <label>Title<input name="title" required maxlength="200" value="${esc(it.title || '')}"></label></div>
+    ${it.kind === 'lesson' ? `<div class="two"><label>Week<input type="number" min="1" max="52" name="week" value="${esc(f.week || '')}"></label><label>Focus<input name="focus" value="${esc(f.focus || '')}"></label></div>
+      <label>Warm-up<input name="warmup" value="${esc(f.warmup || '')}"></label><label>Drills<textarea name="drills" rows="2">${esc(f.drills || '')}</textarea></label><label>Game<input name="game" value="${esc(f.game || '')}"></label>
+      <label>Notes<textarea name="body" rows="3">${esc(it.body || '')}</textarea></label>` : ''}
+    ${it.kind === 'script' ? `<label>Channel<select name="channel">${opts(CHANNEL, f.channel || 'phone')}</select></label><label>Script<textarea name="body" rows="9" required>${esc(it.body || '')}</textarea></label>
+      <p class="muted small">Filled in for you: {school}, {staff_name}, {program}. Anything else in {braces} is filled in by whoever uses it. No emoji.</p>` : ''}
+    <label>Position<input type="number" name="sort" value="${esc(it.sort ?? 0)}"></label>
+    ${tpl ? `<label class="check"><input type="checkbox" name="published"${it.published ? ' checked' : ''}> Published: schools with this hub can use it</label>` : ''}
+    <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button>${it.id ? `<button class="btn" type="button" data-act="item-archive" data-id="${it.id}">Remove</button>` : ''}</div></form>`, true);
+}
+
+// ---------- MAM: hub content, systems and requests ----------
+function vHubAdmin() {
+  const tabs = [['lesson', 'Lesson plans'], ['script', 'Scripts'], ['check', 'Checklist'], ['systems', 'Systems'], ['requests', 'Requests']];
+  if (!tabs.some(([k]) => k === S.haTab)) S.haTab = 'lesson';
+  const open = S.sysReq.filter(r => r.status === 'open');
+  const adm = isMamAdmin(), k = S.haTab;
+  let body;
+  if (['lesson', 'script', 'check'].includes(k)) {
+    const ts = templatesOf(k), g = groupBy(ts, t => t.section || 'Other');
+    body = `${adm ? `<div class="row"><button class="btn" data-act="item-new" data-id="" data-k="${k}">Add one</button>${!(S.items || []).some(i => !i.school_id) ? '<button class="btn pri" data-act="starter-load">Load MAM’s starter drafts</button>' : ''}</div>` : ''}
+      ${Object.entries(g).map(([sec, xs]) => `<h3>${esc(sec)}</h3><div class="card list">${xs.map(t => `<div class="item"><span class="grow"><span class="t">${esc(t.title)}</span><span class="s">${esc(t.kind === 'script' ? CHANNEL[(t.fields || {}).channel] || '' : t.kind === 'lesson' ? (t.fields || {}).focus || '' : '')} · used by ${(S.items || []).filter(i => i.source_id === t.id).length}</span></span>
+        ${t.published ? pill('Published', 'ok') : pill('Draft', 'warn')}${adm ? `<button class="link" data-act="item-edit" data-id="${t.id}">Edit</button>` : ''}</div>`).join('')}</div>`).join('') || '<div class="card"><div class="empty">None yet.</div></div>'}
+      <p class="muted small">Schools copy published ones into their hub and change them as they like. Changing one here doesn’t change schools’ copies; new ones show up for them to add.</p>`;
+  } else if (k === 'systems') {
+    body = `<div class="card"><div class="tablewrap"><table class="nums"><thead><tr><th>Module</th><th>Type</th><th>Paid for by</th><th>With Platinum</th><th>Schools with it</th><th></th></tr></thead><tbody>
+      ${S.hubSys.map(h => `<tr><td><b>${esc(h.name)}</b>${h.active ? '' : ' ' + pill('Hidden')}<br><span class="muted small">${esc(h.blurb)}</span></td><td>${esc(TIER[h.tier])}</td>
+        <td>${esc([h.program_key, ...S.progSys.filter(p => p.system_key === h.key).map(p => p.program_key)].filter(Boolean).map(progName).filter((x, i, a) => a.indexOf(x) === i).join(', ') || '–')}</td>
+        <td>${h.in_platinum ? 'Yes' : '–'}</td><td>${S.schools.filter(s => hasSys(s.id, h.key)).length}</td><td>${adm ? `<button class="link" data-act="sys-edit" data-k="${h.key}">Edit</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
+  } else {
+    body = `<div class="card list">${open.map(r => `<div class="item"><span class="grow"><span class="t">${esc((S._s[r.school_id] || {}).name)} asked about ${esc((S.hubSys.find(h => h.key === r.system_key) || {}).name)}</span>
+      <span class="s">${esc([(S._p[r.person_id] || {}).name, ago(r.created_at), r.message].filter(Boolean).join(' · '))}</span></span><a class="btn sm" href="#school/${r.school_id}">Open school</a><button class="btn sm" data-act="req-done" data-id="${r.id}">Done</button></div>`).join('') || '<div class="empty">No open requests.</div>'}</div>`;
+  }
+  return head('Hub content', 'What schools get in their MAM Hub: the templates behind each module, which modules exist, and who’s asked about one.') +
+    `<div class="seg ostabs" role="tablist">${tabs.map(([t, l]) => `<button role="tab" aria-selected="${k === t}" class="${k === t ? 'on' : ''}" data-act="ha-tab" data-v="${t}">${l}${t === 'requests' && open.length ? ` <b class="count">${open.length}</b>` : ''}</button>`).join('')}</div><div class="gap-top">${body}</div>`;
+}
+function sysCard(sid) {
+  const now = S.sysNow[sid] || {}, st = setupOf(sid), adm = isMamAdmin();
+  return `<div class="card stack"><div class="row between"><h2>Hub modules</h2><span class="muted small">${st ? (st.done_at ? 'Setup finished ' + esc(ago(st.done_at)) : 'Setup at step ' + st.step + ' of 6') : 'Setup not started'}</span></div>
+    <div class="list">${S.hubSys.filter(h => h.active).map(h => { const x = now[h.key] || {}, asked = S.sysReq.find(r => r.school_id === sid && r.system_key === h.key && r.status === 'open');
+      return `<div class="item"><span class="grow"><span class="t">${esc(h.name)}</span><span class="s">${esc(TIER[h.tier])}${x.why ? ' · ' + esc(x.why) : ''}${asked ? ' · asked about it' : ''}</span></span>
+        ${x.has ? pill('On', 'ok') : pill('Off')}${adm && h.tier !== 'included' ? `<button class="link" data-act="sys-set" data-school="${sid}" data-k="${h.key}" data-on="${x.has ? '0' : '1'}">${x.has ? 'Switch off' : 'Switch on'}</button>` : ''}</div>`; }).join('')}</div>
+    <p class="muted small">Paying for a plan switches its modules on by itself. Switching one on or off here wins over that.</p></div>`;
+}
+function sysForm(key) {
+  const h = S.hubSys.find(x => x.key === key);
+  modal('Edit ' + h.name, `<form data-form="sys" data-id="${key}" class="stack">
+    <label>Name<input name="name" required value="${esc(h.name)}"></label><label>What it does<input name="blurb" value="${esc(h.blurb)}"></label>
+    <div class="two"><label>Type<select name="tier">${opts(TIER, h.tier)}</select></label><label>Paying for this program switches it on<select name="program_key"><option value="">–</option>${S.programs.map(p => `<option value="${p.key}"${p.key === h.program_key ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label></div>
+    <label class="check"><input type="checkbox" name="in_platinum"${h.in_platinum ? ' checked' : ''}> Platinum schools get it</label>
+    <label class="check"><input type="checkbox" name="active"${h.active ? ' checked' : ''}> Shown in schools’ hubs</label>
+    <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
+}
+// MAM's monthly numbers for Mark: sign-ups, trials, cancellations, requests.
+function monthCard() {
+  const m0 = today().slice(0, 8) + '01', inMonth = d => d && d.slice(0, 10) >= m0;
+  const signups = S.schools.filter(s => inMonth(s.created_at)).length, trials = (S.subs || []).filter(b => b.status === 'trialing').length;
+  const cancels = (S.subs || []).filter(b => b.status === 'cancelled' && inMonth(b.updated_at)).length, reqs = (S.sysReq || []).filter(r => r.status === 'open').length;
+  return `<div class="card stack gap-top"><h2>This month</h2><div class="kpis">${[[signups, 'New schools'], [trials, 'On a free trial now'], [cancels, 'Cancelled this month'], [reqs, 'Asking about a module', '#hubadmin']].map(([n, t, h]) =>
+    `${h ? `<a class="kpi tap" href="${h}">` : '<div class="kpi">'}<b>${n}</b><span>${t}</span>${h ? '</a>' : '</div>'}`).join('')}</div></div>`;
+}
+
+const HUB_ACT = {
+  help: el => modal('How this page works', `<p>${esc(HELP[el.dataset.k] || '')}</p>`),
+  'sys-info': el => sysInfo(el.dataset.school, el.dataset.k),
+  'sys-ask': el => busy(el, async () => { await DB.insert('system_requests', { school_id: el.dataset.school, system_key: el.dataset.k, person_id: S.me.id, status: 'open' }); close(); await refresh(); toast('Sent to MAM'); }),
+  'sys-set': el => busy(el, async () => { await DB.upsert('school_systems', { school_id: el.dataset.school, system_key: el.dataset.k, switched_on: el.dataset.on === '1' }, 'school_id,system_key'); await refresh(); toast(el.dataset.on === '1' ? 'Switched on' : 'Switched off'); }),
+  'sys-edit': el => sysForm(el.dataset.k),
+  'req-done': el => busy(el, async () => { await DB.update('system_requests', { id: el.dataset.id }, { status: 'done' }); await refresh(); }),
+  'ha-tab': el => { S.haTab = el.dataset.v; draw(); },
+  'hub-tab': el => { S[el.dataset.tk] = el.dataset.v; draw(); },
+  'hub-adopt': el => busy(el, async () => { const n = await DB.rpc('hub_adopt', { p_school: el.dataset.id, p_kind: el.dataset.k }); await refresh(); toast(`Added ${n}`); }),
+  'item-new': el => itemForm({ school_id: el.dataset.id || null, kind: el.dataset.k, fields: {}, sort: 0, published: false }),
+  'item-edit': el => itemForm(S.items.find(i => i.id === el.dataset.id)),
+  'item-archive': el => busy(el, async () => { if (!confirm('Remove this? It can’t be used once removed.')) return; await DB.update('hub_items', { id: el.dataset.id }, { archived: true }); close(); await refresh(); toast('Removed'); }),
+  'hub-tick': el => busy(el, async () => {
+    const mine = { item_id: el.dataset.id, day: today(), person_id: S.me.id };
+    if (S.ticks.some(t => t.item_id === mine.item_id && t.day === mine.day && t.person_id === mine.person_id)) await DB.del('hub_ticks', mine);
+    else await DB.insert('hub_ticks', { ...mine, school_id: el.dataset.school });
+    S.ticks = (await DB.all('hub_ticks', { gte: { day: addDays(today(), -2) } })).filter(t => isMam() || mySchoolIds().includes(t.school_id)); draw();
+  }),
+  targets: el => targetsForm(el.dataset.id, el.dataset.hub),
+  copy: el => { navigator.clipboard.writeText(el.dataset.text).then(() => toast('Copied'), () => toast('Couldn’t copy')); },
+  'setup-go': el => { S.setupStep = Number(el.dataset.n); if (el.dataset.school) go('setup/' + el.dataset.school); else draw(); },
+  'setup-next': el => busy(el, async () => { await saveSetup(el.dataset.id, {}, Number(el.dataset.n)); }),
+  'setup-belts': el => { const t = document.querySelector(`[name=belts${el.dataset.i}]`); if (t) t.value = BELTS.join('\n'); },
+  'setup-finish': el => busy(el, async () => { await saveSetup(el.dataset.id, { done_at: new Date().toISOString() }, 6); S.setupStep = null; location.hash = 'hub/' + el.dataset.id; toast('Setup finished'); }),
+  'staff-remove': el => busy(el, async () => { if (!confirm('Take them off the team? Their training record stays.')) return; await DB.rpc('hub_remove_staff', { p_school: el.dataset.school, p_person: el.dataset.person }); await refresh(); }),
+  'starter-load': el => busy(el, async () => { await loadStarter(); await refresh(); toast('Starter drafts added. Check them, then publish.'); })
+};
+const HUB_CHANGE = {
+  'script-prog': el => { S.scriptProg = el.value; draw(); },
+  'score-week': el => { S.scoreWeek = el.value; draw(); },
+  'score-person': el => { S.scorePerson = el.value; draw(); }
+};
+async function saveSetup(sid, patch, nextStep) {
+  const st = setupOf(sid), step = Math.max(nextStep || 1, st ? st.step : 1);
+  const row = Object.assign({ school_id: sid }, st ? {} : { brand_name: (S._s[sid] || {}).name }, patch, { step: Math.min(6, step) });
+  await DB.upsert('school_setup', row, 'school_id');
+  S.setupStep = nextStep; await refresh();
+}
+function targetsForm(sid, hub) {
+  modal('Targets and rewards', `<form data-form="targets" data-id="${sid}" data-hub="${hub}" class="stack"><p class="muted small">What each ${hub === 'admin' ? 'front desk person' : 'instructor'} needs to do each week, and what they get for it.</p>
+    ${metricsOf(hub).map(([k, t]) => { const x = targetOf(sid, hub, k) || {}; return `<div class="two"><label>${esc(t)}<input type="number" min="0" name="t_${k}" value="${x.target ?? ''}"></label><label>They get<input name="r_${k}" maxlength="300" value="${esc(x.reward || '')}" placeholder="e.g. a coffee voucher"></label></div>`; }).join('')}
+    <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`, true);
+}
+async function loadStarter() {
+  const base = document.querySelector('script[src$="app.js"]').src.replace(/app\.js.*$/, '');
+  const st = await (await fetch(base + 'starter/hub-starter.json')).json();
+  await DB.insertMany('hub_items', st.items.map(i => ({ ...i, school_id: null, published: false })));
+  for (const c of st.courses) {
+    const row = await DB.insert('courses', { title: c.title, summary: c.summary, hub: c.hub, level: c.level, published: false, sort: c.hub === 'admin' ? 100 : 110 });
+    for (const [j, mt] of c.modules.entries()) {
+      const m = await DB.insert('course_modules', { course_id: row.id, title: mt, sort: j * 10 });
+      await DB.insert('lessons', { course_id: row.id, module_id: m.id, title: mt, body: 'Draft: MAM adds the video and notes for this lesson.', sort: 0 });
+    }
+  }
+}
+const HUB_FORMS = {
+  async setup1(f, d) { await saveSetup(f.dataset.id, { brand_name: d.brand_name, logo_url: d.logo_url || null, colour: d.colour || '#d4f53c' }, 2); },
+  async setup2(f, d) {
+    const old = (setupOf(f.dataset.id) || {}).programs || [];
+    const programs = [...Array(8).keys()].map(i => ({ name: d['name' + i], ages: d['ages' + i] })).filter(p => p.name)
+      .map(p => ({ ...p, belts: (old.find(o => o.name === p.name) || {}).belts || [] }));
+    await saveSetup(f.dataset.id, { programs }, 3);
+  },
+  async setup3(f, d) {
+    const programs = ((setupOf(f.dataset.id) || {}).programs || []).map((p, i) => ({ ...p, belts: String(d['belts' + i] || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 30) }));
+    await saveSetup(f.dataset.id, { programs }, 4);
+  },
+  async staff(f, d) { await DB.rpc('hub_add_staff', { p_school: f.dataset.id, p_name: d.name, p_email: d.email, p_mobile: d.mobile || '', p_role: d.role }); await refresh(); toast(d.name + ' added'); },
+  async item(f, d) {
+    const k = f.dataset.k, fields = k === 'lesson' ? { week: Number(d.week) || null, focus: d.focus, warmup: d.warmup, drills: d.drills, game: d.game } : k === 'script' ? { channel: d.channel } : {};
+    const row = { section: d.section || '', title: d.title, body: d.body || '', fields, sort: Number(d.sort) || 0 };
+    if (!f.dataset.school) row.published = !!d.published;
+    if (f.dataset.id) await DB.update('hub_items', { id: f.dataset.id }, row);
+    else await DB.insert('hub_items', { ...row, kind: k, school_id: f.dataset.school || null });
+    close(); await refresh(); toast('Saved');
+  },
+  async score(f) {
+    const vals = {}; [...new FormData(f).entries()].forEach(([k, v]) => { if (String(v).trim() !== '') vals[k] = Math.max(0, Math.round(Number(v))); });
+    await DB.upsert('hub_kpis', { school_id: f.dataset.id, hub: f.dataset.hub, person_id: f.dataset.person || null, week_start: f.dataset.week, vals }, 'school_id,hub,person_id,week_start');
+    await refresh(); toast('Saved');
+  },
+  async targets(f, d) {
+    for (const [k] of metricsOf(f.dataset.hub)) {
+      const t = d['t_' + k], r = d['r_' + k], had = targetOf(f.dataset.id, f.dataset.hub, k);
+      if (t === '' && !r && !had) continue;
+      await DB.upsert('hub_targets', { school_id: f.dataset.id, hub: f.dataset.hub, metric: k, target: t === '' ? null : Number(t), reward: r || null }, 'school_id,hub,metric');
+    }
+    close(); await refresh(); toast('Targets saved');
+  },
+  async sys(f, d) { await DB.update('hub_systems', { key: f.dataset.id }, { name: d.name, blurb: d.blurb || '', tier: d.tier, program_key: d.program_key || null, in_platinum: !!d.in_platinum, active: !!d.active }); close(); await refresh(); toast('Saved'); },
+  async signup(f, d) {
+    const r = await DB.fn('mb-signup', d);
+    if (r && r.ok === false) throw new Error(r.error || 'That didn’t work.');
+    await DB.auth.link(d.email.toLowerCase());
+    authScreen(r && r.existing ? 'You already have an account. Check your email for a sign-in link.' : 'Your school is set up. Check your email for the sign-in link to start your free trial.');
+  }
+};
+
 // ---------- draw ----------
 function draw() {
   const [want, arg, arg2] = location.hash.slice(1).split('/');
   const views = isMam() ? { clients: vClients, actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2) }
-    : { school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg) };
+    : { hub: () => vHub(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg), plans: () => vPlans(arg) };
+  views.setup = () => vSetup(arg);
   Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg), practice: vPractice, pcall: () => vPracticeCall(arg) });
-  if (isMam()) Object.assign(views, { courses: vCourses, course: () => vCourse(arg), templates: vTemplates });
+  if (isMam()) Object.assign(views, { courses: vCourses, course: () => vCourse(arg), templates: vTemplates, hubadmin: vHubAdmin });
   views.tpl = () => vInstall(arg);
-  S.view = views[want] && (want !== 'school' || !isMam() || arg) && (want !== 'week' || (arg && arg2)) && (!['course', 'lesson', 'quiz', 'cert', 'pcall', 'tpl'].includes(want) || arg) ? want : Object.keys(views)[0];
+  S.view = views[want] && (want !== 'school' || !isMam() || arg) && (want !== 'week' || (arg && arg2)) && (!['course', 'lesson', 'quiz', 'cert', 'pcall', 'tpl', 'setup', 'plans'].includes(want) || arg) ? want : Object.keys(views)[0];
+  if (S.view !== 'setup') S.setupStep = null;
   if (S.view !== 'quiz' || (S.quizShown && S.quizShown.module_id !== arg)) S.quizShown = null;
   if (S.view === 'lesson' && S._viewed !== location.hash) { S._viewed = location.hash; logView(arg); }
   if (S.view !== 'lesson') S._viewed = null;
@@ -1539,7 +1977,7 @@ const FORMS = {
   },
   async course(f, d) {
     const row = { title: d.title, summary: d.summary || '', program_key: d.program_key || null, pass_mark: Math.min(100, Math.max(1, Number(d.pass_mark) || 80)),
-      certificate: !!d.certificate, included_platinum: !!d.included_platinum, published: !!d.published };
+      certificate: !!d.certificate, included_platinum: !!d.included_platinum, published: !!d.published, hub: d.hub || null, level: d.level ? Number(d.level) : null };
     if (f.dataset.id) { await DB.update('courses', { id: f.dataset.id }, row); close(); await refresh(); }
     else { const c = await DB.insert('courses', { ...row, sort: S.courses.length * 10 }); close(); await load(); go('course/' + c.id); }
     toast('Saved');
@@ -1603,7 +2041,8 @@ const FORMS = {
     modal('Payment link', `<div class="stack"><p>Send this to the owner. It opens Stripe’s own payment page.</p><input readonly value="${esc(r.url)}" onfocus="this.select()"><div class="row"><button class="btn" data-act="close">Done</button></div></div>`);
   },
   async bprod(f, d) {
-    const row = { provider: d.provider, ref: d.ref, label: d.label, program_key: d.program_key || null, course_id: d.course_id || null, active: !!d.active };
+    const row = { provider: d.provider, ref: d.ref, label: d.label, program_key: d.program_key || null, course_id: d.course_id || null, active: !!d.active,
+      blurb: d.blurb || '', trial_days: Math.min(60, Math.max(0, Number(d.trial_days) || 0)), school_id: d.school_id || null };
     if (f.dataset.id) await DB.update('billing_products', { id: f.dataset.id }, row); else await DB.insert('billing_products', row);
     close(); await refresh(); toast('Saved');
   },
@@ -1696,12 +2135,14 @@ const FORMS = {
   }
 };
 
+Object.assign(ACT, HUB_ACT); Object.assign(FORMS, HUB_FORMS);
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'SELECT' || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') return;
   const fn = ACT[el.dataset.act]; if (fn) { e.preventDefault(); fn(el); }
 });
 document.addEventListener('change', async e => {
   const el = e.target;
+  if (HUB_CHANGE[el.dataset.act]) return HUB_CHANGE[el.dataset.act](el);
   if (el.dataset.act === 'view-as') { DB.viewAs(el.value); location.hash = ''; boot(); }
   if (el.name === 'person_id') { const np = el.form.querySelector('.new-person'); if (np) np.hidden = !!el.value; }
   if (el.dataset.act === 'tick') {
@@ -1778,7 +2219,15 @@ function authScreen(msg = '') {
     ${msg ? `<p class="note">${msg}</p>` : ''}
     <form data-form="signin" class="stack"><label>Your email<input type="email" name="email" required autocomplete="email"></label>
       <button class="btn pri" type="submit">Email me a sign-in link</button></form>
-    <p class="muted small">Only people Martial Arts Mentors has added can get in.</p></div></div>`;
+    <p class="muted small">Your school’s owner, or Martial Arts Mentors, adds you. Then sign in with that email.</p>
+    <details class="signup"><summary>New school? Start a free trial</summary>
+      <form data-form="signup" class="stack gap-top"><label>Your name<input name="name" required autocomplete="name"></label>
+        <label>Your email<input type="email" name="email" required autocomplete="email"></label>
+        <label>Mobile<input type="tel" name="mobile" autocomplete="tel"></label>
+        <div class="two"><label>School name<input name="school" required></label><label>City<input name="city"></label></div>
+        <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
+        <button class="btn pri" type="submit">Start my free trial</button>
+        <p class="muted small">No card needed to look around. You choose a plan in setup.</p></form></details></div></div>`;
 }
 async function signIn(f) {
   const btn = f.querySelector('button');

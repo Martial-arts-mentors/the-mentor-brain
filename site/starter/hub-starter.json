@@ -1,0 +1,467 @@
+{
+ "note": "MAM's starter drafts for version 1. Written for any school; MAM replaces them with its own material and publishes.",
+ "items": [
+  {
+   "kind": "script",
+   "section": "Enquiries",
+   "title": "Answering an enquiry call",
+   "body": "Thanks for calling {school}, this is {staff_name}. How can I help?\n\nAsk: Who is the class for, and how old are they?\nAsk: What made you look into martial arts right now?\nListen, then say: That's exactly what our {program} classes help with.\nBook it: The best next step is a free trial class. I have {day} at {time} or {day} at {time}. Which suits you better?\nConfirm their name, mobile and email, and tell them what to wear and when to arrive.",
+   "fields": {
+    "channel": "phone"
+   },
+   "sort": 0
+  },
+  {
+   "kind": "script",
+   "section": "Enquiries",
+   "title": "Missed call",
+   "body": "Hi, it's {staff_name} from {school}. Sorry we missed your call. When's a good time to call you back? Or reply here and I can help straight away.",
+   "fields": {
+    "channel": "sms"
+   },
+   "sort": 10
+  },
+  {
+   "kind": "script",
+   "section": "Enquiries",
+   "title": "New web enquiry (send within 5 minutes)",
+   "body": "Hi {first_name}, it's {staff_name} from {school}. Thanks for your enquiry about {program}. Can I give you a quick call to find a trial class time that suits?",
+   "fields": {
+    "channel": "sms"
+   },
+   "sort": 20
+  },
+  {
+   "kind": "script",
+   "section": "Enquiries",
+   "title": "Enquiry follow-up",
+   "body": "Subject: Your free trial at {school}\n\nHi {first_name},\n\nThanks for getting in touch about {program}. The easiest way to see if it's a fit is a free trial class. Reply with a day that suits, or call us on {phone}, and we'll lock it in.\n\n{staff_name}\n{school}",
+   "fields": {
+    "channel": "email"
+   },
+   "sort": 30
+  },
+  {
+   "kind": "script",
+   "section": "Trials",
+   "title": "Trial booked",
+   "body": "Hi {first_name}, you're booked in for a free {program} trial at {school} on {day} at {time}. Please arrive 10 minutes early. Comfortable clothes and a water bottle are all you need.",
+   "fields": {
+    "channel": "sms"
+   },
+   "sort": 40
+  },
+  {
+   "kind": "script",
+   "section": "Trials",
+   "title": "Trial reminder (day before)",
+   "body": "Hi {first_name}, just a reminder about your free trial at {school} tomorrow at {time}. We're looking forward to meeting you. Reply if you need to change the time.",
+   "fields": {
+    "channel": "sms"
+   },
+   "sort": 50
+  },
+  {
+   "kind": "script",
+   "section": "Trials",
+   "title": "Missed trial",
+   "body": "Hi {first_name}, we missed you at your trial today. No problem at all. Would you like to pick a new time this week?",
+   "fields": {
+    "channel": "sms"
+   },
+   "sort": 60
+  },
+  {
+   "kind": "script",
+   "section": "Joining",
+   "title": "Trial-to-join conversation",
+   "body": "After the class, sit down with the parent.\n\nAsk: How did you think {child_name} went?\nAsk: What did you notice?\nShare one thing the instructor saw them do well.\nExplain the program in one minute: how often, what they learn, how progress works.\nAsk: Would you like to get {child_name} started?\nIf they hesitate, ask what's holding them back, and answer that one thing.",
+   "fields": {
+    "channel": "phone"
+   },
+   "sort": 70
+  },
+  {
+   "kind": "script",
+   "section": "Joining",
+   "title": "After the trial (no decision yet)",
+   "body": "Hi {first_name}, it was great having {child_name} in class today. Any questions about getting started? I'm happy to help.",
+   "fields": {
+    "channel": "sms"
+   },
+   "sort": 80
+  },
+  {
+   "kind": "script",
+   "section": "Holds and cancellations",
+   "title": "Hold request",
+   "body": "Thank them for letting you know.\nAsk: What's happening at the moment?\nIf it's short term (holiday, injury, busy month), offer a hold with a set return date.\nAgree the return date together and tell them you'll check in the week before.",
+   "fields": {
+    "channel": "phone"
+   },
+   "sort": 90
+  },
+  {
+   "kind": "script",
+   "section": "Holds and cancellations",
+   "title": "Cancellation save",
+   "body": "Thank them for telling you directly.\nAsk: What's led to this?\nListen fully before answering.\nIf it's time: offer a different class time or a hold.\nIf it's cost: talk through the options your school has.\nIf it's motivation: book a catch-up with the instructor and set the next goal.\nIf they still want to stop, thank them and leave the door open.",
+   "fields": {
+    "channel": "phone"
+   },
+   "sort": 100
+  },
+  {
+   "kind": "script",
+   "section": "Retention",
+   "title": "Absent for a week",
+   "body": "Hi {first_name}, it's {staff_name} from {school}. We noticed {child_name} wasn't in class this week and just wanted to check everything's OK. When can we expect to see them next?",
+   "fields": {
+    "channel": "phone"
+   },
+   "sort": 110
+  },
+  {
+   "kind": "script",
+   "section": "Retention",
+   "title": "Absent for two weeks",
+   "body": "Hi {first_name}, we've missed {child_name} in class at {school}. Is everything OK? Let me know if a different class time would help.",
+   "fields": {
+    "channel": "sms"
+   },
+   "sort": 120
+  },
+  {
+   "kind": "script",
+   "section": "Referrals",
+   "title": "Referral ask",
+   "body": "Ask happy families at the right moment: after a grading, a great class, or a nice comment.\nSay: We'd love more families like yours. Is there a friend who'd enjoy a free trial with {child_name}?\nTake the friend's name and offer to send them a booking link.",
+   "fields": {
+    "channel": "phone"
+   },
+   "sort": 130
+  },
+  {
+   "kind": "script",
+   "section": "Parents",
+   "title": "Term update",
+   "body": "Subject: What's coming up at {school}\n\nHi {first_name},\n\nHere's what's happening this term: {details}.\n\nThanks for being part of {school}.\n\n{staff_name}",
+   "fields": {
+    "channel": "email"
+   },
+   "sort": 140
+  },
+  {
+   "kind": "check",
+   "section": "Opening",
+   "title": "Unlock, lights and air on",
+   "body": "",
+   "fields": {},
+   "sort": 0
+  },
+  {
+   "kind": "check",
+   "section": "Opening",
+   "title": "Check the mats and change rooms are clean",
+   "body": "",
+   "fields": {},
+   "sort": 10
+  },
+  {
+   "kind": "check",
+   "section": "Opening",
+   "title": "Read today's trials and who to call",
+   "body": "",
+   "fields": {},
+   "sort": 20
+  },
+  {
+   "kind": "check",
+   "section": "Opening",
+   "title": "Check messages and missed calls from overnight",
+   "body": "",
+   "fields": {},
+   "sort": 30
+  },
+  {
+   "kind": "check",
+   "section": "Opening",
+   "title": "Set up the front desk: sign-in, forms, uniforms",
+   "body": "",
+   "fields": {},
+   "sort": 40
+  },
+  {
+   "kind": "check",
+   "section": "Opening",
+   "title": "Know today's class times and who's teaching",
+   "body": "",
+   "fields": {},
+   "sort": 50
+  },
+  {
+   "kind": "check",
+   "section": "Call blocks",
+   "title": "Call or text every new enquiry within 5 minutes",
+   "body": "",
+   "fields": {},
+   "sort": 60
+  },
+  {
+   "kind": "check",
+   "section": "Call blocks",
+   "title": "Confirm tomorrow's trials",
+   "body": "",
+   "fields": {},
+   "sort": 70
+  },
+  {
+   "kind": "check",
+   "section": "Call blocks",
+   "title": "Follow up yesterday's trials who didn't join yet",
+   "body": "",
+   "fields": {},
+   "sort": 80
+  },
+  {
+   "kind": "check",
+   "section": "Call blocks",
+   "title": "Call students absent for a week",
+   "body": "",
+   "fields": {},
+   "sort": 90
+  },
+  {
+   "kind": "check",
+   "section": "Wrap-up",
+   "title": "Enter today's numbers: leads, trials booked, trials shown, joins",
+   "body": "",
+   "fields": {},
+   "sort": 100
+  },
+  {
+   "kind": "check",
+   "section": "Wrap-up",
+   "title": "Hand over anything unfinished",
+   "body": "",
+   "fields": {},
+   "sort": 110
+  },
+  {
+   "kind": "check",
+   "section": "Wrap-up",
+   "title": "Tidy the front desk",
+   "body": "",
+   "fields": {},
+   "sort": 120
+  },
+  {
+   "kind": "check",
+   "section": "Wrap-up",
+   "title": "Lights, air and alarm",
+   "body": "",
+   "fields": {},
+   "sort": 130
+  },
+  {
+   "kind": "lesson",
+   "section": "Preschool (3-5)",
+   "title": "Week 1: Listening and stances",
+   "body": "",
+   "fields": {
+    "week": 1,
+    "focus": "Following instructions, ready stance",
+    "warmup": "Animal walks, freeze game",
+    "drills": "Ready stance, front stance, high block",
+    "game": "Ninja says"
+   },
+   "sort": 10
+  },
+  {
+   "kind": "lesson",
+   "section": "Preschool (3-5)",
+   "title": "Week 2: Balance",
+   "body": "",
+   "fields": {
+    "week": 2,
+    "focus": "Standing on one leg, control",
+    "warmup": "Flamingo stands, crab walk",
+    "drills": "Knee raise, front kick on pads",
+    "game": "Stepping stones"
+   },
+   "sort": 20
+  },
+  {
+   "kind": "lesson",
+   "section": "Preschool (3-5)",
+   "title": "Week 3: Stranger safety",
+   "body": "",
+   "fields": {
+    "week": 3,
+    "focus": "Safe adults, loud voice",
+    "warmup": "Jog and stop",
+    "drills": "Big voice, stop hand, run to safety",
+    "game": "Safe house tag"
+   },
+   "sort": 30
+  },
+  {
+   "kind": "lesson",
+   "section": "Preschool (3-5)",
+   "title": "Week 4: Focus",
+   "body": "",
+   "fields": {
+    "week": 4,
+    "focus": "Eyes on the instructor",
+    "warmup": "Mirror me",
+    "drills": "Punches on count, kihap",
+    "game": "Statue game"
+   },
+   "sort": 40
+  },
+  {
+   "kind": "lesson",
+   "section": "Kids (6-8)",
+   "title": "Week 1: Strong stances",
+   "body": "",
+   "fields": {
+    "week": 1,
+    "focus": "Stance, balance, posture",
+    "warmup": "Skipping, high knees",
+    "drills": "Front, back and horse stance; stance changes",
+    "game": "Stance relay"
+   },
+   "sort": 10
+  },
+  {
+   "kind": "lesson",
+   "section": "Kids (6-8)",
+   "title": "Week 2: Blocks",
+   "body": "",
+   "fields": {
+    "week": 2,
+    "focus": "Protecting yourself",
+    "warmup": "Partner tag",
+    "drills": "High, middle and low blocks with a partner",
+    "game": "Block the noodle"
+   },
+   "sort": 20
+  },
+  {
+   "kind": "lesson",
+   "section": "Kids (6-8)",
+   "title": "Week 3: Kicks",
+   "body": "",
+   "fields": {
+    "week": 3,
+    "focus": "Chamber and snap",
+    "warmup": "Leg swings",
+    "drills": "Front and roundhouse kicks on targets",
+    "game": "Kick the target race"
+   },
+   "sort": 30
+  },
+  {
+   "kind": "lesson",
+   "section": "Kids (6-8)",
+   "title": "Week 4: Respect",
+   "body": "",
+   "fields": {
+    "week": 4,
+    "focus": "Respect at home and school",
+    "warmup": "Line-up drill",
+    "drills": "Bowing, partner work, saying thank you",
+    "game": "Team challenge"
+   },
+   "sort": 40
+  },
+  {
+   "kind": "lesson",
+   "section": "Kids (9-12)",
+   "title": "Week 1: Combinations",
+   "body": "",
+   "fields": {
+    "week": 1,
+    "focus": "Flow and power",
+    "warmup": "Shadow boxing",
+    "drills": "Jab, cross, front kick; add a block",
+    "game": "Pad round challenge"
+   },
+   "sort": 10
+  },
+  {
+   "kind": "lesson",
+   "section": "Kids (9-12)",
+   "title": "Week 2: Self-defence",
+   "body": "",
+   "fields": {
+    "week": 2,
+    "focus": "Awareness and escape",
+    "warmup": "Footwork ladder",
+    "drills": "Wrist release, push-away, create distance",
+    "game": "Escape the circle"
+   },
+   "sort": 20
+  },
+  {
+   "kind": "lesson",
+   "section": "Kids (9-12)",
+   "title": "Week 3: Sparring basics",
+   "body": "",
+   "fields": {
+    "week": 3,
+    "focus": "Control and safety",
+    "warmup": "Footwork drills",
+    "drills": "Range, guard, light touch partner drills",
+    "game": "Point game"
+   },
+   "sort": 30
+  },
+  {
+   "kind": "lesson",
+   "section": "Kids (9-12)",
+   "title": "Week 4: Leadership",
+   "body": "",
+   "fields": {
+    "week": 4,
+    "focus": "Helping juniors",
+    "warmup": "Team warm-up led by students",
+    "drills": "Teach a partner one technique",
+    "game": "Leader of the line"
+   },
+   "sort": 40
+  }
+ ],
+ "courses": [
+  {
+   "title": "Front Desk Foundations",
+   "hub": "admin",
+   "level": 1,
+   "summary": "Everything a front desk person needs to turn enquiries into members and keep them.",
+   "modules": [
+    "Phone and enquiry handling",
+    "Speed to lead",
+    "Booking trials",
+    "Trial-to-join conversations",
+    "Hold and cancellation saves",
+    "Retention calls",
+    "Referrals",
+    "Parent communication"
+   ]
+  },
+  {
+   "title": "Instructor Foundations",
+   "hub": "instructor",
+   "level": 1,
+   "summary": "The basics every instructor needs before running classes on their own.",
+   "modules": [
+    "Running a great class",
+    "Managing a kids class",
+    "Teaching a technique",
+    "The trial class",
+    "Safety and duty of care",
+    "Talking with parents"
+   ]
+  }
+ ]
+}

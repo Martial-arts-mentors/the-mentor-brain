@@ -28,7 +28,8 @@
       const ids = K === 'enrol' ? ((r.plan || {}).students || []).map(x => x.id) : r.student_ids;
       const kids = db.os_students.filter(x => ids.includes(x.id));
       if (K === 'enrol') { const terms = (db.fd_terms || []).find(x => x.id === r.terms_id);
-        return { ok: true, brand, status: r.status, signed: !!r.signed_at, plan: r.plan, draft: r.draft || {}, family: fam, students: kids, terms, programs: (setup.programs || []).map(p => p.name), heard: conf.heard || ['Google search', 'Friend or family', 'Other'], billing: r.signed_at ? billing : null }; }
+        return { ok: true, brand, status: r.status, signed: !!r.signed_at, plan: r.plan, draft: r.draft || {}, family: fam, students: kids, terms, programs: (setup.programs || []).map(p => p.name), heard: conf.heard || ['Google search', 'Friend or family', 'Other'], billing: r.signed_at ? billing : null,
+          form: conf.form || {}, rec: conf.rec || {}, journey: Object.fromEntries((setup.programs || []).filter(p => p.name).map(p => [p.name, (p.belts || []).filter(Boolean)])) }; }
       const common = { ok: true, brand, status: r.status, signed: !!r.signed_at, family: fam, students: kids.map(x => ({ name: x.name })), their_words: r.their_words };
       if (K === 'hold') return { ...common, reason: r.reason, start_on: r.start_on, back_on: r.back_on, needs_ok: !r.within_terms && r.status === 'pending' };
       return { ...common, notice_days: r.notice_days, notice_on: r.notice_on, last_class_on: r.last_class_on, last_payment_on: r.last_payment_on, uniform_balance: r.uniform_balance, early_stop: r.early_stop, can_sign: r.status === 'to_sign' };
@@ -47,7 +48,7 @@
     const terms = (db.fd_terms || []).filter(x => x.school_id === sid).sort((a, c) => c.version - a.version)[0];
     const brand = { name: setup.brand_name || sch.name, logo: setup.logo_url || null, colour: setup.colour || '#1f2937', phone: conf.contact_phone || null, email: conf.contact_email || null };
     if (b.act === 'get') return { ok: true, brand, terms, intro: conf.join_intro || null, programs: (setup.programs || []).map(p => p.name).filter(Boolean), heard: conf.heard || ['Google search', 'Friend or family', 'Other'],
-      classes: conf.classes || [], memberships: (conf.memberships || []).filter(m => m.name).map(m => ({ name: m.name, weekly: m.weekly || null })) };
+      classes: conf.classes || [], memberships: (conf.memberships || []).filter(m => m.name).map(m => ({ name: m.name, weekly: m.weekly || null })), form: conf.form || {} };
     if (b.act !== 'submit') return { ok: false, error: 'Unknown request.' };
     const now = new Date().toISOString(), id = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(16).slice(2)), d = b.data;
     const fam = { id: id(), school_id: sid, first_name: d.first_name, last_name: d.last_name || null, mobile: d.mobile, email: d.email || null, address: d.address || null, emergency_name: d.emergency_name, emergency_phone: d.emergency_phone,
@@ -98,45 +99,66 @@
   const STEPS = ['Welcome', 'Your details', 'Students', 'Classes and health', 'Terms and sign'];
   function enrolData() {
     const f = D;
-    return { first_name: f.first_name || '', last_name: f.last_name || '', mobile: f.mobile || '', email: f.email || '', address: f.address || '', emergency_name: f.emergency_name || '', emergency_phone: f.emergency_phone || '', heard: f.heard || '', students: (f.students || []).filter(k => k.name) };
+    return { first_name: f.first_name || '', last_name: f.last_name || '', mobile: f.mobile || '', email: f.email || '', address: f.address || '', emergency_name: f.emergency_name || '', emergency_phone: f.emergency_phone || '', heard: f.heard || '', extra: f.extra || {}, students: (f.students || []).filter(k => k.name) };
   }
   function grab() {
     document.querySelectorAll('[data-f]').forEach(el => { D[el.dataset.f] = el.value.trim(); });
     document.querySelectorAll('[data-k]').forEach(el => { const [i, f] = el.dataset.k.split('.'); D.students[i] = D.students[i] || {}; D.students[i][f] = el.value.trim(); });
+    document.querySelectorAll('[data-x]').forEach(el => { const [i, id] = el.dataset.x.split('.'), o = i === 'fam' ? (D.extra = D.extra || {}) : ((D.students[i] = D.students[i] || {}).extra = D.students[i].extra || {}); o[id] = el.value.trim(); });
+  }
+  // The school's own questions, built in its Admin Hub. at: 'fam' or the student's number.
+  function qInput(q, at, val) {
+    const a = `data-x="${at}.${esc(q.id)}"`, lab = `${esc(q.label)}${q.req ? '' : ' <span class="small muted">(optional)</span>'}${q.help ? `<br><span class="small muted" style="font-weight:400">${esc(q.help)}</span>` : ''}`;
+    const sel = list => `<select ${a}><option value=""></option>${list.map(o => `<option${o === val ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+    const box = q.type === 'long' ? `<textarea ${a} rows="3">${esc(val || '')}</textarea>` : q.type === 'yesno' ? sel(['Yes', 'No']) : q.type === 'choice' ? sel(q.options) : `<input ${a} type="${q.type === 'date' ? 'date' : 'text'}" value="${esc(val || '')}">`;
+    return `<label>${lab}${box}</label>`;
+  }
+  const F = () => window.MHForms.form({ form: R.form }), on = k => F().fields[k] !== 'off', must = k => F().fields[k] === 'must';
+  const opt = k => (must(k) ? '' : ' <span class="small muted">(optional)</span>');
+  function missing() {
+    const f = F(), d = D, kids = (d.students || []).filter(k => k.name);
+    if (step === 1) { if (!d.first_name || !d.mobile) return 'Add your first name and mobile.'; for (const [k, l] of [['last_name', 'your last name'], ['email', 'your email'], ['address', 'your address']]) if (must(k) && !d[k]) return 'Add ' + l + '.'; }
+    if (step === 2) { if (!kids.length) return 'Add at least one student.'; if (must('dob') && kids.some(k => !k.dob)) return 'Add each student’s date of birth.'; }
+    if (step === 3) {
+      for (const [k, l] of [['program', 'a program'], ['days', 'the days that suit'], ['medical', 'medical notes (write None if there aren’t any)']]) if (must(k) && kids.some(x => !x[k])) return 'Add ' + l + ' for each student.';
+      if (JOIN && must('membership') && kids.some(x => !x.membership)) return 'Choose a membership for each student.';
+      if (must('emergency') && (!d.emergency_name || !d.emergency_phone)) return 'Add an emergency contact.';
+      if (must('heard') && !d.heard) return 'Tell us how you heard about us.';
+      const q = f.qs.find(q => q.req && (q.who === 'fam' ? !(d.extra || {})[q.id] : kids.some(k => !(k.extra || {})[q.id]))); if (q) return 'Answer: ' + q.label;
+    }
+    return '';
   }
   // The joining form keeps what they've typed on their own device (never on the desk tablet); an enrolment link saves to the school.
   async function keep() { if (JOIN) { if (!DESK) try { localStorage.setItem(DRAFT, JSON.stringify(enrolData())); } catch (_) {} return { ok: !DESK }; } return call({ act: 'draft', draft: enrolData() }); }
   function autosave() { clearTimeout(saveT); saveT = setTimeout(async () => { grab(); const r = await keep(); const s = $('.saved'); if (s) s.textContent = r.ok ? 'Saved' : ''; }, 900); }
   function enrol() {
     if (R.signed) return enrolDone(R.billing);
-    const p = R.plan || {}, kids = p.students || [], tot = kids.reduce((n, k) => n + (Number(k.weekly) || 0), 0);
+    const p = R.plan || {}, fq = F().qs;
     const inp = (f, label, type = 'text', req = false, ac = '') => `<label>${label}<input data-f="${f}" type="${type}" value="${esc(D[f] || '')}"${req ? ' required' : ''}${ac ? ` autocomplete="${ac}"` : ''}></label>`;
     let body = '';
     if (step === 0 && JOIN) body = `<h1>Join ${esc(R.brand.name)}</h1><p>${esc(R.intro || 'Welcome! This form takes about 5 minutes. You’ll add your details, your students, any health notes, then read and sign the terms.')}</p>
       ${R.memberships && R.memberships.length ? `<table><tbody>${R.memberships.map(m => `<tr><td>${esc(m.name)}</td><td>${m.weekly ? money(m.weekly) + ' a week' : ''}</td></tr>`).join('')}</tbody></table>` : ''}
       ${DESK ? '<p class="small muted">On the front desk tablet: nothing you type is kept on this tablet.</p>' : '<p class="small muted">What you type is kept on this device as you go, so you can finish later.</p>'}`;
-    else if (step === 0) body = `<h1>Welcome${R.family && R.family.first_name ? ', ' + esc(R.family.first_name) : ''}</h1><p>Here’s what ${esc(R.brand.name)} recommended. It takes about 5 minutes to finish, and it saves as you go.</p>
-      <table><tbody>${kids.map(k => `<tr><td><b>${esc(k.name)}</b><br><span class="small muted">${esc([k.program, k.membership].filter(Boolean).join(' · '))}</span></td><td>${money(k.weekly)}${k.weekly ? ' a week' : ''}</td></tr>`).join('')}
-      ${p.promo ? `<tr><td colspan="2" class="small">Offer: ${esc(p.promo)}</td></tr>` : ''}
-      ${tot ? `<tr><td><b>Total</b></td><td><b>${money(tot)} a week</b></td></tr>` : ''}${p.startup ? `<tr><td>Start-up cost</td><td>${money(p.startup)}</td></tr>` : ''}
-      ${p.start_on ? `<tr><td>First class</td><td>${esc(fmtD(p.start_on))}</td></tr>` : ''}</tbody></table>
-      ${p.note ? `<p class="small">${esc(p.note)}</p>` : ''}`;
-    if (step === 1) body = `<h2>Your details</h2><div class="two">${inp('first_name', 'First name', 'text', true, 'given-name')}${inp('last_name', 'Last name', 'text', false, 'family-name')}</div>
-      <div class="two">${inp('mobile', 'Mobile', 'tel', true, 'tel')}${inp('email', 'Email', 'email', false, 'email')}</div>${inp('address', 'Address', 'text', false, 'street-address')}`;
-    if (step === 2) body = `<h2>Students</h2>${D.students.map((k, i) => `<div class="kid"><div class="two"><label>Name<input data-k="${i}.name" value="${esc(k.name || '')}"></label><label>Date of birth<input type="date" data-k="${i}.dob" value="${esc(k.dob || '')}"></label></div></div>`).join('')}
+    else if (step === 0) body = window.MHForms.recHtml({ rec: window.MHForms.rec({ rec: R.rec }), plan: p, brand: R.brand, family: R.family, journey: R.journey }) +
+      '<p class="small muted">Ready to join? Tap Start to fill in your details and sign. It takes about 5 minutes and saves as you go.</p>';
+    if (step === 1) body = `<h2>Your details</h2><div class="two">${inp('first_name', 'First name', 'text', true, 'given-name')}${on('last_name') ? inp('last_name', 'Last name' + opt('last_name'), 'text', must('last_name'), 'family-name') : ''}</div>
+      <div class="two">${inp('mobile', 'Mobile', 'tel', true, 'tel')}${on('email') ? inp('email', 'Email' + opt('email'), 'email', must('email'), 'email') : ''}</div>${on('address') ? inp('address', 'Address' + opt('address'), 'text', must('address'), 'street-address') : ''}`;
+    if (step === 2) body = `<h2>Students</h2>${D.students.map((k, i) => `<div class="kid"><div class="two"><label>Name<input data-k="${i}.name" value="${esc(k.name || '')}"></label>${on('dob') ? `<label>Date of birth${opt('dob')}<input type="date" data-k="${i}.dob" value="${esc(k.dob || '')}"></label>` : ''}</div></div>`).join('')}
       ${D.students.length < 4 ? '<button type="button" id="addkid">Add another student</button>' : ''}`;
     if (step === 3) body = `<h2>Classes and health</h2>${D.students.filter(k => k.name).map(k => { const i = D.students.indexOf(k); return `<div class="kid"><h3>${esc(k.name)}</h3>
-        <div class="two"><label>Program<select data-k="${i}.program"><option value=""></option>${[...new Set([...(R.programs || []), k.program].filter(Boolean))].map(x => `<option${x === k.program ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>
-        <label>Days that suit<input data-k="${i}.days" value="${esc(k.days || '')}" placeholder="e.g. Mon and Wed after school"${R.classes && R.classes.length ? ' list="cls"' : ''}></label></div>
-        ${JOIN && R.memberships && R.memberships.length ? `<label>Membership<select data-k="${i}.membership"><option value="">Not sure yet: the school will help</option>${R.memberships.map(m => `<option${m.name === k.membership ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>` : ''}
-        <label>Medical conditions, allergies or injuries the instructor should know<textarea data-k="${i}.medical" rows="2">${esc(k.medical || '')}</textarea></label></div>`; }).join('')}
-      <h3>Emergency contact (not you)</h3><div class="two">${inp('emergency_name', 'Name', 'text', true)}${inp('emergency_phone', 'Phone', 'tel', true)}</div>
+        <div class="two">${on('program') ? `<label>Program${opt('program')}<select data-k="${i}.program"><option value=""></option>${[...new Set([...(R.programs || []), k.program].filter(Boolean))].map(x => `<option${x === k.program ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></label>` : ''}
+        ${on('days') ? `<label>Days that suit${opt('days')}<input data-k="${i}.days" value="${esc(k.days || '')}" placeholder="e.g. Mon and Wed after school"${R.classes && R.classes.length ? ' list="cls"' : ''}></label>` : ''}</div>
+        ${JOIN && on('membership') && R.memberships && R.memberships.length ? `<label>Membership${opt('membership')}<select data-k="${i}.membership"><option value="">${must('membership') ? '' : 'Not sure yet: the school will help'}</option>${R.memberships.map(m => `<option${m.name === k.membership ? ' selected' : ''}>${esc(m.name)}</option>`).join('')}</select></label>` : ''}
+        ${on('medical') ? `<label>Medical conditions, allergies or injuries the instructor should know${opt('medical')}<textarea data-k="${i}.medical" rows="2">${esc(k.medical || '')}</textarea></label>` : ''}
+        ${fq.filter(q => q.who === 'kid').map(q => qInput(q, i, (k.extra || {})[q.id])).join('')}</div>`; }).join('')}
+      ${on('emergency') ? `<h3>Emergency contact (not you)${opt('emergency')}</h3><div class="two">${inp('emergency_name', 'Name', 'text', must('emergency'))}${inp('emergency_phone', 'Phone', 'tel', must('emergency'))}</div>` : ''}
       ${R.classes && R.classes.length ? `<datalist id="cls">${R.classes.map(c => `<option value="${esc(c.day + ' ' + c.time + (c.name ? ' ' + c.name : ''))}">`).join('')}</datalist>` : ''}
-      <label>How did you hear about us?<select data-f="heard"><option value=""></option>${R.heard.map(h => `<option${h === D.heard ? ' selected' : ''}>${esc(h)}</option>`).join('')}</select></label>`;
+      ${on('heard') ? `<label>How did you hear about us?${opt('heard')}<select data-f="heard"><option value=""></option>${R.heard.map(h => `<option${h === D.heard ? ' selected' : ''}>${esc(h)}</option>`).join('')}</select></label>` : ''}
+      ${fq.some(q => q.who === 'fam') ? `<h3>A few more questions</h3>${fq.filter(q => q.who === 'fam').map(q => qInput(q, 'fam', (D.extra || {})[q.id])).join('')}` : ''}`;
     if (step === 4) body = `<h2>Terms${R.terms ? ` <span class="small muted">(version ${R.terms.version})</span>` : ''}</h2>
       <div class="terms">${esc(R.terms ? R.terms.body : 'The school will go through its terms with you.')}</div>
       <label class="check"><input type="checkbox" id="agree"> I’ve read and agree to these terms.</label>
-      <label class="check"><input type="checkbox" id="photo"> The school may use photos or video of my child in its marketing. (Leave unticked to say no.)</label>
+      ${on('photo') ? '<label class="check"><input type="checkbox" id="photo"> The school may use photos or video of my child in its marketing. (Leave unticked to say no.)</label>' : ''}
       ${signBlock()}`;
     $('#main').innerHTML = `<form class="card" id="f" novalidate><ol class="steps">${STEPS.map((_, i) => `<li class="${i <= step ? 'on' : ''}"></li>`).join('')}</ol>
       <p class="small muted">Step ${step + 1} of ${STEPS.length}: ${STEPS[step]}</p>${body}<p class="err" id="msg" role="alert"></p>
@@ -148,15 +170,13 @@
     $('#f').addEventListener('input', autosave);
     $('#f').onsubmit = async e => {
       e.preventDefault(); grab(); const m = $('#msg'), say = t => { m.textContent = t; };
-      if (step === 1 && (!D.first_name || !D.mobile)) return say('Add your first name and mobile.');
-      if (step === 2 && !D.students.some(k => k.name)) return say('Add at least one student.');
-      if (step === 3 && (!D.emergency_name || !D.emergency_phone)) return say('Add an emergency contact.');
+      const miss = missing(); if (miss) return say(miss);
       if (step < 4) { step++; await keep(); enrol(); window.scrollTo(0, 0); return; }
       if (!$('#agree').checked) return say('Tick that you agree to the terms first.');
       const sig = pad.get(), name = $('#sname').value.trim();
       if (name.length < 2) return say('Type your full name.'); if (!sig) return say('Sign in the box first.');
       e.submitter.disabled = true; say('');
-      const r = await call({ act: 'submit', data: enrolData(), signed_name: name, signature: sig, photo_ok: $('#photo').checked, agree: true });
+      const r = await call({ act: 'submit', data: enrolData(), signed_name: name, signature: sig, photo_ok: !!($('#photo') && $('#photo').checked), agree: true });
       if (!r.ok) { e.submitter.disabled = false; return say(r.error || 'That didn’t work. Please try again.'); }
       if (JOIN) try { localStorage.removeItem(DRAFT); } catch (_) {}
       enrolDone(r.billing);

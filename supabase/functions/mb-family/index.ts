@@ -19,15 +19,49 @@ const TABLE: Record<string, string> = { enrol: "fd_enrolments", hold: "fd_holds"
 const DAYS30 = 30 * 864e5;
 const HEARD = ["Google search", "Google Maps", "Facebook or Instagram", "Friend or family", "A current member", "Walked or drove past", "School or community event", "Birthday party", "Other"];
 
+// The school's form builder (Admin Hub > Forms): which standard questions are asked (off, ask, must) and its own questions.
+// Mirrors site/forms.js. First name, mobile, each student's name, the terms and the signature are always asked.
+const FIELDS: Record<string, string> = { last_name: "ask", email: "ask", address: "ask", emergency: "must", heard: "ask", photo: "ask", dob: "ask", program: "ask", days: "ask", membership: "ask", medical: "ask" };
+type Q = { id: string; label: string; help: string; type: string; who: string; req: boolean; options: string[] };
+// deno-lint-ignore no-explicit-any
+function formOf(cfg: Record<string, any>) {
+  const f = (cfg.form ?? {}) as Record<string, any>, fields: Record<string, string> = {};
+  Object.entries(FIELDS).forEach(([k, d]) => { const v = (f.fields ?? {})[k]; fields[k] = ["off", "ask", "must"].includes(v) && !(v === "must" && k === "photo") ? v : d; });
+  const qs: Q[] = (Array.isArray(f.qs) ? f.qs : []).slice(0, 15).filter((q: any) => q && q.id && clean(q.label, 200)).map((q: any) => ({
+    id: String(q.id).replace(/[^a-z0-9]/gi, "").slice(0, 12), label: clean(q.label, 200), help: clean(q.help, 300),
+    type: ["text", "long", "yesno", "choice", "date"].includes(q.type) ? q.type : "text", who: q.who === "kid" ? "kid" : "fam", req: !!q.req,
+    options: q.type === "choice" && Array.isArray(q.options) ? q.options.map((o: unknown) => clean(o, 100)).filter(Boolean).slice(0, 20) : [] })).filter((q: Q) => q.id);
+  return { fields, qs };
+}
+// deno-lint-ignore no-explicit-any
+const recOf = (cfg: Record<string, any>) => (cfg.rec && typeof cfg.rec === "object" ? cfg.rec : {});
+const extraOf = (v: unknown, qs: Q[]) => { const o = (v && typeof v === "object" ? v : {}) as Record<string, unknown>, out: Record<string, string> = {};
+  qs.forEach((q) => { const x = clean(o[q.id], q.type === "long" ? 2000 : 300); if (x && (q.type !== "choice" || q.options.includes(x)) && (q.type !== "yesno" || ["Yes", "No"].includes(x))) out[q.id] = x; }); return out; };
 // Only what the family's own form needs, with nothing about other families or the school's staff.
-function cleanData(d: Record<string, unknown>) {
-  const s = (k: string, n = 200) => clean(d[k], n);
+function cleanData(d: Record<string, unknown>, form: ReturnType<typeof formOf>) {
+  const s = (k: string, n = 200) => clean(d[k], n), off = (k: string) => form.fields[k] === "off";
+  const kq = form.qs.filter((q) => q.who === "kid"), fq = form.qs.filter((q) => q.who === "fam");
   const kids = Array.isArray(d.students) ? (d.students as Record<string, unknown>[]).slice(0, 8).map((k) => ({
-    id: UUID.test(String(k.id ?? "")) ? String(k.id) : null, name: clean(k.name, 120), dob: /^\d{4}-\d{2}-\d{2}$/.test(String(k.dob ?? "")) ? String(k.dob) : null,
-    program: clean(k.program, 120), membership: clean(k.membership, 120), days: clean(k.days, 200), medical: clean(k.medical, 2000),
+    id: UUID.test(String(k.id ?? "")) ? String(k.id) : null, name: clean(k.name, 120), dob: !off("dob") && /^\d{4}-\d{2}-\d{2}$/.test(String(k.dob ?? "")) ? String(k.dob) : null,
+    program: off("program") ? "" : clean(k.program, 120), membership: off("membership") ? "" : clean(k.membership, 120), days: off("days") ? "" : clean(k.days, 200), medical: off("medical") ? "" : clean(k.medical, 2000),
+    extra: extraOf(k.extra, kq),
   })).filter((k) => k.name) : [];
-  return { first_name: s("first_name", 80), last_name: s("last_name", 80), mobile: s("mobile", 30), email: s("email", 200).toLowerCase(), address: s("address", 400),
-    emergency_name: s("emergency_name", 120), emergency_phone: s("emergency_phone", 30), heard: s("heard", 80), students: kids };
+  return { first_name: s("first_name", 80), last_name: off("last_name") ? "" : s("last_name", 80), mobile: s("mobile", 30), email: off("email") ? "" : s("email", 200).toLowerCase(), address: off("address") ? "" : s("address", 400),
+    emergency_name: off("emergency") ? "" : s("emergency_name", 120), emergency_phone: off("emergency") ? "" : s("emergency_phone", 30), heard: off("heard") ? "" : s("heard", 80), extra: extraOf(d.extra, fq), students: kids };
+}
+// What's still missing, by the school's rules. join: the open joining form (membership can be required there).
+function missing(data: ReturnType<typeof cleanData>, form: ReturnType<typeof formOf>, join: boolean) {
+  const must = (k: string) => form.fields[k] === "must", kids = data.students;
+  if (!data.first_name || !data.mobile) return "Add your first name and mobile.";
+  for (const [k, l] of [["last_name", "your last name"], ["email", "your email"], ["address", "your address"]]) if (must(k) && !(data as Record<string, unknown>)[k]) return "Add " + l + ".";
+  if (!kids.length) return "Add at least one student.";
+  if (must("dob") && kids.some((k) => !k.dob)) return "Add each student's date of birth.";
+  for (const k of ["program", "days", "medical"] as const) if (must(k) && kids.some((x) => !x[k])) return "Fill in " + k + " for each student.";
+  if (join && must("membership") && kids.some((x) => !x.membership)) return "Choose a membership for each student.";
+  if (must("emergency") && (!data.emergency_name || !data.emergency_phone)) return "Add an emergency contact.";
+  if (must("heard") && !data.heard) return "Tell us how you heard about us.";
+  const q = form.qs.find((q) => q.req && (q.who === "fam" ? !data.extra[q.id] : kids.some((k) => !k.extra[q.id])));
+  return q ? "Answer: " + q.label : "";
 }
 const sigOk = (v: unknown) => typeof v === "string" && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(v) && v.length > 200 && v.length < 300000;
 
@@ -44,6 +78,8 @@ Deno.serve(async (req) => {
   if (!r) return json(gone, 404);
   const expires = k === "enrol" ? Date.parse(r.expires_at) : Date.parse(r.created_at) + DAYS30;
   if (expires < Date.now() || (k === "enrol" && r.status === "cancelled") || (k !== "enrol" && ["declined", "withdrawn", "duplicate"].includes(r.status))) return json(gone, 410);
+  const { data: conf0 } = k === "enrol" && act !== "get" ? await db.from("hub_config").select("cfg").eq("school_id", r.school_id).maybeSingle() : { data: null };
+  const form = formOf((conf0?.cfg ?? {}) as Record<string, unknown>);
 
   if (act === "get") {
     const [{ data: setup }, { data: sch }, { data: conf }, { data: fam }] = await Promise.all([
@@ -64,7 +100,9 @@ Deno.serve(async (req) => {
       return json({ ok: true, brand, status: r.status, signed, plan: r.plan, draft: r.draft, family: fam, students: kids, terms,
         programs: ((setup?.programs ?? []) as { name: string }[]).map((p) => p.name).filter(Boolean),
         heard: Array.isArray(cfg.heard) && cfg.heard.length ? cfg.heard : HEARD,
-        billing: signed ? { name: cfg.billing_name || null, link: cfg.billing_link || null } : null });
+        billing: signed ? { name: cfg.billing_name || null, link: cfg.billing_link || null } : null,
+        form: formOf(cfg), rec: recOf(cfg), classes: (Array.isArray(cfg.classes) ? cfg.classes : []).map((c: Record<string, unknown>) => ({ day: clean(c.day, 3), time: clean(c.time, 5), name: clean(c.name, 80) })),
+        journey: Object.fromEntries(((setup?.programs ?? []) as { name: string; belts?: string[] }[]).filter((p) => p.name).map((p) => [p.name, (p.belts ?? []).filter(Boolean).slice(0, 12)])) });
     }
     const common = { ok: true, brand, status: r.status, signed, family: { first_name: fam?.first_name, last_name: fam?.last_name }, students: (kids ?? []).map((x) => ({ name: x.name })), their_words: r.their_words };
     if (k === "hold") return json({ ...common, reason: r.reason, start_on: r.start_on, back_on: r.back_on, needs_ok: !r.within_terms && r.status === "pending" });
@@ -74,7 +112,7 @@ Deno.serve(async (req) => {
 
   if (act === "draft" && k === "enrol") {
     if (r.signed_at) return json({ ok: false, error: "This form is already signed." }, 409);
-    const draft = cleanData((b.draft ?? {}) as Record<string, unknown>);
+    const draft = cleanData((b.draft ?? {}) as Record<string, unknown>, form);
     await db.from("fd_enrolments").update({ draft, status: r.status === "sent" ? "started" : r.status }).eq("id", r.id);
     return json({ ok: true });
   }
@@ -89,14 +127,11 @@ Deno.serve(async (req) => {
 
   if (act === "submit" && k === "enrol") {
     if (b.agree !== true) return json({ ok: false, error: "Tick that you agree to the terms first." }, 400);
-    const data = cleanData((b.data ?? {}) as Record<string, unknown>);
-    if (!data.first_name || !data.mobile) return json({ ok: false, error: "Add your first name and mobile." }, 400);
-    if (!data.students.length) return json({ ok: false, error: "Add at least one student." }, 400);
-    if (!data.emergency_name || !data.emergency_phone) return json({ ok: false, error: "Add an emergency contact." }, 400);
-    const { error } = await db.from("fd_enrolments").update({ submitted: data, draft: data, status: "signed", signed_name, signature: b.signature, signed_at: now, photo_ok: b.photo_ok === true }).eq("id", r.id);
+    const data = cleanData((b.data ?? {}) as Record<string, unknown>, form), miss = missing(data, form, false);
+    if (miss) return json({ ok: false, error: miss }, 400);
+    const { error } = await db.from("fd_enrolments").update({ submitted: data, draft: data, status: "signed", signed_name, signature: b.signature, signed_at: now, photo_ok: form.fields.photo !== "off" && b.photo_ok === true }).eq("id", r.id);
     if (error) return json({ ok: false, error: "Couldn't save. Please try again." }, 500);
-    const { data: conf } = await db.from("hub_config").select("cfg").eq("school_id", r.school_id).maybeSingle();
-    const cfg = (conf?.cfg ?? {}) as Record<string, any>;
+    const cfg = (conf0?.cfg ?? {}) as Record<string, any>;
     return json({ ok: true, billing: { name: cfg.billing_name || null, link: cfg.billing_link || null } });
   }
 
@@ -137,7 +172,8 @@ async function join(db: any, req: Request, act: string, t: string, b: Record<str
       programs: ((setup?.programs ?? []) as { name: string }[]).map((p) => p.name).filter(Boolean),
       heard: Array.isArray(cfg.heard) && cfg.heard.length ? cfg.heard : HEARD,
       classes: (Array.isArray(cfg.classes) ? cfg.classes : []).map((c: Record<string, unknown>) => ({ day: clean(c.day, 3), time: clean(c.time, 5), name: clean(c.name, 80) })),
-      memberships: (Array.isArray(cfg.memberships) ? cfg.memberships : []).filter((m: Record<string, unknown>) => m.name).map((m: Record<string, unknown>) => ({ name: clean(m.name, 120), weekly: Number(m.weekly) > 0 ? Number(m.weekly) : null })) });
+      memberships: (Array.isArray(cfg.memberships) ? cfg.memberships : []).filter((m: Record<string, unknown>) => m.name).map((m: Record<string, unknown>) => ({ name: clean(m.name, 120), weekly: Number(m.weekly) > 0 ? Number(m.weekly) : null })),
+      form: formOf(cfg) });
   }
   if (act !== "submit") return json({ ok: false, error: "Unknown request." }, 400);
   // slow down anyone filling the school's list with junk
@@ -149,14 +185,12 @@ async function join(db: any, req: Request, act: string, t: string, b: Record<str
   if (signed_name.length < 2) return json({ ok: false, error: "Type your full name." }, 400);
   if (!sigOk(b.signature)) return json({ ok: false, error: "Sign in the box first." }, 400);
   if (b.agree !== true) return json({ ok: false, error: "Tick that you agree to the terms first." }, 400);
-  const data = cleanData((b.data ?? {}) as Record<string, unknown>);
+  const form = formOf(cfg), data = cleanData((b.data ?? {}) as Record<string, unknown>, form), miss = missing(data, form, true);
   data.students.forEach((s) => { s.id = null; });
-  if (!data.first_name || !data.mobile) return json({ ok: false, error: "Add your first name and mobile." }, 400);
-  if (!data.students.length) return json({ ok: false, error: "Add at least one student." }, 400);
-  if (!data.emergency_name || !data.emergency_phone) return json({ ok: false, error: "Add an emergency contact." }, 400);
+  if (miss) return json({ ok: false, error: miss }, 400);
   await db.from("mh_tries").upsert({ ip, hour, n: (tr?.n ?? 0) + 1 }, { onConflict: "ip,hour" });
   const { data: fam, error: fe } = await db.from("fd_families").insert({ school_id: sid, first_name: data.first_name, last_name: data.last_name || null, mobile: data.mobile,
-    email: data.email || null, address: data.address || null, emergency_name: data.emergency_name, emergency_phone: data.emergency_phone, heard: data.heard || null,
+    email: data.email || null, address: data.address || null, emergency_name: data.emergency_name || null, emergency_phone: data.emergency_phone || null, heard: data.heard || null,
     notes: "Came in through the online joining form." }).select("id").single();
   if (fe || !fam) return json({ ok: false, error: "Couldn't save. Please try again." }, 500);
   const parent = [data.first_name, data.last_name].filter(Boolean).join(" "), plan: Record<string, unknown>[] = [];
@@ -169,7 +203,7 @@ async function join(db: any, req: Request, act: string, t: string, b: Record<str
   }
   const now = new Date().toISOString();
   const { error } = await db.from("fd_enrolments").insert({ school_id: sid, family_id: fam.id, plan: { students: plan, from_form: true }, status: "signed", draft: data, submitted: data,
-    terms_id: terms?.id ?? null, signed_name, signature: b.signature, signed_at: now, photo_ok: b.photo_ok === true });
+    terms_id: terms?.id ?? null, signed_name, signature: b.signature, signed_at: now, photo_ok: form.fields.photo !== "off" && b.photo_ok === true });
   if (error) return json({ ok: false, error: "Couldn't save. Please try again." }, 500);
   return json({ ok: true, billing });
 }

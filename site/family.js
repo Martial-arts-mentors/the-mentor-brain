@@ -3,8 +3,10 @@
 // Shows the school's own name and colours only. Talks to the mb-family edge function, which reads and writes only the one
 // record the link's token is for. In the demo (?demo=1) it uses the demo data in this browser instead, and nothing is sent.
 (function () {
-  const q = new URLSearchParams(location.search), K = q.get('k'), T = q.get('t'), DEMO = q.has('demo'), JOIN = K === 'join', DESK = JOIN && q.has('desk');
-  const DRAFT = 'join-draft-' + T;
+  // From the school's own address (/<slug>/join, /<slug>/enrol/<token> ...) or an older family.html?k=...&t=... link.
+  const P = /^\/([a-z0-9-]{1,40})\/(join|enrol|hold|cancel)(?:\/([0-9a-f-]{36}))?\/?$/i.exec(location.pathname);
+  const q = new URLSearchParams(location.search), K = P ? P[2] : q.get('k'), T = P ? P[3] || '' : q.get('t'), SLUG = P ? P[1] : '', DEMO = q.has('demo'), JOIN = K === 'join', DESK = JOIN && q.has('desk');
+  const DRAFT = 'join-draft-' + (SLUG || T);
   const cfg = window.MB_CONFIG || {};
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -42,7 +44,9 @@
     return { ok: false, error: 'Unknown request.' };
   }
   function demoJoin(db, b) {
-    const hc = (db.hub_config || []).find(x => (x.cfg || {}).join_key === T), conf = hc ? hc.cfg : {};
+    const slugOf = st => st.slug || String(st.brand_name || '').toLowerCase().replace(/\(sample\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    const at = SLUG ? (db.school_setup || []).find(x => slugOf(x) === SLUG) : null;
+    const hc = (db.hub_config || []).find(x => at ? x.school_id === at.school_id : (x.cfg || {}).join_key === T), conf = hc ? hc.cfg : {};
     if (!hc || conf.join_on !== true) return { ok: false, error: 'This joining form isn’t open right now. Please contact the school.' };
     const sid = hc.school_id, setup = (db.school_setup || []).find(x => x.school_id === sid) || {}, sch = db.schools.find(x => x.id === sid) || {};
     const terms = (db.fd_terms || []).filter(x => x.school_id === sid).sort((a, c) => c.version - a.version)[0];
@@ -64,7 +68,7 @@
     return { ok: true, billing: { name: conf.billing_name || null, link: conf.billing_link || null } };
   }
   async function call(body) {
-    body = { ...body, k: K, t: T };
+    body = { ...body, k: K, t: T }; if (JOIN && SLUG) body.s = SLUG;
     if (DEMO) return demoCall(body);
     try {
       const res = await fetch(cfg.supabaseUrl + '/functions/v1/mb-family', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseKey, Authorization: 'Bearer ' + cfg.supabaseKey }, body: JSON.stringify(body) });
@@ -225,7 +229,7 @@
   }
 
   (async () => {
-    if (!(TABLE[K] || JOIN) || !T) return fail('This link isn’t right. Ask the school to send it again.');
+    if (!(TABLE[K] || JOIN) || !(T || (JOIN && SLUG))) return fail('This link isn’t right. Ask the school to send it again.');
     R = await call({ act: 'get' });
     if (!R.ok) { $('#top').innerHTML = '<b>Your form</b>'; return fail(R.error || 'This link has expired.'); }
     brand(R.brand);

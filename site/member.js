@@ -2,7 +2,10 @@
 (function () {
   'use strict';
   const qs = new URLSearchParams(location.search), DEMO = qs.has('demo'), VIEW = qs.get('view') || '';
-  const cfg = window.MB_CONFIG || {}, TOK = DEMO ? 'mh-demo-token' : 'mh-token', KEPT = DEMO ? 'mh-demo-me' : 'mh-me';
+  // Each school has its own address, /<slug>/member: one phone can be signed in to more than one school.
+  const PM = /^\/([a-z0-9-]{1,40})\/member\/?$/.exec(location.pathname), SLUG = PM ? PM[1] : '', AT = SLUG ? ':' + SLUG : '';
+  const cfg = window.MB_CONFIG || {}, TOK = (DEMO ? 'mh-demo-token' : 'mh-token') + AT, KEPT = (DEMO ? 'mh-demo-me' : 'mh-me') + AT;
+  let BR = null;
   let token = VIEW ? '' : localStorage.getItem(TOK) || '', ME = null, tab = 'home', kidId = localStorage.getItem('mh-kid') || '', kp = null, game = null, F = {};
   const $ = id => document.getElementById(id), app = $('app');
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,18 +21,20 @@
   // ---------- talking to the school ----------
   function staffToken() { try { const k = Object.keys(localStorage).find(x => /^sb-.*-auth-token$/.test(x)); return k ? JSON.parse(localStorage.getItem(k)).access_token : ''; } catch (_) { return ''; } }
   let dbReady = null;
-  function demoDb() { return dbReady = dbReady || new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'db.js'; s.onload = () => ok(window.DB); s.onerror = no; document.head.appendChild(s); }); }
+  function demoDb() { return dbReady = dbReady || new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/db.js'; s.onload = () => ok(window.DB); s.onerror = no; document.head.appendChild(s); }); }
   async function api(act, body) {
-    const b = Object.assign({ act }, body || {}); if (token) b.t = token; if (VIEW) { b.view = VIEW; if (!DEMO) b.staff = staffToken(); }
+    const b = Object.assign({ act }, body || {}); if (token) b.t = token; if (SLUG) b.slug = SLUG; if (VIEW) { b.view = VIEW; if (!DEMO) b.staff = staffToken(); }
     let j;
     if (DEMO) j = await (await demoDb()).fn('mb-member', b);
     else {
       const r = await fetch(cfg.supabaseUrl + '/functions/v1/mb-member', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseKey, Authorization: 'Bearer ' + cfg.supabaseKey }, body: JSON.stringify(b) });
       j = await r.json().catch(() => ({ ok: false, error: 'No internet just now.' }));
     }
+    if (j && j.noSchool) { noSchool(j.error); throw new Error(j.error); }
     if (j && j.signedOut && act !== 'redeem') { signedOut(j.error); throw new Error(j.error); }
     return j;
   }
+  function noSchool(why) { $('nav').hidden = true; app.innerHTML = '<div class="card"><h2>School not found</h2><p class="sub">' + esc(why || 'Check the address, or ask the front desk for the link.') + '</p></div>'; }
   function signedOut(why) { localStorage.removeItem(TOK); localStorage.removeItem(KEPT); token = ''; ME = null; signIn(why); }
 
   // ---------- the school's look ----------
@@ -46,14 +51,15 @@
   function signIn(why) {
     $('nav').hidden = true; $('fname').textContent = '';
     if (VIEW) { app.innerHTML = '<div class="card"><h2>Preview not available</h2><p class="sub">' + esc(why || 'Open the preview again from the Admin Hub.') + '</p></div>'; return; }
-    app.innerHTML = '<div class="card"><h2>Welcome to your Member Hub</h2><p class="sub">See your child’s belt, classes and moves, let us know about an absence, and play Dojo Quest.</p>' +
+    app.innerHTML = '<div class="card"><h2>Welcome to ' + esc(BR ? BR.brand.name : 'your Member Hub') + '</h2><p class="sub">See your child’s belt, classes and moves, let us know about an absence, and play Dojo Quest.</p>' +
+      (BR && !BR.open ? '<p class="err">' + esc(BR.brand.name) + ' hasn’t opened the app yet. You can sign in once they do.</p>' : '') +
       '<label for="code">Your 8-digit code from the front desk</label><input id="code" class="code" inputmode="numeric" maxlength="9" autocomplete="one-time-code" placeholder="00000000">' +
       '<p class="err" id="err">' + esc(why || '') + '</p><button class="btn w" id="go">Sign in</button>' +
       '<p class="sub mt">No code? Ask at the front desk next class. You only sign in once on this phone.</p></div>';
     const go = async () => {
       const code = $('code').value.replace(/\D/g, ''); if (code.length !== 8) { $('err').textContent = 'Type the 8 numbers from your code.'; return; }
       $('go').disabled = true; const dev = (navigator.userAgent.match(/iPhone|iPad|Android|Windows|Mac/) || ['Phone'])[0];
-      const j = await api('redeem', { code, device: dev }).catch(() => ({ ok: false, error: 'No internet just now.' })); $('go').disabled = false;
+      const j = await api('redeem', { code, device: dev }).catch(() => ({ ok: false, error: 'No internet just now.' })); if (!$('err')) return; $('go').disabled = false;
       if (!j.ok) { $('err').textContent = j.error || 'That didn’t work.'; return; }
       token = j.token; localStorage.setItem(TOK, token); load();
     };
@@ -212,6 +218,11 @@
     }
   });
 
-  if (!DEMO && 'serviceWorker' in navigator && !VIEW) navigator.serviceWorker.register('sw.js').catch(() => {});
+  // On a school's own address: that school's app name and icon, and its look on the sign-in screen.
+  if (SLUG) {
+    document.querySelector('link[rel=manifest]').href = '/' + SLUG + '/member.webmanifest';
+    if (!token && !VIEW) { api('brand').then(j => { if (j && j.ok) { BR = j; brand(j.brand); const m = document.querySelector('meta[name=apple-mobile-web-app-title]'); if (m) m.content = j.brand.name; signIn(); } }).catch(() => {}); }
+  }
+  if (!DEMO && 'serviceWorker' in navigator && !VIEW) navigator.serviceWorker.register('/sw.js').catch(() => {});
   load();
 })();

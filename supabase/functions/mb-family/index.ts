@@ -8,7 +8,7 @@
 //      {act: 'draft', k: 'enrol', t, draft}
 //      {act: 'submit', k: 'enrol', t, data, signed_name, signature, photo_ok, agree}
 //      {act: 'sign', k: 'hold'|'cancel', t, signed_name, signature}
-//      {act: 'get', k: 'join', t: join key}   {act: 'submit', k: 'join', t, data, signed_name, signature, photo_ok, agree}
+//      {act: 'get', k: 'join', t: join key}   or {act: 'get', k: 'join', s: the school's slug} from /<slug>/join   {act: 'submit', k: 'join', t, data, signed_name, signature, photo_ok, agree}
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -70,9 +70,10 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ok: false }, 405);
   const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const k = String(b.k ?? ""), t = String(b.t ?? ""), act = String(b.act ?? "");
-  if (!(TABLE[k] || k === "join") || !UUID.test(t)) return json({ ok: false, error: "This link isn't right. Ask the school to send it again." }, 400);
+  const slug = k === "join" && /^[a-z0-9-]{1,40}$/.test(String(b.s ?? "")) ? String(b.s) : "";
+  if (!(TABLE[k] || k === "join") || (!UUID.test(t) && !slug)) return json({ ok: false, error: "This link isn't right. Ask the school to send it again." }, 400);
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  if (k === "join") return join(db, req, act, t, b);
+  if (k === "join") return join(db, req, act, t, b, slug);
   const { data: r } = await db.from(TABLE[k]).select("*").eq("token", t).maybeSingle();
   const gone = { ok: false, error: "This link has expired or been replaced. Ask the school to send a new one." };
   if (!r) return json(gone, 404);
@@ -153,9 +154,13 @@ Deno.serve(async (req) => {
 // Makes a new family, its students (as enquiries) and a signed enrolment. The school checks it in the Admin Hub, sets up
 // payment in its own billing system, then taps "Payment set up: enrol". A family already on file is matched there by staff.
 // deno-lint-ignore no-explicit-any
-async function join(db: any, req: Request, act: string, t: string, b: Record<string, unknown>) {
+async function join(db: any, req: Request, act: string, t: string, b: Record<string, unknown>, slug: string) {
   const off = { ok: false, error: "This joining form isn't open right now. Please contact the school." };
-  const { data: conf } = await db.from("hub_config").select("school_id, cfg").eq("cfg->>join_key", t).maybeSingle();
+  // From /<slug>/join, or an older link with the school's join key.
+  const { data: at } = slug ? await db.from("school_setup").select("school_id").eq("slug", slug).maybeSingle() : { data: null };
+  if (slug && !at) return json(off, 404);
+  const { data: conf } = at ? await db.from("hub_config").select("school_id, cfg").eq("school_id", at.school_id).maybeSingle()
+    : await db.from("hub_config").select("school_id, cfg").eq("cfg->>join_key", t).maybeSingle();
   const cfg = (conf?.cfg ?? {}) as Record<string, any>;
   if (!conf || cfg.join_on !== true) return json(off, 404);
   const sid = conf.school_id as string;

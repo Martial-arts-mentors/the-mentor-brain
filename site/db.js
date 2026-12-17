@@ -178,10 +178,16 @@
       ['mh_codes', 'mh_devices', 'mh_requests', 'mh_game'].forEach(t => { D[t] = D[t] || []; });
       const now = new Date(), ymd = d => d.toISOString().slice(0, 10), cfgOf = sid => ((D.hub_config || []).find(x => x.school_id === sid) || {}).cfg || {};
       const q0 = c => { const q = Object.assign({ on: true, start: 3, per_class: 3, per_world: 10 }, c.quest || {}); q.start = +q.start || 0; q.per_class = Math.max(1, +q.per_class || 3); q.per_world = Math.max(4, +q.per_world || 10); return q; };
+      // The school's own address (/<slug>/member): the demo makes slugs from the name when the sample data has none.
+      const slugOf = st => st.slug || String(st.brand_name || '').toLowerCase().replace(/\(sample\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      const at = b.slug ? (D.school_setup || []).find(x => slugOf(x) === b.slug) : null;
+      if (b.slug && !at) return { ok: false, noSchool: true, error: 'We couldn\u2019t find this school. Check the address, or ask the front desk for the link.' };
+      if (b.act === 'brand') { const sc = D.schools.find(x => x.id === at.school_id) || {}, cf = cfgOf(at.school_id);
+        return { ok: true, open: !!cf.mh_open, brand: { name: at.brand_name || sc.name, logo: at.logo_url || null, colour: at.colour || '#1f2937', phone: cf.contact_phone || null, email: cf.contact_email || null } }; }
       if (b.act === 'redeem') {
         const code = String(b.code || '').replace(/\D/g, ''); if (code.length !== 8) return { ok: false, error: 'Type the 8 numbers from your code.' };
         const ch = await sha('mh:' + code), c = D.mh_codes.find(x => x.code_hash === ch);
-        if (!c || c.used_at || c.expires_at < now.toISOString()) return { ok: false, error: 'That code isn\u2019t right or has expired. Ask the front desk for a new one.' };
+        if (!c || c.used_at || c.expires_at < now.toISOString() || (at && c.school_id !== at.school_id)) return { ok: false, error: 'That code isn\u2019t right or has expired. Ask the front desk for a new one.' };
         if (!cfgOf(c.school_id).mh_open) return { ok: false, error: 'Your school hasn\u2019t opened the app yet. Try again soon.' };
         c.used_at = now.toISOString(); const token = (uid() + uid()).replace(/-/g, '').slice(0, 64).padEnd(64, '0');
         D.mh_devices.push({ id: uid(), school_id: c.school_id, family_id: c.family_id, token_hash: await sha(token), device: b.device || null, created_at: now.toISOString(), last_seen: now.toISOString(), ended_at: null });
@@ -191,6 +197,7 @@
       if (b.view) { fam = D.fd_families.find(f => f.id === b.view); view = true; if (!fam) return { ok: false, error: 'Family not found.' }; }
       else { const h = b.t ? await sha(String(b.t)) : '', dv = h ? D.mh_devices.find(x => x.token_hash === h) : null;
         if (!dv || dv.ended_at) return { ok: false, signedOut: true, error: 'This phone was signed out. Ask the front desk for a new code.' };
+        if (at && dv.school_id !== at.school_id) return { ok: false, signedOut: true, error: 'This phone is signed in to a different school. Sign in again with a code from this school.' };
         if (b.act === 'signout') { dv.ended_at = now.toISOString(); return { ok: true }; }
         fam = D.fd_families.find(f => f.id === dv.family_id); }
       const sid = fam.school_id, cfg = cfgOf(sid), q = q0(cfg), setup = (D.school_setup || []).find(x => x.school_id === sid) || {}, sch = D.schools.find(x => x.id === sid) || {};

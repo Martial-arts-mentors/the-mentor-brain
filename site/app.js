@@ -1858,7 +1858,10 @@ const famName = f => (f ? [f.first_name, f.last_name].filter(Boolean).join(' ') 
 const famKids = fid => S.osStudents.filter(k => k.family_id === fid);
 const kidName = id => (S.osStudents.find(k => k.id === id) || {}).name || '';
 const ageOf = dob => { if (!dob) return null; const a = parse(dob), n = new Date(); let y = n.getFullYear() - a.getFullYear(); if (n.getMonth() < a.getMonth() || (n.getMonth() === a.getMonth() && n.getDate() < a.getDate())) y--; return y; };
-const famLink = (k, token) => `${location.origin}${location.pathname.replace(/[^/]*$/, '')}family.html?k=${k}&t=${token}${DB.demo ? '&demo=1' : ''}`;
+// Each school's own web address (0017): /<slug>/member, /<slug>/join, /<slug>/enrol/<token> ... The demo makes one from the name.
+const slugOf = sid => { const st = setupOf(sid) || {}; return st.slug || (DB.demo ? String(st.brand_name || (S._s[sid] || {}).name || '').toLowerCase().replace(/\(sample\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') : ''); };
+const siteRoot = () => location.origin + location.pathname.replace(/[^/]*$/, '');
+const famLink = (k, token, sid) => slugOf(sid) ? `${siteRoot()}${slugOf(sid)}/${k}/${token}${DB.demo ? '?demo=1' : ''}` : `${siteRoot()}family.html?k=${k}&t=${token}${DB.demo ? '&demo=1' : ''}`;
 const dollars = n => (n == null || n === '' ? '' : '$' + Number(n).toFixed(2).replace(/\.00$/, ''));
 const lines = v => String(v || '').split('\n').map(x => x.trim()).filter(Boolean);
 const cells = l => l.split('|').map(x => x.trim());
@@ -2014,7 +2017,7 @@ function msgText(sid, kind, fam, names, link) {
   return (cfgOf(sid)['msg_' + kind] || DESK_DEFAULTS['msg_' + kind]).replace(/\{parent\}/g, fam.first_name || '').replace(/\{students\}/g, names.join(' and ')).replace(/\{school\}/g, brandOf(sid)).replace(/\{link\}/g, link);
 }
 function sendLink(sid, kind, token, fam, kidIds) {
-  const link = famLink(kind, token), text = msgText(sid, kind, fam, kidIds.map(kidName).filter(Boolean), link);
+  const link = famLink(kind, token, sid), text = msgText(sid, kind, fam, kidIds.map(kidName).filter(Boolean), link);
   S.linkTo = { mobile: fam.mobile || '', email: fam.email || '', subject: brandOf(sid), link };
   modal('Send the link', `<div class="stack"><p class="muted small">Send it from your own phone or email. Nothing is sent from MAM Hub. You can change the words before you send.</p>
     <label>Message<textarea id="linkText" rows="4">${esc(text)}</textarea></label>
@@ -2033,7 +2036,8 @@ function deskOpen(kind, sid, fid = null, extra = {}) {
 const DESK_TITLE = { book: 'Book a trial', enrol: 'Recommendation', hold: 'Hold', cancel: 'Cancellation', join: 'Joining form' };
 // The school's open joining form: a link for its website, or opened on the front desk tablet. A signed form makes a new
 // family, its students (as enquiries) and a signed enrolment, which shows under "Enrolments signed: set up payment".
-const joinLink = (key, desk) => `${location.origin}${location.pathname.replace(/[^/]*$/, '')}family.html?k=join&t=${key}${desk ? '&desk=1' : ''}${DB.demo ? '&demo=1' : ''}`;
+const joinLink = (key, desk, sid) => { const q = [desk && 'desk=1', DB.demo && 'demo=1'].filter(Boolean).join('&');
+  return slugOf(sid) ? `${siteRoot()}${slugOf(sid)}/join${q ? '?' + q : ''}` : `${siteRoot()}family.html?k=join&t=${key}${desk ? '&desk=1' : ''}${DB.demo ? '&demo=1' : ''}`; };
 function joinPage(D) {
   const sid = D.sid, c = cfgOf(sid), lead = leads(sid), on = c.join_on === true && !!c.join_key;
   const ins = (S.fd_enrolments || []).filter(e => e.school_id === sid && (e.plan || {}).from_form).sort((a, b) => String(b.signed_at || b.created_at).localeCompare(String(a.signed_at || a.created_at)));
@@ -2042,10 +2046,10 @@ function joinPage(D) {
     !c.billing_link && 'Add your billing provider’s sign-up page (Settings) so families can set up payment straight after signing.'].filter(Boolean);
   return `<div class="hf"><section class="hf-step"><div class="row between"><h3>${on ? 'Your joining form is open' : 'Your joining form is closed'}</h3><span class="fr-tag ${on ? 'ok' : ''}">${on ? 'Open' : 'Closed'}</span></div>
       <p class="muted small">Families fill in their details, their students, health notes and emergency contact, choose a membership, then read and sign your terms. Nothing about their card or bank is taken here.</p>
-      ${on ? `<label>Link for your website, socials or a text<input readonly value="${esc(joinLink(c.join_key))}" onclick="this.select()"></label>
-        <div class="row"><button type="button" class="btn pri" data-act="copy" data-text="${esc(joinLink(c.join_key))}">Copy the link</button>
-          <a class="btn" href="${esc(joinLink(c.join_key, true))}" target="_blank" rel="noopener">Open on this tablet</a>
-          <a class="btn" href="${esc(joinLink(c.join_key))}" target="_blank" rel="noopener">See what families see</a></div>
+      ${on ? `<label>Link for your website, socials or a text<input readonly value="${esc(joinLink(c.join_key, false, sid))}" onclick="this.select()"></label>
+        <div class="row"><button type="button" class="btn pri" data-act="copy" data-text="${esc(joinLink(c.join_key, false, sid))}">Copy the link</button>
+          <a class="btn" href="${esc(joinLink(c.join_key, true, sid))}" target="_blank" rel="noopener">Open on this tablet</a>
+          <a class="btn" href="${esc(joinLink(c.join_key, false, sid))}" target="_blank" rel="noopener">See what families see</a></div>
         <p class="muted small">On the front desk tablet nothing the family types is kept, and it starts a fresh form for the next family.</p>` : ''}
       ${lead ? `<div class="row">${on ? `<button type="button" class="btn" data-act="join-set" data-school="${sid}" data-v="off">Close the form</button><button type="button" class="btn" data-act="join-set" data-school="${sid}" data-v="new">Make a new link</button>`
         : `<button type="button" class="btn pri" data-act="join-set" data-school="${sid}" data-v="on">Open the joining form</button>`}</div>
@@ -2498,7 +2502,8 @@ async function saveCancel(f, d) {
 
 // What each form shows as you go: the next question, the terms check and the summary at the bottom.
 const LIVE = {
-  setsec: f => { const ex = { parent: 'Sam', students: 'Ella and Jack', school: brandOf(f.dataset.id), link: 'https://…' };
+  setsec: f => { const sl = f.elements.slug, u = f.querySelector('[data-urls]'); if (sl && u) u.innerHTML = seUrls(sl.value.trim().toLowerCase());
+    const ex = { parent: 'Sam', students: 'Ella and Jack', school: brandOf(f.dataset.id), link: 'https://…' };
     f.querySelectorAll('[data-prev]').forEach(x => { const t = f.elements[x.dataset.prev]; x.textContent = t.value.replace(/\{(\w+)\}/g, (m, w) => ex[w] ?? m); }); },
   formb: f => f.querySelectorAll('.fq-row').forEach(r => { r.querySelector('.fq-opts').hidden = r.querySelector('.fq-type').value !== 'choice'; }),
   trcheck: f => { const d = formData(f); f.querySelectorAll('[data-if]').forEach(x => { x.hidden = !(x.dataset.if === d.att || x.dataset.if === d.next && d.att === 'attended'); }); },
@@ -2596,7 +2601,7 @@ function cfgParse(k, v) {
 // Families sign in once per phone with an 8-digit code made here (only a hash is stored). What they send (absences,
 // make-up classes, changed details, messages, game prizes) lands in the Member app tab. Staff can preview a family's app.
 const MH_TABLES = ['mh_codes', 'mh_devices', 'mh_requests', 'mh_game'];
-const memberLink = (q = '') => `${location.origin}${location.pathname.replace(/[^/]*$/, '')}member.html${DB.demo ? '?demo=1' + (q ? '&' + q : '') : q ? '?' + q : ''}`;
+const memberLink = (q = '', sid) => `${siteRoot()}${slugOf(sid) ? slugOf(sid) + '/member' : 'member.html'}${DB.demo ? '?demo=1' + (q ? '&' + q : '') : q ? '?' + q : ''}`;
 const MHKIND = { absence: 'Absence', makeup: 'Make-up class', details: 'Details changed', message: 'Message', prize: 'Prize from the game' };
 const MHFIELD = { date: 'Day', until: 'Back on', reason: 'Why', note: 'Note', when: 'When suits', missed: 'Class missed', what: 'What changed', details: 'New details', message: 'Message', prize: 'Prize', cost: 'Coins' };
 const QUEST_DEFAULTS = { on: true, name: 'Dojo Quest', start: 3, per_class: 3, per_world: 10, coins: 10 };
@@ -2620,7 +2625,7 @@ function mhTab(sid) {
       <p class="muted small">Your families’ app, with your name and colours. Parents see their children’s belts, classes and moves, report absences, ask for make-up classes and update details. Kids play ${esc(q.name)}.</p>
       <p class="small"><b>${fams.size}</b> famil${fams.size === 1 ? 'y' : 'ies'} signed in on <b>${phones.length}</b> phone${phones.length === 1 ? '' : 's'}.</p>
       <p class="muted small">To let a family in, open their family page and tap <b>App code</b>. The code works once, within 14 days.</p>
-      <div class="row"><button type="button" class="btn" data-act="copy" data-text="${esc(memberLink())}">Copy the app link</button>${lead ? `<button type="button" class="btn${c.mh_open ? '' : ' pri'}" data-act="mh-open" data-school="${sid}">${c.mh_open ? 'Close the app' : 'Open the app to families'}</button>` : ''}</div></section>
+      <div class="row"><button type="button" class="btn" data-act="copy" data-text="${esc(memberLink('', sid))}">Copy the app link</button>${lead ? `<button type="button" class="btn${c.mh_open ? '' : ' pri'}" data-act="mh-open" data-school="${sid}">${c.mh_open ? 'Close the app' : 'Open the app to families'}</button>` : ''}</div></section>
     <section class="ih-card"><div class="ih-k">From families${nw.length ? ` <span class="fr-tag warn">${nw.length} new</span>` : ''}</div>
       ${nw.length ? `<div class="trials">${nw.sort((a, b) => a.created_at.localeCompare(b.created_at)).map(mhRow).join('')}</div>` : '<p class="muted small">Nothing new. Absences, make-up requests, changed details, messages and game prizes show here.</p>'}
       ${old.length ? `<details class="gap-top"><summary class="small">Dealt with (${old.length})</summary><div class="trials">${old.map(mhRow).join('')}</div></details>` : ''}</section></div>
@@ -2638,7 +2643,7 @@ function mhTab(sid) {
       ${ta('q_moves', 'Special moves', lines((q.moves || window.DojoQuest.defaults.moves).map(m => m.name + ' | ' + ((+m.belt || 0) + 1))), 'Up to three, one per line: name | the belt it opens at (1 is the first belt, 2 the second, and so on).', 3)}
       ${ta('q_shop', 'The shop', lines((q.shop || window.DojoQuest.defaults.shop).map(x => [x.name, x.cost, x.colour, x.kind === 'band' ? 'headband' : 'gi'].join(' | '))), 'One per line: name | coins | colour (like #d8302a) | gi or headband.', 5)}
       ${ta('q_prizes', 'Real prizes for coins (optional)', lines((q.prizes || []).map(x => x.name + ' | ' + x.cost)), 'One per line: prize | coins. Kids pick one in the game and it shows above for you to hand over. For example: Sticker from the front desk | 300', 3)}
-      <div class="row"><button class="btn pri" type="submit">Save app settings</button>${(pf => pf ? `<a class="btn" href="${esc(memberLink('view=' + pf.id))}" target="_blank" rel="noopener">Preview as a family</a>` : '')((S.fd_families || []).find(f => f.school_id === sid && memberKids(f.id).length))}</div></form>` : ''}`;
+      <div class="row"><button class="btn pri" type="submit">Save app settings</button>${(pf => pf ? `<a class="btn" href="${esc(memberLink('view=' + pf.id, sid))}" target="_blank" rel="noopener">Preview as a family</a>` : '')((S.fd_families || []).find(f => f.school_id === sid && memberKids(f.id).length))}</div></form>` : ''}`;
 }
 async function saveMhCfg(f, d) {
   const sid = f.dataset.id, cur = ((S.hub_config || []).find(x => x.school_id === sid) || {}).cfg || {};
@@ -2659,7 +2664,7 @@ async function mhCode(sid, fid) {
   const fam = famOf(fid), digits = [...crypto.getRandomValues(new Uint32Array(8))].map(x => x % 10).join('');
   const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('mh:' + digits)))].map(x => x.toString(16).padStart(2, '0')).join('');
   await DB.insert('mh_codes', { school_id: sid, family_id: fid, code_hash: hash }); await refresh();
-  const c = cfgOf(sid), shown = digits.slice(0, 4) + ' ' + digits.slice(4), link = memberLink();
+  const c = cfgOf(sid), shown = digits.slice(0, 4) + ' ' + digits.slice(4), link = memberLink('', sid);
   S.linkTo = { mobile: fam.mobile || '', email: fam.email || '', subject: brandOf(sid) + ' Member Hub', link };
   modal('App code for ' + famName(fam), `<div class="stack"><p class="mh-code">${shown}</p>
     <p class="muted small">Works once, on one phone, for the next 14 days. It isn’t stored, so send it or write it down now.${c.mh_open ? '' : ' <b>Your app is closed to families:</b> open it in the Member app tab first.'}</p>
@@ -2670,7 +2675,7 @@ function mhFamily(sid, fid) {
   const ph = (S.mh_devices || []).filter(d => d.family_id === fid && !d.ended_at), rq = (S.mh_requests || []).filter(r => r.family_id === fid).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 5);
   return `<section class="ih-card"><div class="ih-k">Member app</div>${ph.length ? ph.map(d => `<div class="ih-li"><b>${esc(d.device || 'Phone')}</b><span>Signed in ${esc(fmtShort(iso(new Date(d.created_at))))} · last used ${esc(ago(d.last_seen))} <button class="link" data-act="mh-signout" data-id="${d.id}">Sign out</button></span></div>`).join('') : '<p class="muted small">Not signed in on any phone yet.</p>'}
     ${rq.length ? `<div class="trials gap-top">${rq.map(mhRow).join('')}</div>` : ''}
-    <div class="row gap-top"><button type="button" class="chip pri" data-act="mh-code" data-school="${sid}" data-fam="${fid}">App code</button><a class="chip" href="${esc(memberLink('view=' + fid))}" target="_blank" rel="noopener">Preview their app</a></div></section>`;
+    <div class="row gap-top"><button type="button" class="chip pri" data-act="mh-code" data-school="${sid}" data-fam="${fid}">App code</button><a class="chip" href="${esc(memberLink('view=' + fid, sid))}" target="_blank" rel="noopener">Preview their app</a></div></section>`;
 }
 // ---------- Forms: the school's recommendation page and joining form, built here (site/forms.js draws them) ----------
 const FORM_LV = { off: 'Off', ask: 'Ask', must: 'Must answer' };
@@ -2705,7 +2710,7 @@ function formsTab(sid) {
       <label>Offers run for (days)<input type="number" name="offer_days" min="0" max="90" value="${R.offer_days ?? ''}"${dis}><small class="muted">The end date shows under the offer. Leave empty for no end date.</small></label>
       ${ta('closing', 'Closing words', R.closing, 2)}
       ${lead ? '<div class="row"><button class="btn pri" type="submit">Save the recommendation page</button></div>' : ''}</form>
-    <form class="card stack gap-top" data-form="formb" data-live="formb" data-id="${sid}"><div class="row between"><h2>Joining form</h2>${on ? `<a class="btn" href="${esc(joinLink(c.join_key))}" target="_blank" rel="noopener">See what families see</a>` : ''}</div>
+    <form class="card stack gap-top" data-form="formb" data-live="formb" data-id="${sid}"><div class="row between"><h2>Joining form</h2>${on ? `<a class="btn" href="${esc(joinLink(c.join_key, false, sid))}" target="_blank" rel="noopener">See what families see</a>` : ''}</div>
       <p class="muted small">Used by your open joining form and by every recommendation link. First name, mobile, each student’s name, your terms and the signature are always asked.</p>
       <div class="fb-scroll"><table class="fb-t"><thead><tr><th>Question</th>${Object.values(FORM_LV).map(t => `<th>${t}</th>`).join('')}</tr></thead><tbody>${MHForms.FIELDS.map(fieldRow).join('')}</tbody></table></div>
       <h3>Your own questions</h3><p class="muted small">Anything else you want to know, such as goals, school year, uniform size or past experience. Up to ${MHForms.MAXQ}.</p>
@@ -2761,18 +2766,23 @@ function seRows(key, cols, rows, add = 'Add') {
 }
 // A simple list: one thing per row.
 const seList = (key, label, items, add, ph = '') => seRows(key, [['v', label, 'text', ph, 'w']], (items || []).map(v => ({ v })), add);
-const SETSEC = [['school', 'Contact'], ['timetable', 'Timetable'], ['memberships', 'Memberships and offers'], ['trials', 'Trials and fact-find'], ['holds', 'Holds and cancellations'], ['payments', 'Payments'], ['messages', 'Messages'], ['terms', 'Terms']];
+const seUrls = slug => slug ? [['Member app', slug + '/member'], ['Joining form', slug + '/join'], ['Links staff send', slug + '/enrol/…']].map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(siteRoot() + b)}</dd></div>`).join('') : '<div><dt>Not set</dt><dd>Add an address above.</dd></div>';
+const SLUG_NO = ['img', 'fonts', 'vendor', 'demo', 'starter', 'functions', 'api', 'app', 'admin', 'hub', 'www', 'member', 'join', 'enrol', 'hold', 'cancel', 'family', 'index', 'sw', 'config', 'manifest', 'mam', 'login', 'help', 'assets', 'static'];
+const SETSEC = [['school', 'Address and contact'], ['timetable', 'Timetable'], ['memberships', 'Memberships and offers'], ['trials', 'Trials and fact-find'], ['holds', 'Holds and cancellations'], ['payments', 'Payments'], ['messages', 'Messages'], ['terms', 'Terms']];
 function adminSettings(sid) {
   const c = cfgOf(sid), sec = SETSEC.some(([k]) => k === S.setSec) ? S.setSec : 'school', t = latestTerms(sid);
   const inp = (k, label, type = 'text', help = '', ph = '') => `<label>${esc(label)}<input name="${k}" type="${type}" value="${esc(c[k] ?? '')}" placeholder="${esc(ph)}"${type === 'number' ? ' min="0"' : ''}>${help ? `<small class="muted">${esc(help)}</small>` : ''}</label>`;
   const done = {
-    school: !!(c.contact_phone || c.contact_email), timetable: (c.classes || []).length > 0, memberships: (c.memberships || []).length > 0, trials: true, holds: true,
+    school: !!(c.contact_phone || c.contact_email) && !!slugOf(sid), timetable: (c.classes || []).length > 0, memberships: (c.memberships || []).length > 0, trials: true, holds: true,
     payments: !!c.billing_link, messages: true, terms: !!t };
   const wrap = (title, help, body, save = true) => `<form class="card stack" data-form="setsec" data-live="setsec" data-sec="${sec}" data-id="${sid}"><h2>${title}</h2>${help ? `<p class="muted small">${help}</p>` : ''}${body}
     ${save ? '<div class="row"><button class="btn pri" type="submit">Save</button></div>' : ''}</form>`;
   const body = {
-    school: () => wrap('How families contact you', 'Shown on every form and link families open, and in the member app.',
-      `<div class="two">${inp('contact_phone', 'Phone', 'tel', '', '07 0000 0000')}${inp('contact_email', 'Email', 'email', '', 'hello@yourschool.com')}</div>
+    school: () => wrap('Your web address and contact', 'Everything your families open lives at your own address. Your phone and email show on every form and in the member app.',
+      `<label>Your address<div class="se-url"><span>${esc(siteRoot())}</span><input name="slug" value="${esc(slugOf(sid))}" placeholder="yourschool" maxlength="40" autocapitalize="off" spellcheck="false"></div>
+        <small class="muted">Lower-case letters, numbers and dashes. Changing it stops the old address working, so update your website and anything you’ve shared.</small></label>
+      <dl class="facts se-urls" data-urls>${seUrls(slugOf(sid))}</dl>
+      <div class="two">${inp('contact_phone', 'Phone', 'tel', '', '07 0000 0000')}${inp('contact_email', 'Email', 'email', '', 'hello@yourschool.com')}</div>
       <p class="muted small">Your school’s name, logo, colour, programs and belts are in <a href="#setup/${sid}">setup</a>. How the recommendation page and joining form look is in the Forms tab.</p>`),
     timetable: () => wrap('Your timetable', 'The classes trials are booked into, families pick from, and the recommendation suggests. Sorted by day and time when you save.',
       seRows('classes', [['day', 'Day', 'day', '', 's'], ['time', 'Start', 'time', '', 's'], ['name', 'Class', 'text', 'e.g. Kids Karate 6-12', 'w'], ['cap', 'Places', 'number', '20', 's']],
@@ -2813,8 +2823,18 @@ async function saveSetSec(f) {
     return { day: r.day, time: r.time.padStart(5, '0'), name: r.name, cap: r.cap === '' ? null : Math.round(num(r.cap)) }; }).sort((a, b) => SE_DAYS.indexOf(a.day) - SE_DAYS.indexOf(b.day) || a.time.localeCompare(b.time));
   if (has('memberships')) next.memberships = seRead(f, 'memberships').filter(r => r.name || r.weekly).map(r => { if (!r.name) throw new Error('Every membership needs a name.'); return { name: r.name, weekly: num(r.weekly), startup: num(r.startup) }; });
   if (has('cancel_reasons')) next.cancel_reasons = seRead(f, 'cancel_reasons').filter(r => r.label).map(r => ({ label: r.label, offer: r.offer, say: r.say }));
+  if (f.elements.slug) {
+    const v = f.elements.slug.value.trim().toLowerCase();
+    if (!/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/.test(v)) throw new Error('Your address needs 2 to 40 lower-case letters, numbers or dashes, starting and ending with a letter or number.');
+    if (SLUG_NO.includes(v)) throw new Error(`“${v}” is kept for the app. Try another address.`);
+    if (v !== slugOf(sid)) {
+      if (slugOf(sid) && !confirm(`Change your address to ${siteRoot()}${v}? The old address stops working.`)) return;
+      try { await DB.upsert('school_setup', { school_id: sid, slug: v }, 'school_id'); }
+      catch (e) { throw new Error(/duplicate|unique|23505/i.test(String(e.message || e)) ? 'Another school has that address. Try another.' : (e.message || String(e))); }
+    }
+  }
   for (const el of f.elements) {
-    if (!el.name) continue; const k = el.name, v = el.value.trim();
+    if (!el.name || el.name === 'slug') continue; const k = el.name, v = el.value.trim();
     if (['hold_max_weeks', 'notice_days', 'uniform_months'].includes(k)) next[k] = v === '' ? null : Math.round(Math.max(0, Number(v)));
     else if (k === 'billing_link' && v && !/^https:\/\//.test(v)) throw new Error('The billing link needs to start with https://');
     else if (/^msg_/.test(k)) { noEmoji(v, 'the messages'); if (v && !v.includes('{link}')) throw new Error('Each message needs {link} so families get the link.'); next[k] = v; }

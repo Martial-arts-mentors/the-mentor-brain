@@ -3,7 +3,9 @@
 // (only its hash is stored). This function reads and writes only that family's rows. Families see their school's own
 // name, logo and colours, never MAM's. No texts or emails are sent from here, and no card or bank details are taken.
 // Staff can preview a family's app from the Admin Hub (signed in, read-only: nothing is saved).
-// POST {act: 'redeem', code, device}
+// Each school has its own address (/<slug>/member): the app sends the slug, so a code or phone only works at its own school.
+// POST {act: 'brand', slug}               the school's name, logo and colour for the sign-in screen (no sign-in needed)
+//      {act: 'redeem', code, device, slug}
 //      {act: 'me', t}                       or {act: 'me', view: family_id, staff: <staff access token>}
 //      {act: 'request', t, kind, student, data}
 //      {act: 'save', t, student, save}
@@ -51,6 +53,18 @@ Deno.serve(async (req) => {
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const now = new Date();
 
+  // The school at this address, if the app was opened from /<slug>/member.
+  const slug = /^[a-z0-9-]{1,40}$/.test(String(b.slug ?? "")) ? String(b.slug) : "";
+  const { data: atSlug } = slug ? await db.from("school_setup").select("school_id, brand_name, logo_url, colour").eq("slug", slug).maybeSingle() : { data: null };
+  if (slug && !atSlug) return json({ ok: false, noSchool: true, error: "We couldn't find this school. Check the address, or ask the front desk for the link." }, 404);
+  if (act === "brand") {
+    if (!atSlug) return json({ ok: false, error: "No school." }, 400);
+    const [{ data: sch }, { data: conf }] = await Promise.all([db.from("schools").select("name, status").eq("id", atSlug.school_id).single(), db.from("hub_config").select("cfg").eq("school_id", atSlug.school_id).maybeSingle()]);
+    if (!sch || sch.status === "ended") return json({ ok: false, noSchool: true, error: "This app isn't available. Contact your school." }, 404);
+    const cfg = (conf?.cfg ?? {}) as Cfg;
+    return json({ ok: true, open: !!cfg.mh_open, brand: { name: atSlug.brand_name || sch.name, logo: atSlug.logo_url || null, colour: atSlug.colour || "#1f2937", phone: cfg.contact_phone || null, email: cfg.contact_email || null } });
+  }
+
   // ---------- sign in with the code from the front desk ----------
   if (act === "redeem") {
     const ip = clean((req.headers.get("x-forwarded-for") ?? "").split(",")[0], 60) || "unknown";
@@ -61,7 +75,7 @@ Deno.serve(async (req) => {
     const fail = async (error: string) => { await db.from("mh_tries").upsert({ ip, hour, n: (tr?.n ?? 0) + 1 }, { onConflict: "ip,hour" }); return json({ ok: false, error }, 400); };
     if (code.length !== 8) return fail("Type the 8 numbers from your code.");
     const { data: c } = await db.from("mh_codes").select("*").eq("code_hash", await sha("mh:" + code)).maybeSingle();
-    if (!c || c.used_at || Date.parse(c.expires_at) < now.getTime()) return fail("That code isn't right or has expired. Ask the front desk for a new one.");
+    if (!c || c.used_at || Date.parse(c.expires_at) < now.getTime() || (atSlug && c.school_id !== atSlug.school_id)) return fail("That code isn't right or has expired. Ask the front desk for a new one.");
     const [{ data: sch }, { data: conf }, { data: fam }] = await Promise.all([
       db.from("schools").select("status").eq("id", c.school_id).single(),
       db.from("hub_config").select("cfg").eq("school_id", c.school_id).maybeSingle(),
@@ -91,6 +105,7 @@ Deno.serve(async (req) => {
     if (!/^[0-9a-f]{64}$/.test(t)) return json({ ok: false, signedOut: true, error: "Please sign in." }, 401);
     const { data: d } = await db.from("mh_devices").select("id, school_id, family_id, ended_at, last_seen").eq("token_hash", await sha(t)).maybeSingle();
     if (!d || d.ended_at) return json({ ok: false, signedOut: true, error: "This phone was signed out. Ask the front desk for a new code." }, 401);
+    if (atSlug && d.school_id !== atSlug.school_id) return json({ ok: false, signedOut: true, error: "This phone is signed in to a different school. Sign in again with a code from this school." }, 401);
     famId = d.family_id; schoolId = d.school_id;
     if (act === "signout") { await db.from("mh_devices").update({ ended_at: now.toISOString() }).eq("id", d.id); return json({ ok: true }); }
     if (now.getTime() - Date.parse(d.last_seen) > 36e5) await db.from("mh_devices").update({ last_seen: now.toISOString() }).eq("id", d.id);

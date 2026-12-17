@@ -353,6 +353,15 @@
       async upload(bucket, path, blob) { return await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); }); }, // the demo keeps the picture in the browser
       async fn(name, body) {
         if (name === 'mb-billing') return body.act === 'status' ? { ok: true, stripe: false, stripe_hook: false, ghl_hook: false, hook_url: null } : { ok: false, error: 'Stripe is only reached from the live MAM Hub, not the demo.' };
+        if (name === 'mb-stripe') {
+          // Demo only: no Stripe. Connecting links a made-up test account straight away and comes back as if from Stripe.
+          await ready(); D.pay_accounts = D.pay_accounts || []; let a = D.pay_accounts.find(x => x.school_id === body.school); const now = new Date().toISOString();
+          if (body.act === 'connect') { if (!a) { a = { school_id: body.school, stripe_account: 'acct_demo' + body.school.slice(0, 6), charges_enabled: true, details_submitted: true, mode: 'test', card_on: false, connected_at: now, checked_at: now, updated_at: now, updated_by: meId() }; D.pay_accounts.push(a); save(); }
+            return { ok: true, url: body.back + (body.back.includes('?') ? '&' : '?') + 'stripe=back' }; }
+          if (body.act === 'card') { if (!a) return { ok: false, error: 'Link your Stripe account first.' }; a.card_on = body.on === true; a.updated_at = now; save(); }
+          if (body.act === 'sync') return { ok: true, paid: 0 };
+          return { ok: true, live: false, account: a ? { linked: true, ready: a.charges_enabled, card_on: a.card_on, mode: a.mode } : null };
+        }
         if (name === 'mb-signup') return { ok: false, error: 'Sign-up only works on the live MAM Hub, not the demo.' };
         if (name === 'mb-ghl') return { ok: false, connected: false, error: 'GHL is only reached from the live MAM Hub, not the demo.' };
         if (name === 'mb-member') { await ready(); const r = await demoMember(body || {}); save(); return JSON.parse(JSON.stringify(r)); }

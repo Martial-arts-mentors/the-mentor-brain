@@ -1314,7 +1314,7 @@ function vMySchool() {
           <div class="card stack"><h2>From your calls</h2>${calls.map(x => `<div class="callsum"><div class="b">${esc(fmtD(x.call_date))}</div><p class="pre">${esc(x.summary || 'No summary written.')}</p></div>`).join('') || '<div class="empty">No calls yet.</div>'}</div>
         </div>
         <div class="card stack gap-top"><div class="row between"><h2>Weekly numbers</h2>${native ? '<span class="muted small">From the School OS</span>' : canNums ? `<button class="btn sm" data-act="kpi-new" data-id="${s.id}">Add a week</button>` : ''}</div>${numbersTable(s.id)}</div>
-        ${canNums ? `<div class="gap-top">${trainingCard(s.id)}</div>` : ''}
+        ${canNums ? `<div class="gap-top">${trainingCard(s.id)}</div><div class="gap-top">${stripeCard(s.id)}</div>` : ''}
         ${canNums && subsOf(s.id).length ? `<div class="gap-top">${billingCard(s.id, false)}</div>` : ''}
         <div class="card stack gap-top"><h2>Team</h2><div class="list">${teamOf(s.id).map(x => `<div class="item"><span class="grow t">${esc(x.p.name)}</span>${pill(SROLE[x.role])}</div>`).join('')}</div></div>
       </div>`;
@@ -1444,7 +1444,7 @@ function guideTasks(sid) {
     admin && { k: 'timetable', t: 'Timetable', why: 'Your classes, so trial bookings and recommendations offer real times.', mins: 3, done: (c.classes || []).length > 0 },
     admin && { k: 'prices', t: 'Memberships and prices', why: 'What families pick when they join.', mins: 2, done: (c.memberships || []).length > 0 },
     admin && { k: 'terms', t: 'Your terms', why: 'What families read and sign when they join. MAM’s starter terms are ready to change.', mins: 3, done: !!latestTerms(sid) },
-    admin && { k: 'payments', t: 'Payments', why: 'Where families go to set up their payments after they sign.', mins: 1, done: !!c.billing_link },
+    admin && { k: 'payments', t: 'Payments', why: 'Card payments through your own Stripe, and where families set up their membership payments.', mins: 5, done: !!c.billing_link },
     { k: 'team', t: 'Your team', why: 'Add your instructors and front desk, then send each an invite.', mins: 3, done: teamOf(sid).length > 1 },
     mods.length && { k: 'hubs', t: 'Switch on your hubs', why: 'MAM’s lesson plans, scripts, checklists and targets, ready in one tap.', mins: 1, done: mods.every(k => quickDone(sid, k)) },
     S.plans.length && { k: 'plan', t: 'Your plan', why: 'Choose or check your MAM plan.', mins: 1, done: live },
@@ -1532,7 +1532,7 @@ function guideBody(sid, k) {
   if (k === 'terms') { const t = latestTerms(sid);
     return form(`${t ? '' : '<p class="note small">MAM’s starter terms, filled in with your notice and hold rules. Read them and change anything that doesn’t match how your school works. They aren’t legal advice.</p>'}
       <textarea name="body" rows="18">${esc(t ? t.body : STARTER_TERMS(c, brandOf(sid) || s.name))}</textarea><small class="muted">Saving makes a new version; anyone who signed keeps the version they signed.</small>`, t ? 'Save as a new version' : 'Use these terms'); }
-  if (k === 'payments') return form(`<p class="muted small">MAM Hub never takes card or bank details. After a family signs, they go to your billing provider’s own sign-up page.</p>
+  if (k === 'payments') return stripeCard(sid) + form(`<h3>Memberships</h3><p class="muted small">Weekly memberships are set up with your billing provider. After a family signs, they go to its own sign-up page.</p>
       <div class="two">${inp('billing_name', 'Your billing provider', c.billing_name, 'text', 'e.g. the company that collects your direct debits')}${inp('billing_link', 'Their sign-up page for new families', c.billing_link, 'url', 'https://')}</div>`);
   if (k === 'team') { const staff = teamOf(sid);
     return `<div class="stack"><div class="list">${staff.map(x => { const msg = inviteText(sid, x.p), me = x.p.id === S.me.id; return `<div class="item"><span class="grow"><span class="t">${esc(x.p.name)}${me ? ' (you)' : ''}</span><span class="s">${esc(SROLE[x.role])} · ${esc(x.p.email)}${x.p.user_id || me ? '' : ' · not signed in yet'}</span></span>
@@ -1989,9 +1989,9 @@ const LISTKEYS = ['promos', 'reasons', 'timeframes', 'heard', 'hold_offers', 'th
 const DESK_TABLES = ['hub_config', 'fd_families', 'fd_trials', 'fd_contacts', 'fd_terms', 'fd_enrolments', 'fd_holds', 'fd_cancels', 'ih_curriculum', 'ih_staff', 'ih_audits', 'ih_incidents'];
 async function loadDesk() {
   if (isMam()) { [...DESK_TABLES, 'mh_codes', 'mh_devices', 'mh_requests', 'mh_game', 'bp_bookings', 'hc_camps', 'hc_bookings', 'pl_teachers', 'pl_lessons', 'gr_events', 'gr_entries'].forEach(t => { S[t] = []; });
-    const kc = await Promise.all(['kc_library', 'kc_setup', 'kc_plans'].map(t => DB.all(t).catch(() => []))); [S.kc_library, S.kc_setup, S.kc_plans] = kc; return; }
+    const kc = await Promise.all(['kc_library', 'kc_setup', 'kc_plans', 'pay_accounts'].map(t => DB.all(t).catch(() => []))); [S.kc_library, S.kc_setup, S.kc_plans, S.pay_accounts] = kc; return; }
   const mine = new Set(mySchoolIds());
-  const T = [...DESK_TABLES, ...MH_TABLES, 'bp_bookings', 'hc_camps', 'hc_bookings', 'pl_teachers', 'pl_lessons', 'gr_events', 'gr_entries', 'kc_setup', 'kc_plans'], got = await Promise.all(T.map(t => DB.all(t).catch(() => [])));
+  const T = [...DESK_TABLES, ...MH_TABLES, 'bp_bookings', 'hc_camps', 'hc_bookings', 'pl_teachers', 'pl_lessons', 'gr_events', 'gr_entries', 'kc_setup', 'kc_plans', 'pay_accounts'], got = await Promise.all(T.map(t => DB.all(t).catch(() => [])));
   T.forEach((t, i) => { S[t] = got[i].filter(r => mine.has(r.school_id)); });
   S.kc_library = [...mine].some(sid => hasSys(sid, 'kids_curriculum')) ? (await DB.all('kc_library').catch(() => [])).filter(x => x.published) : [];
   // what the database's policies do, for the demo: staff see their own records and the incidents they reported; leads see all
@@ -2960,7 +2960,7 @@ function adminSettings(sid) {
       <h3>What you offer instead of a hold</h3>${seList('hold_offers', 'Offer', c.hold_offers, 'Add an offer')}
       <h3>Cancellation reasons</h3><p class="muted small">For each reason, what you offer to keep them and what staff say. {student} is filled in.</p>
       ${seRows('cancel_reasons', [['label', 'Reason', 'text', 'e.g. Cost', 'm'], ['offer', 'What you offer', 'text', 'e.g. A smaller membership', 'm'], ['say', 'What staff say', 'long', '', 'w']], c.cancel_reasons || [], 'Add a reason')}`),
-    payments: () => wrap('Payments', 'MAM Hub never takes card or bank details. After signing, families go to your billing provider’s own sign-up page.',
+    payments: () => stripeCard(sid) + wrap('Memberships', 'Weekly memberships are set up with your billing provider. After signing, families go to its own sign-up page.',
       `<div class="two">${inp('billing_name', 'Your billing provider', 'text', 'For example the company that collects your direct debits.')}${inp('billing_link', 'Their sign-up page for new families', 'url', 'Starts with https://', 'https://')}</div>`),
     messages: () => { const ex = { parent: 'Sam', students: 'Ella and Jack', school: brandOf(sid), link: 'https://…' };
       const box = (k, l) => `<label>${l}<textarea name="${k}" rows="2" data-msg>${esc(c[k])}</textarea><small class="muted se-prev" data-prev="${k}">${esc(String(c[k]).replace(/\{(\w+)\}/g, (m, w) => ex[w] ?? m))}</small></label>`;
@@ -3360,7 +3360,7 @@ function partySettings(sid) {
     ${seRows('slots', [['day', 'Day', 'day', '', 's'], ['time', 'Start', 'time', '', 's']], c.slots, 'Add a time')}
     <div class="two"><label>Book at least (days ahead)<input name="lead_days" type="number" min="0" max="60" value="${esc(c.lead_days)}"></label><label>Show times up to (weeks ahead)<input name="weeks_ahead" type="number" min="1" max="52" value="${esc(c.weeks_ahead)}"></label></div>
     <h3>Days you’re closed</h3>${seRows('blackouts', [['v', 'Date', 'date', '', 'm']], (c.blackouts || []).map(v => ({ v })), 'Add a date')}
-    <h2>Deposit</h2><label>Your payment page for deposits<input name="deposit_link" type="url" value="${esc(c.deposit_link)}" placeholder="https://"><small class="muted">For example a payment link from your billing provider or Stripe. Starts with https://</small></label>
+    <h2>Deposit</h2><label>Your payment page for deposits<input name="deposit_link" type="url" value="${esc(c.deposit_link)}" placeholder="https://"><small class="muted">For example a payment link from your billing provider or Stripe. Starts with https:// ${payNote(sid)}</small></label>
     <h2>Party rules</h2><p class="muted small">Families tick that they agree before booking.</p><textarea name="rules" rows="6">${esc(c.rules)}</textarea>
     <h2>Run sheet</h2><p class="muted small">What staff tick off for every party.</p>${seList('checklist', 'Step', c.checklist, 'Add a step')}
     <h2>Messages</h2><p class="muted small">Staff send these from their own phone or email. {parent}, {child}, {school}, {date}, {time}, {package} and {link} are filled in. No emoji.</p>
@@ -3572,7 +3572,7 @@ function campForm(sid, id) {
     <div class="two"><label>Starts<input name="start_time" type="time" value="${esc(c.start_time)}" required></label><label>Finishes<input name="end_time" type="time" value="${esc(c.end_time)}" required></label></div>
     <div class="two"><label>Ages<input name="ages" value="${esc(c.ages || '')}" placeholder="5 to 12"></label><label>Places a day<input name="places" type="number" min="1" max="500" value="${esc(c.places)}" required></label></div>
     <div class="two"><label>Price a day ($)<input name="price_day" type="number" min="0" step="0.01" value="${esc(c.price_day ?? '')}"></label><label>Whole camp ($)<input name="price_all" type="number" min="0" step="0.01" value="${esc(c.price_all ?? '')}"><small class="muted">Blank: the day price for each day.</small></label></div>
-    <label>Your payment page<input name="pay_link" type="url" value="${esc(c.pay_link || '')}" placeholder="https://"><small class="muted">Families go here to pay after booking, for example a payment link from your billing provider or Stripe.</small></label>
+    <label>Your payment page<input name="pay_link" type="url" value="${esc(c.pay_link || '')}" placeholder="https://"><small class="muted">Families go here to pay after booking, for example a payment link from your billing provider or Stripe. ${payNote(sid)}</small></label>
     <div class="row"><button class="btn pri" type="submit">${id ? 'Save' : 'Add the camp'}</button></div></form>`);
 }
 function campBk(id) {
@@ -3748,7 +3748,7 @@ function plSettings(sid) {
     ${seRows('types', [['name', 'Name', 'text', 'e.g. Private lesson', 'w'], ['minutes', 'Minutes', 'number', '30', 's'], ['price', 'Price ($)', 'number', '45', 's']], c.types, 'Add a lesson')}
     <div class="two"><label>Book at least (days ahead)<input name="lead_days" type="number" min="0" max="30" value="${esc(c.lead_days)}"></label><label>Show times up to (weeks ahead)<input name="weeks_ahead" type="number" min="1" max="12" value="${esc(c.weeks_ahead)}"></label></div>
     <label>Start times every<select name="step">${[15, 30, 60].map(n => `<option value="${n}"${Number(c.step) === n ? ' selected' : ''}>${n} minutes</option>`).join('')}</select></label>
-    <label>Your payment page<input name="pay_link" type="url" value="${esc(c.pay_link)}" placeholder="https://"><small class="muted">Families go here to pay after booking. Starts with https://</small></label>
+    <label>Your payment page<input name="pay_link" type="url" value="${esc(c.pay_link)}" placeholder="https://"><small class="muted">Families go here to pay after booking. Starts with https:// ${payNote(sid)}</small></label>
     <h2>Rules</h2><p class="muted small">Families tick that they agree before booking.</p>${box('rules', 'Rules', 5)}
     <h2>Messages</h2><p class="muted small">Staff send these from their own phone or email. {parent}, {student}, {lesson}, {instructor}, {school}, {date}, {time}, {worked} and {link} are filled in. No emoji.</p>
     ${box('msg_confirm', 'Lesson booked')}${box('msg_after', 'After the lesson')}<div class="row"><button class="btn pri" type="submit">Save</button></div></form>`;
@@ -3932,7 +3932,7 @@ function grSettings(sid) {
   return `<form class="card stack" data-form="gr-cfg" data-id="${sid}"><h2>Grading fee and payment</h2>
     <div class="two"><label>Usual fee ($)<input name="fee" type="number" min="0" step="0.01" value="${esc(c.fee ?? '')}"><small class="muted">Each grading can have its own. Includes GST.</small></label>
       <label>Show “nearly ready” at (% of the minimum)<input name="nearly" type="number" min="10" max="99" value="${esc(c.nearly)}"></label></div>
-    <label>Your payment page<input name="pay_link" type="url" value="${esc(c.pay_link)}" placeholder="https://"><small class="muted">Families go here to pay the fee. Starts with https://</small></label>
+    <label>Your payment page<input name="pay_link" type="url" value="${esc(c.pay_link)}" placeholder="https://"><small class="muted">Families go here to pay the fee. Starts with https:// ${payNote(sid)}</small></label>
     ${box('bring', 'What to bring and when to arrive (new gradings start with this)', 3)}
     <h2>Floor plan</h2><div class="two"><label>Students in each row<input name="per_row" type="number" min="2" max="12" value="${esc(c.per_row)}"></label><label>Seats on the panel<input name="panel" type="number" min="1" max="8" value="${esc(c.panel)}"></label></div>
     <h2>Messages</h2><p class="muted small">Staff send these from their own phone or email. {parent}, {student}, {belt}, {school}, {date}, {time}, {place}, {fee}, {note} and {link} are filled in. No emoji.</p>
@@ -4288,6 +4288,44 @@ Object.assign(HUB_FORMS, {
     await DB.update('kc_library', { id: f.dataset.id }, { title: d.title, focus: d.focus, ...Object.fromEntries(KC_PARTS.map(([k]) => [k, d[k] || ''])), published: !!d.published });
     close(); await refresh(); toast('Saved'); }
 });
+
+// ---------- card payments: each school's own Stripe (Stripe Connect). MAM Hub never sees card details. ----------
+const payAcct = sid => (S.pay_accounts || []).find(a => a.school_id === sid);
+const payOn = sid => { const a = payAcct(sid); return !!(a && a.charges_enabled && a.card_on); };
+const payNote = sid => payOn(sid) ? 'Card payments through your Stripe are on, so families pay by card there. This page is only used if you turn card payments off.' : 'Or link Stripe (Admin Hub > Settings > Payments) and families pay by card with no link needed.';
+function stripeCard(sid) {
+  const a = payAcct(sid), can = leads(sid) || isMamAdmin();
+  const what = 'gradings, holiday camps, private lessons and party deposits';
+  let body;
+  if (!a) body = `<p>Link your own Stripe account and families can pay by card for ${what}, straight from their booking. The money goes to your Stripe account and Stripe pays it into your bank. MAM Hub never sees card details.</p>
+    ${can ? `<div class="row"><button class="btn pri" data-act="pay-connect" data-school="${sid}">Connect Stripe</button></div><p class="muted small">About 5 minutes on Stripe’s own page. Already use Stripe? Sign in there and pick your account.</p>` : '<p class="muted small">Your school’s owner or admin can link it.</p>'}`;
+  else if (!a.charges_enabled) body = `<p>Stripe still needs a few details from you before you can take payments.</p>
+    ${can ? `<div class="row"><button class="btn pri" data-act="pay-connect" data-school="${sid}">Finish on Stripe</button><button class="btn" data-act="pay-status" data-school="${sid}">Check again</button></div>` : ''}`;
+  else body = `<dl class="facts"><div><dt>Stripe account</dt><dd>Ending ${esc(String(a.stripe_account).slice(-4))}</dd></div><div><dt>Mode</dt><dd>${a.mode === 'live' ? 'Live' : 'Test (no real money)'}</dd></div>
+      <div><dt>Card payments</dt><dd>${a.card_on ? 'On' : 'Off'}</dd></div><div><dt>Linked</dt><dd>${esc(fmtD(String(a.connected_at || '').slice(0, 10)) || '–')}</dd></div></dl>
+    <p class="muted small">${a.card_on ? `Families see a “Pay by card” button on their ${what}. Paid bookings are marked paid here by themselves.` : 'Card payments are off: families use the payment pages you set in each add-on instead.'}</p>
+    ${can ? `<div class="row"><button class="btn${a.card_on ? '' : ' pri'}" data-act="pay-card" data-school="${sid}" data-on="${a.card_on ? '' : '1'}">${a.card_on ? 'Turn card payments off' : 'Turn card payments on'}</button><a class="btn" href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Open Stripe</a><button class="btn" data-act="pay-status" data-school="${sid}">Check again</button></div>` : ''}`;
+  return `<div class="card stack"><div class="row between"><h2>Card payments (Stripe)</h2>${a ? pill(a.charges_enabled ? (a.card_on ? 'Taking payments' : 'Linked') : 'Not finished', a.charges_enabled && a.card_on ? 'ok' : '') : pill('Not linked')}</div>${body}</div>`;
+}
+async function payReload() { S.pay_accounts = (await DB.all('pay_accounts').catch(() => [])).filter(a => isMam() || mySchoolIds().includes(a.school_id)); draw(); }
+Object.assign(HUB_ACT, {
+  'pay-connect': el => busy(el, async () => { const r = await DB.fn('mb-stripe', { act: 'connect', school: el.dataset.school, back: location.origin + location.pathname + location.search });
+    if (!r || !r.url) throw new Error((r && r.error) || 'Stripe didn’t answer. Try again.');
+    sessionStorage.setItem('mb-pay-back', JSON.stringify({ school: el.dataset.school, hash: location.hash })); location.href = r.url; }),
+  'pay-status': el => busy(el, async () => { const r = await DB.fn('mb-stripe', { act: 'status', school: el.dataset.school }); if (r && r.ok === false) throw new Error(r.error); await payReload(); toast('Checked with Stripe.'); }),
+  'pay-card': el => busy(el, async () => { const on = !!el.dataset.on; const r = await DB.fn('mb-stripe', { act: 'card', school: el.dataset.school, on }); if (r && r.ok === false) throw new Error(r.error); await payReload(); toast(on ? 'Card payments are on.' : 'Card payments are off.'); }),
+});
+// Back from Stripe's page, and payments families started but didn't come back from: check them once each visit.
+async function payAfterLoad() {
+  const q = new URLSearchParams(location.search), back = q.get('stripe');
+  if (back) { let saved = {}; try { saved = JSON.parse(sessionStorage.getItem('mb-pay-back') || '{}'); } catch (_) {} sessionStorage.removeItem('mb-pay-back');
+    q.delete('stripe'); history.replaceState(null, '', location.pathname + (String(q) ? '?' + q : '') + (saved.hash || ''));
+    if (saved.school) { try { await DB.fn('mb-stripe', { act: 'status', school: saved.school }); } catch (_) {}
+      await payReload(); const a = payAcct(saved.school); toast(a && a.charges_enabled ? 'Stripe is linked. Turn card payments on when you’re ready.' : back === 'again' ? 'That link ran out. Tap “Finish on Stripe” to carry on.' : 'Stripe still needs a few details. Tap “Finish on Stripe” to carry on.'); } }
+  let paid = 0;
+  for (const a of (S.pay_accounts || []).filter(a => a.charges_enabled && leads(a.school_id))) { try { const r = await DB.fn('mb-stripe', { act: 'sync', school: a.school_id }); paid += (r && r.paid) || 0; } catch (_) {} }
+  if (paid) await refresh();
+}
 
 // ---------- add-ons: every module a school can add, in one place ----------
 // Schools: what they have (open it) and what they could add (price, and ask MAM). MAM: switch each one on or off per school.
@@ -4904,7 +4942,7 @@ async function boot() {
       await DB.auth.out();
       return authScreen(`${esc(session.user.email)} isn’t set up in MAM Hub. Ask Martial Arts Mentors to add you, then sign in again.`);
     }
-    await load(); draw();
+    await load(); draw(); payAfterLoad().catch(() => {});
   } catch (e) { $('#app').innerHTML = `<div class="auth"><div class="card"><p class="err">${navigator.onLine ? 'Something went wrong: ' + esc(e.message) : 'You’re offline. MAM Hub needs a connection to load your school. It will be here as soon as you’re back online.'}</p><button class="btn" onclick="location.reload()">Try again</button></div></div>`; }
   finally { hideSplash(); }
 }

@@ -128,21 +128,22 @@
       if (!r.ok) { btn.disabled = false; btn.textContent = 'Book the lesson'; if (/taken/.test(r.error || '')) { const g = await call({ act: 'get' }); if (g.ok) { R = { ...R, ...g }; S.slot = null; book(); $('#err').textContent = r.error; return; } } err.textContent = r.error || 'Something went wrong. Please try again.'; return; }
       const t = R.types[S.type];
       $('#main').innerHTML = `<div class="card"><h1>You’re booked in.</h1><p>${esc(F2.student_name)}: ${esc(t.name)} with ${esc(tname(S.slot.who))}, ${esc(fmtD(S.slot.date))} at ${esc(hm(S.slot.time))}.</p>
-        ${r.pay_link && t.price ? `<p>Please pay ${money(t.price)} before the lesson:</p><div class="row"><a class="btn pri" href="${esc(r.pay_link)}" target="_blank" rel="noopener">Pay now</a></div>` : ''}
+        ${MBPay.can(r.pay_link) && t.price ? `<p>Please pay ${money(t.price)} before the lesson:</p>${MBPay.btn('lessons', r.token, 'Pay now', r.pay_link, myLink(r.token))}` : ''}
         <p class="small muted">Keep this page to see your booking any time: <a href="${esc(myLink(r.token))}">your booking</a>.</p>${contactLine()}</div>`;
       scrollTo(0, 0);
     });
   }
   function status() {
     const b = R.booking, l = b.lesson || {}, ST = { booked: 'Booked', done: 'Thanks for coming in', no_show: 'Missed', cancelled: 'This lesson was cancelled' };
-    $('#main').innerHTML = `<div class="card"><h1>${esc(b.student_name)}: ${esc(l.name || 'private lesson')}</h1><p class="${b.status === 'cancelled' ? 'err' : 'ok'}"><b>${esc(ST[b.status] || '')}</b></p>
+    $('#main').innerHTML = `<div class="card">${MBPay.msg}<h1>${esc(b.student_name)}: ${esc(l.name || 'private lesson')}</h1><p class="${b.status === 'cancelled' ? 'err' : 'ok'}"><b>${esc(ST[b.status] || '')}</b></p>
       <dl class="facts"><dt>When</dt><dd>${esc(fmtD(b.on_date))}, ${esc(hm(b.start_time))} to ${esc(hm(b.end_time))}</dd><dt>With</dt><dd>${esc(b.instructor)}</dd>${l.price != null ? `<dt>Price</dt><dd>${money(l.price)}${b.paid ? ', paid' : ''}</dd>` : ''}</dl>
-      ${!b.paid && b.status === 'booked' && R.pay_link && l.price ? `<div class="row"><a class="btn pri" href="${esc(R.pay_link)}" target="_blank" rel="noopener">Pay now</a></div>` : ''}
+      ${!b.paid && b.status === 'booked' && MBPay.can(R.pay_link) && l.price ? MBPay.btn('lessons', T, 'Pay now', R.pay_link) : ''}
       ${R.rules && b.status === 'booked' ? `<h2>Rules</h2><div class="terms">${esc(R.rules)}</div>` : ''}${contactLine()}</div>`;
   }
 
   (async () => {
     if (!SLUG && !SID) return fail('This link isn’t right. Please contact the school.');
+    await MBPay.init(SLUG || SID, 'lessons', T);
     R = await call({ act: T ? 'status' : 'get' });
     if (R.brand) brand(R.brand, T ? 'your lesson' : 'private lessons'); else $('#top').innerHTML = '<b>Private lessons</b>';
     if (!R.ok) return fail(R.error || 'This page isn’t available.');

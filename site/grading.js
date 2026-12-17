@@ -75,13 +75,13 @@
       return;
     }
     const RP = { yes: ['ok', 'You’ve told us they’ll be there.'], no: ['err', 'You’ve told us they can’t make it.'], waiting: ['', 'Please let us know if they can make it.'] }[x.reply];
-    $('#main').innerHTML = `<div class="card"><h1>${esc(x.student)} is invited to grade for ${esc(belt(x.to_belt))}</h1>
+    $('#main').innerHTML = `<div class="card">${MBPay.msg}<h1>${esc(x.student)} is invited to grade for ${esc(belt(x.to_belt))}</h1>
       <dl class="facts"><dt>When</dt><dd>${esc(fmtD(g.on_date))}, ${esc(hm(g.start_time))}${g.end_time ? ' to ' + esc(hm(g.end_time)) : ''}</dd>${g.place ? `<dt>Where</dt><dd>${esc(g.place)}</dd>` : ''}
         ${x.from_belt ? `<dt>From</dt><dd>${esc(belt(x.from_belt))}</dd>` : ''}${fee ? `<dt>Fee</dt><dd>${money(g.fee)}${x.paid ? ', paid' : ''}</dd>` : ''}</dl>
       ${g.notes ? `<h2>Before the day</h2><p style="white-space:pre-wrap">${esc(g.notes)}</p>` : ''}
       <p class="${RP[0]}"><b>${RP[1]}</b></p>
       ${x.can_reply ? `<div class="row"><button class="${x.reply === 'yes' ? '' : 'pri'}" data-r="yes"${x.reply === 'yes' ? ' disabled' : ''}>Yes, they’ll be there</button><button data-r="no"${x.reply === 'no' ? ' disabled' : ''}>We can’t make it</button></div>` : ''}
-      ${fee && !x.paid && x.reply !== 'no' && R.pay_link ? `<p>Please pay the ${money(g.fee)} grading fee before the day:</p><div class="row"><a class="btn pri" href="${esc(R.pay_link)}" target="_blank" rel="noopener">Pay now</a></div>` : ''}
+      ${fee && !x.paid && x.reply !== 'no' && !g.done && MBPay.can(R.pay_link) ? `<p>Please pay the ${money(g.fee)} grading fee before the day:</p>${MBPay.btn('grading', T, 'Pay now', R.pay_link)}` : ''}
       <p class="err small" id="err" role="alert">${esc(msg || '')}</p><p class="small muted">Keep this page: the result shows here after the grading.</p>${contactLine()}</div>`;
     document.querySelectorAll('[data-r]').forEach(b => b.addEventListener('click', async () => {
       if (b.dataset.r === 'no' && !confirm('Let the school know they can’t make this grading?')) return;
@@ -93,6 +93,7 @@
 
   (async () => {
     if ((!SLUG && !SID) || !/^[0-9a-f-]{36}$/i.test(T)) return fail('This link isn’t right. Please contact the school.');
+    await MBPay.init(SLUG || SID, 'grading', T);
     R = await call({ act: 'get' });
     if (R.brand) brand(R.brand); else $('#top').innerHTML = '<b>Grading</b>';
     if (!R.ok) return fail(R.error || 'This page isn’t available.');

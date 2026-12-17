@@ -127,7 +127,7 @@
       const p = R.packages[pick.pkg];
       $('#main').innerHTML = `<div class="card"><h1>Thank you. Your request is in.</h1>
         <p>${esc(d.child_name)}’s party, ${esc(fmtD(pick.date))} at ${esc(hm(pick.time))} (${esc(p.name)}). We’ll hold this time for you and be in touch to confirm.</p>
-        ${r.deposit_link && p.deposit ? `<p>Pay the ${money(p.deposit)} deposit now to lock it in:</p><div class="row"><a class="btn pri" href="${esc(r.deposit_link)}" target="_blank" rel="noopener">Pay the deposit</a></div>` : ''}
+        ${MBPay.can(r.deposit_link) && p.deposit ? `<p>Pay the ${money(p.deposit)} deposit now to lock it in:</p>${MBPay.btn('party', r.token, 'Pay the deposit', r.deposit_link, myLink(r.token))}` : ''}
         <p class="small muted">Keep this page to see your booking any time: <a href="${esc(myLink(r.token))}">your booking</a>.</p>${contactLine()}</div>`;
       scrollTo(0, 0);
     });
@@ -135,15 +135,16 @@
   function status() {
     const b = R.booking, p = b.package || {}, ST = { requested: 'Waiting for the school to confirm', confirmed: 'Booked', done: 'Thank you for celebrating with us', cancelled: 'Cancelled' };
     const owe = b.paid ? 'Paid in full' : b.deposit_paid ? `Deposit paid${p.price ? ', ' + money(Math.max(0, p.price - (p.deposit || 0))) + ' due on the day' : ''}` : p.deposit ? `${money(p.deposit)} deposit to pay` : '';
-    $('#main').innerHTML = `<div class="card"><h1>${esc(b.child_name)}’s party</h1><p class="${b.status === 'cancelled' ? 'err' : b.status === 'confirmed' ? 'ok' : 'muted'}"><b>${esc(ST[b.status] || '')}</b></p>
+    $('#main').innerHTML = `<div class="card">${MBPay.msg}<h1>${esc(b.child_name)}’s party</h1><p class="${b.status === 'cancelled' ? 'err' : b.status === 'confirmed' ? 'ok' : 'muted'}"><b>${esc(ST[b.status] || '')}</b></p>
       <dl class="facts"><dt>When</dt><dd>${esc(fmtD(b.party_on))}, ${esc(hm(b.start_time))}</dd><dt>Package</dt><dd>${esc(p.name || '')}${p.minutes ? `, ${p.minutes} minutes` : ''}</dd>
         ${b.kids ? `<dt>Kids</dt><dd>About ${esc(b.kids)}</dd>` : ''}${p.price != null ? `<dt>Price</dt><dd>${money(p.price)}</dd>` : ''}${owe ? `<dt>Payment</dt><dd>${esc(owe)}</dd>` : ''}</dl>
-      ${!b.deposit_paid && !b.paid && p.deposit && R.deposit_link && b.status !== 'cancelled' && b.status !== 'done' ? `<div class="row"><a class="btn pri" href="${esc(R.deposit_link)}" target="_blank" rel="noopener">Pay the deposit</a></div>` : ''}
+      ${!b.deposit_paid && !b.paid && p.deposit && MBPay.can(R.deposit_link) && b.status !== 'cancelled' && b.status !== 'done' ? MBPay.btn('party', T, 'Pay the deposit', R.deposit_link) : ''}
       ${R.rules && b.status !== 'cancelled' ? `<h2>Party rules</h2><div class="terms">${esc(R.rules)}</div>` : ''}${contactLine()}</div>`;
   }
 
   (async () => {
     if (!SLUG && !SID) return fail('This link isn’t right. Please contact the school.');
+    await MBPay.init(SLUG || SID, 'party', T);
     R = await call({ act: T ? 'status' : 'get' });
     if (!R.ok) { $('#top').innerHTML = '<b>Birthday parties</b>'; return fail(R.error || 'This page isn’t available.'); }
     brand(R.brand, T ? 'your party' : 'birthday parties');

@@ -2498,6 +2498,8 @@ async function saveCancel(f, d) {
 
 // What each form shows as you go: the next question, the terms check and the summary at the bottom.
 const LIVE = {
+  setsec: f => { const ex = { parent: 'Sam', students: 'Ella and Jack', school: brandOf(f.dataset.id), link: 'https://…' };
+    f.querySelectorAll('[data-prev]').forEach(x => { const t = f.elements[x.dataset.prev]; x.textContent = t.value.replace(/\{(\w+)\}/g, (m, w) => ex[w] ?? m); }); },
   formb: f => f.querySelectorAll('.fq-row').forEach(r => { r.querySelector('.fq-opts').hidden = r.querySelector('.fq-type').value !== 'choice'; }),
   trcheck: f => { const d = formData(f); f.querySelectorAll('[data-if]').forEach(x => { x.hidden = !(x.dataset.if === d.att || x.dataset.if === d.next && d.att === 'attended'); }); },
   trcall: f => { const d = formData(f); f.querySelectorAll('[data-if]').forEach(x => { x.hidden = x.dataset.if !== d.outcome; }); },
@@ -2539,6 +2541,7 @@ const LIVE = {
       : early ? `<b>Needs the owner.</b> Until they say yes, the notice stands (to ${esc(fmtD(F.end))}).` : `<b>Notice running</b> to ${esc(fmtD(F.end))}. The family gets a link to check the details and sign.`;
     f.querySelector('[type=submit]').textContent = stay ? 'Log the save' : 'Preview'; }
 };
+let seMsg = null; document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('[data-msg]')) seMsg = e.target; });
 const deskLive = f => { if (f && LIVE[f.dataset.live]) LIVE[f.dataset.live](f); };
 document.addEventListener('change', e => { const f = e.target.closest && e.target.closest('form[data-live]'); if (!f) return;
   if (e.target.name === 'startup') e.target.dataset.touched = '1'; if (e.target.name === 'last_payment_on') delete e.target.dataset.auto; deskLive(f); });
@@ -2742,7 +2745,86 @@ function extraRows(sid, o) {
   return Object.entries(ex).filter(([, v]) => v).map(([id, v]) => [(qs.find(q => q.id === id) || {}).label || 'Question (since removed)', v]);
 }
 
+// ---------- Admin Hub settings: in sections, each with proper editors, each saving on its own ----------
+// Row editors replace the old "one per line, split with |" boxes. cols: [key, label, type, options|placeholder, width]
+const SE_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+function seCell([k, label, type, extra], v) {
+  const val = v == null ? '' : v, a = `data-c="${k}" aria-label="${esc(label)}"`;
+  if (type === 'day') return `<select ${a}>${SE_DAYS.map(d => `<option${d === val ? ' selected' : ''}>${d}</option>`).join('')}</select>`;
+  if (type === 'long') return `<textarea ${a} rows="3" placeholder="${esc(extra || '')}">${esc(val)}</textarea>`;
+  return `<input ${a} type="${type || 'text'}" value="${esc(val)}" placeholder="${esc(extra || '')}"${type === 'number' ? ' min="0" step="0.01"' : ''}>`;
+}
+function seRows(key, cols, rows, add = 'Add') {
+  const row = r => `<div class="se-row">${cols.map(c => `<label class="se-c se-${c[4] || 'm'}"><span>${esc(c[1])}</span>${seCell(c, r[c[0]])}</label>`).join('')}<button type="button" class="se-x" data-act="se-del" aria-label="Remove">×</button></div>`;
+  return `<div class="se-rows" data-key="${key}">${rows.map(row).join('')}</div><template data-for="${key}">${row({})}</template>
+    <button type="button" class="btn small" data-act="se-add" data-key="${key}">${esc(add)}</button>`;
+}
+// A simple list: one thing per row.
+const seList = (key, label, items, add, ph = '') => seRows(key, [['v', label, 'text', ph, 'w']], (items || []).map(v => ({ v })), add);
+const SETSEC = [['school', 'Contact'], ['timetable', 'Timetable'], ['memberships', 'Memberships and offers'], ['trials', 'Trials and fact-find'], ['holds', 'Holds and cancellations'], ['payments', 'Payments'], ['messages', 'Messages'], ['terms', 'Terms']];
+function adminSettings(sid) {
+  const c = cfgOf(sid), sec = SETSEC.some(([k]) => k === S.setSec) ? S.setSec : 'school', t = latestTerms(sid);
+  const inp = (k, label, type = 'text', help = '', ph = '') => `<label>${esc(label)}<input name="${k}" type="${type}" value="${esc(c[k] ?? '')}" placeholder="${esc(ph)}"${type === 'number' ? ' min="0"' : ''}>${help ? `<small class="muted">${esc(help)}</small>` : ''}</label>`;
+  const done = {
+    school: !!(c.contact_phone || c.contact_email), timetable: (c.classes || []).length > 0, memberships: (c.memberships || []).length > 0, trials: true, holds: true,
+    payments: !!c.billing_link, messages: true, terms: !!t };
+  const wrap = (title, help, body, save = true) => `<form class="card stack" data-form="setsec" data-live="setsec" data-sec="${sec}" data-id="${sid}"><h2>${title}</h2>${help ? `<p class="muted small">${help}</p>` : ''}${body}
+    ${save ? '<div class="row"><button class="btn pri" type="submit">Save</button></div>' : ''}</form>`;
+  const body = {
+    school: () => wrap('How families contact you', 'Shown on every form and link families open, and in the member app.',
+      `<div class="two">${inp('contact_phone', 'Phone', 'tel', '', '07 0000 0000')}${inp('contact_email', 'Email', 'email', '', 'hello@yourschool.com')}</div>
+      <p class="muted small">Your school’s name, logo, colour, programs and belts are in <a href="#setup/${sid}">setup</a>. How the recommendation page and joining form look is in the Forms tab.</p>`),
+    timetable: () => wrap('Your timetable', 'The classes trials are booked into, families pick from, and the recommendation suggests. Sorted by day and time when you save.',
+      seRows('classes', [['day', 'Day', 'day', '', 's'], ['time', 'Start', 'time', '', 's'], ['name', 'Class', 'text', 'e.g. Kids Karate 6-12', 'w'], ['cap', 'Places', 'number', '20', 's']],
+        [...(c.classes || [])].sort((a, b) => SE_DAYS.indexOf(a.day) - SE_DAYS.indexOf(b.day) || a.time.localeCompare(b.time)), 'Add a class')
+      + (programsOf(sid).length ? `<p class="muted small">Tip: put the program name in the class name (${esc(programsOf(sid).join(', '))}) so the recommendation suggests the right classes.</p>` : '')),
+    memberships: () => wrap('Memberships and offers', 'What staff pick on a recommendation and families see on the joining form. Prices include GST.',
+      `<h3>Memberships</h3>${seRows('memberships', [['name', 'Name', 'text', 'e.g. Twice a week', 'w'], ['weekly', 'Weekly price ($)', 'number', '45', 's'], ['startup', 'Start-up cost ($)', 'number', '99', 's']], c.memberships || [], 'Add a membership')}
+      <h3>Offers</h3><p class="muted small">Staff pick one on a recommendation. The Forms tab sets how many days it runs.</p>${seList('promos', 'Offer', c.promos, 'Add an offer', 'e.g. First week free')}`),
+    trials: () => wrap('Trials and the fact-find', 'The choices on the booking call.',
+      `<div class="se-cols"><div><h3>Main reasons for coming</h3>${seList('reasons', 'Reason', c.reasons, 'Add a reason')}</div>
+        <div><h3>When they want a change by</h3>${seList('timeframes', 'Timeframe', c.timeframes, 'Add a timeframe')}</div>
+        <div><h3>How they heard about you</h3>${seList('heard', 'Where', c.heard, 'Add a source')}</div></div>`),
+    holds: () => wrap('Holds and cancellations', 'Your rules. Staff see them on every hold and cancellation, and families see the notice on what they sign.',
+      `<div class="three">${inp('hold_max_weeks', 'Medical holds inside your terms: up to (weeks)', 'number')}${inp('notice_days', 'Cancellation notice (days)', 'number')}${inp('uniform_months', 'Uniform owed if they leave within (months)', 'number')}</div>
+      <h3>What you offer instead of a hold</h3>${seList('hold_offers', 'Offer', c.hold_offers, 'Add an offer')}
+      <h3>Cancellation reasons</h3><p class="muted small">For each reason, what you offer to keep them and what staff say. {student} is filled in.</p>
+      ${seRows('cancel_reasons', [['label', 'Reason', 'text', 'e.g. Cost', 'm'], ['offer', 'What you offer', 'text', 'e.g. A smaller membership', 'm'], ['say', 'What staff say', 'long', '', 'w']], c.cancel_reasons || [], 'Add a reason')}`),
+    payments: () => wrap('Payments', 'MAM Hub never takes card or bank details. After signing, families go to your billing provider’s own sign-up page.',
+      `<div class="two">${inp('billing_name', 'Your billing provider', 'text', 'For example the company that collects your direct debits.')}${inp('billing_link', 'Their sign-up page for new families', 'url', 'Starts with https://', 'https://')}</div>`),
+    messages: () => { const ex = { parent: 'Sam', students: 'Ella and Jack', school: brandOf(sid), link: 'https://…' };
+      const box = (k, l) => `<label>${l}<textarea name="${k}" rows="2" data-msg>${esc(c[k])}</textarea><small class="muted se-prev" data-prev="${k}">${esc(String(c[k]).replace(/\{(\w+)\}/g, (m, w) => ex[w] ?? m))}</small></label>`;
+      return wrap('Messages with the links', 'Staff send these from their own phone or email: nothing is sent from MAM Hub. Tap a word to add it. No emoji.',
+        `<div class="cks">${['parent', 'students', 'school', 'link'].map(w => `<button type="button" class="chip" data-act="se-word" data-w="{${w}}">{${w}}</button>`).join('')}</div>
+        ${box('msg_enrol', 'Recommendation and enrolment')}${box('msg_hold', 'Hold')}${box('msg_cancel', 'Cancellation')}`); },
+    terms: () => `<form data-form="terms" data-id="${sid}" class="card stack"><div class="row between"><h2>Your terms</h2><span class="muted small">${t ? `Version ${t.version}, ${esc(ago(t.created_at))}` : 'Not set up yet'}</span></div>
+      <p class="muted small">Families read and sign these when they join. Saving makes a new version; anyone who already signed keeps the version they signed.</p>
+      <textarea name="body" rows="16" required>${esc(t ? t.body : '')}</textarea><div class="row"><button class="btn pri" type="submit">Save as version ${t ? t.version + 1 : 1}</button></div></form>`,
+  }[sec]();
+  return `<div class="se"><nav class="se-nav" aria-label="Settings">${SETSEC.map(([k, l]) => `<button type="button" data-act="se-sec" data-v="${k}" aria-current="${k === sec}"><span>${esc(l)}</span>${done[k] ? '' : '<i class="se-todo">To do</i>'}</button>`).join('')}
+      <button type="button" class="se-link" data-act="hub-tab" data-tk="ahubTab" data-v="forms">Recommendation and joining form ›</button></nav><div class="se-body">${body}</div></div>`;
+}
+const seRead = (f, key) => [...f.querySelectorAll(`.se-rows[data-key="${key}"] .se-row`)].map(r => Object.fromEntries([...r.querySelectorAll('[data-c]')].map(el => [el.dataset.c, el.value.trim()])));
+async function saveSetSec(f) {
+  const sid = f.dataset.id, cur = ((S.hub_config || []).find(x => x.school_id === sid) || {}).cfg || {}, next = { ...cur }, has = k => !!f.querySelector(`.se-rows[data-key="${k}"]`);
+  const num = v => (v === '' ? null : Math.max(0, Number(String(v).replace(/[$,]/g, ''))));
+  for (const k of ['promos', 'reasons', 'timeframes', 'heard', 'hold_offers']) if (has(k)) next[k] = [...new Set(seRead(f, k).map(r => r.v).filter(Boolean))];
+  if (has('classes')) next.classes = seRead(f, 'classes').filter(r => r.time || r.name).map(r => { if (!/^\d{1,2}:\d{2}$/.test(r.time)) throw new Error(`Add a start time for ${r.day} ${r.name || 'class'}.`);
+    return { day: r.day, time: r.time.padStart(5, '0'), name: r.name, cap: r.cap === '' ? null : Math.round(num(r.cap)) }; }).sort((a, b) => SE_DAYS.indexOf(a.day) - SE_DAYS.indexOf(b.day) || a.time.localeCompare(b.time));
+  if (has('memberships')) next.memberships = seRead(f, 'memberships').filter(r => r.name || r.weekly).map(r => { if (!r.name) throw new Error('Every membership needs a name.'); return { name: r.name, weekly: num(r.weekly), startup: num(r.startup) }; });
+  if (has('cancel_reasons')) next.cancel_reasons = seRead(f, 'cancel_reasons').filter(r => r.label).map(r => ({ label: r.label, offer: r.offer, say: r.say }));
+  for (const el of f.elements) {
+    if (!el.name) continue; const k = el.name, v = el.value.trim();
+    if (['hold_max_weeks', 'notice_days', 'uniform_months'].includes(k)) next[k] = v === '' ? null : Math.round(Math.max(0, Number(v)));
+    else if (k === 'billing_link' && v && !/^https:\/\//.test(v)) throw new Error('The billing link needs to start with https://');
+    else if (/^msg_/.test(k)) { noEmoji(v, 'the messages'); if (v && !v.includes('{link}')) throw new Error('Each message needs {link} so families get the link.'); next[k] = v; }
+    else next[k] = v;
+  }
+  await DB.upsert('hub_config', { school_id: sid, cfg: next }, 'school_id'); await refresh(); toast('Saved');
+}
+
 function settingsTab(sid, hub) {
+  if (hub === 'admin') return adminSettings(sid);
   const c = cfgOf(sid), t = latestTerms(sid), list = hub === 'admin' ? SETTINGS_ADMIN : SETTINGS_INSTR;
   const ta = ([k, label, help]) => `<label>${esc(label)}<textarea name="${k}" rows="${Math.min(10, Math.max(3, cfgText(c, k).split('\n').length + 1))}">${esc(cfgText(c, k))}</textarea><small class="muted">${esc(help)}</small></label>`;
   const inp = (k, label, type = 'text', help = '') => `<label>${esc(label)}<input name="${k}" type="${type}" value="${esc(c[k] ?? '')}">${help ? `<small class="muted">${esc(help)}</small>` : ''}</label>`;
@@ -2917,6 +2999,12 @@ Object.assign(HUB_ACT, {
   'recb-preview': el => recPreview(el.dataset.school, el.closest('form')),
   'fq-add': el => { const l = el.closest('form').querySelector('.fq-list'); if (l.children.length >= MHForms.MAXQ) return toast(`Up to ${MHForms.MAXQ} questions.`); l.insertAdjacentHTML('beforeend', fqRow({ id: qid(), type: 'text', who: 'fam' })); l.lastElementChild.querySelector('.fq-label').focus(); },
   'fq-del': el => el.closest('.fq-row').remove(),
+  'se-sec': el => { S.setSec = el.dataset.v; draw(); scrollTo(0, 0); },
+  'se-add': el => { const box = el.parentElement.querySelector(`.se-rows[data-key="${el.dataset.key}"]`), tpl = el.parentElement.querySelector(`template[data-for="${el.dataset.key}"]`);
+    box.insertAdjacentHTML('beforeend', tpl.innerHTML); const i = box.lastElementChild.querySelector('input:not([type=time]),textarea,select'); if (i) i.focus(); },
+  'se-del': el => el.closest('.se-row').remove(),
+  'se-word': el => { const t = seMsg && seMsg.isConnected ? seMsg : el.form.querySelector('[data-msg]'), a = t.selectionStart ?? t.value.length;
+    t.value = t.value.slice(0, a) + el.dataset.w + t.value.slice(t.selectionEnd ?? a); t.focus(); t.selectionStart = t.selectionEnd = a + el.dataset.w.length; deskLive(t.form); },
   'fq-move': el => { const r = el.closest('.fq-row'), o = el.dataset.v === '-1' ? r.previousElementSibling : r.nextElementSibling; if (o) (el.dataset.v === '-1' ? o.before(r) : o.after(r)); },
   'enrol-cancel': el => busy(el, async () => { if (!confirm('Cancel this link? The family won’t be able to use it.')) return; await DB.update('fd_enrolments', { id: el.dataset.id }, { status: 'cancelled' }); close(); await refresh(); }),
   'hold-new': el => deskOpen('hold', famOf(el.dataset.fam).school_id, el.dataset.fam),
@@ -2970,7 +3058,7 @@ Object.assign(HUB_ACT, {
 });
 Object.assign(HUB_FORMS, {
   mhcfg: saveMhCfg,
-  recb: saveRecB, formb: saveFormB,
+  recb: saveRecB, formb: saveFormB, setsec: saveSetSec,
   joincfg: async f => { const v = f.elements.join_intro.value.trim(); if (/[\u2600-\u27BF\uFE0F]|[\uD83C-\uDBFF][\uDC00-\uDFFF]/.test(v)) throw new Error('Take the emoji out.');
     const sid = f.dataset.id, cur = ((S.hub_config || []).find(x => x.school_id === sid) || {}).cfg || {}; await DB.upsert('hub_config', { school_id: sid, cfg: { ...cur, join_intro: v } }, 'school_id'); await refresh(); toast('Saved'); },
   enquiry: saveEnquiry, trcheck: saveCheck, trcall: saveFollow, follow: saveFollow, fenrol: saveEnrol, fam: saveFam, hold: saveHold, cancel: saveCancel, deskcfg: saveCfg, staffrec: saveStaff,

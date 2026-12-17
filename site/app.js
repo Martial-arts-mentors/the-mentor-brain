@@ -200,7 +200,7 @@ addEventListener('appinstalled', () => { installEvt = null; if (S.me) { draw(); 
 // ---------- shell ----------
 const NAV_MAM = [['clients', 'Clients'], ['actions', 'Actions'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['hubadmin', 'Hub content'], ['practice', 'Practice'], ['templates', 'Templates'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
 const PARENT = { setup: 'clients', school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice', tpl: 'clients' };
-const PARENT_SCHOOL = { party: 'hub', camp: 'hub', fam: 'ahub', setup: 'hub', plans: 'hub', quick: 'hub', tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
+const PARENT_SCHOOL = { party: 'hub', camp: 'hub', lessons: 'hub', fam: 'ahub', setup: 'hub', plans: 'hub', quick: 'hub', tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
 function shell(inner) {
   const nav = isMam() ? NAV_MAM.concat(isSuper() ? [['super', 'Super admin']] : []) : [['hub', 'My Hub'], ...(hubSchools('instructor_hub').length ? [['ihub', 'Instructor Hub']] : []), ...(hubSchools('admin_hub').length ? [['ahub', 'Admin Hub']] : []),
     ['school', 'My school'], ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
@@ -1315,7 +1315,7 @@ function vMySchool() {
 // ---------- MAM Hub version 1: the hub map, setup wizard, Instructor Hub, Admin Hub, plans (Mark's brief, Dec 2026) ----------
 // Staff details only: nothing here holds student or family data. Every school's content is its own copy, changed by its owner.
 const TIER = { included: 'Included with Business Mastery', core: 'Core upgrade', addon: 'Add-on: ready to switch on', dfy: 'Done-for-you upgrade', live: 'Live training, run by MAM' };
-const BUILT = { birthday_party: sid => '#party/' + sid, holiday_camp: sid => '#camp/' + sid, member_app: sid => (hasSys(sid, 'admin_hub') ? '#ahub/' + sid + '/members' : ''), hub: sid => '#school', instructor_hub: sid => '#ihub/' + sid, admin_hub: sid => '#ahub/' + sid, sales_lab: () => '#practice', instructor_academy: () => '#learn', mentoring: () => '#school' };
+const BUILT = { birthday_party: sid => '#party/' + sid, holiday_camp: sid => '#camp/' + sid, private_lessons: sid => '#lessons/' + sid, member_app: sid => (hasSys(sid, 'admin_hub') ? '#ahub/' + sid + '/members' : ''), hub: sid => '#school', instructor_hub: sid => '#ihub/' + sid, admin_hub: sid => '#ahub/' + sid, sales_lab: () => '#practice', instructor_academy: () => '#learn', mentoring: () => '#school' };
 const IMET = [['classes', 'Classes taught'], ['trial_classes', 'Trial classes taught'], ['trial_joins', 'Trial students who joined'], ['retention_calls', 'Absent students called'], ['parent_chats', 'Parent conversations'], ['training_mins', 'Minutes of training done']];
 const AMET = [['leads', 'New leads'], ['booked', 'Trials booked'], ['showed', 'Trials that came'], ['joined', 'Joined'], ['holds_saved', 'Holds and cancels saved'], ['calls', 'Follow-up calls made']];
 const RATES = [['booked', 'leads', 'Leads booked'], ['showed', 'booked', 'Trials that came'], ['joined', 'showed', 'Trials who joined']];
@@ -1975,9 +1975,9 @@ const DESK_DEFAULTS = {
 const LISTKEYS = ['promos', 'reasons', 'timeframes', 'heard', 'hold_offers', 'themes', 'curriculum_sections', 'onboarding', 'audit_items', 'signoff_steps', 'levels', 'incident_kinds'];
 const DESK_TABLES = ['hub_config', 'fd_families', 'fd_trials', 'fd_contacts', 'fd_terms', 'fd_enrolments', 'fd_holds', 'fd_cancels', 'ih_curriculum', 'ih_staff', 'ih_audits', 'ih_incidents'];
 async function loadDesk() {
-  if (isMam()) { [...DESK_TABLES, 'mh_codes', 'mh_devices', 'mh_requests', 'mh_game', 'bp_bookings', 'hc_camps', 'hc_bookings'].forEach(t => { S[t] = []; }); return; }
+  if (isMam()) { [...DESK_TABLES, 'mh_codes', 'mh_devices', 'mh_requests', 'mh_game', 'bp_bookings', 'hc_camps', 'hc_bookings', 'pl_teachers', 'pl_lessons'].forEach(t => { S[t] = []; }); return; }
   const mine = new Set(mySchoolIds());
-  const T = [...DESK_TABLES, ...MH_TABLES, 'bp_bookings', 'hc_camps', 'hc_bookings'], got = await Promise.all(T.map(t => DB.all(t).catch(() => [])));
+  const T = [...DESK_TABLES, ...MH_TABLES, 'bp_bookings', 'hc_camps', 'hc_bookings', 'pl_teachers', 'pl_lessons'], got = await Promise.all(T.map(t => DB.all(t).catch(() => [])));
   T.forEach((t, i) => { S[t] = got[i].filter(r => mine.has(r.school_id)); });
   // what the database's policies do, for the demo: staff see their own records and the incidents they reported; leads see all
   if (DB.demo) {
@@ -2909,8 +2909,8 @@ function seRows(key, cols, rows, add = 'Add') {
 }
 // A simple list: one thing per row.
 const seList = (key, label, items, add, ph = '') => seRows(key, [['v', label, 'text', ph, 'w']], (items || []).map(v => ({ v })), add);
-const seUrls = slug => slug ? [['Member app', slug + '/member'], ['Joining form', slug + '/join'], ['Party bookings', slug + '/party'], ['Holiday camps', slug + '/camp'], ['Links staff send', slug + '/enrol/…']].map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(siteRoot() + b)}</dd></div>`).join('') : '<div><dt>Not set</dt><dd>Add an address above.</dd></div>';
-const SLUG_NO = ['img', 'fonts', 'vendor', 'demo', 'starter', 'functions', 'api', 'app', 'admin', 'hub', 'www', 'member', 'join', 'enrol', 'hold', 'cancel', 'party', 'camp', 'family', 'index', 'sw', 'config', 'manifest', 'mam', 'login', 'help', 'assets', 'static'];
+const seUrls = slug => slug ? [['Member app', slug + '/member'], ['Joining form', slug + '/join'], ['Party bookings', slug + '/party'], ['Holiday camps', slug + '/camp'], ['Private lessons', slug + '/lessons'], ['Links staff send', slug + '/enrol/…']].map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(siteRoot() + b)}</dd></div>`).join('') : '<div><dt>Not set</dt><dd>Add an address above.</dd></div>';
+const SLUG_NO = ['img', 'fonts', 'vendor', 'demo', 'starter', 'functions', 'api', 'app', 'admin', 'hub', 'www', 'member', 'join', 'enrol', 'hold', 'cancel', 'party', 'camp', 'lessons', 'family', 'index', 'sw', 'config', 'manifest', 'mam', 'login', 'help', 'assets', 'static'];
 const SETSEC = [['school', 'Address and contact'], ['timetable', 'Timetable'], ['memberships', 'Memberships and offers'], ['trials', 'Trials and fact-find'], ['holds', 'Holds and cancellations'], ['payments', 'Payments'], ['messages', 'Messages'], ['terms', 'Terms']];
 function adminSettings(sid) {
   const c = cfgOf(sid), sec = SETSEC.some(([k]) => k === S.setSec) ? S.setSec : 'school', t = latestTerms(sid);
@@ -3643,11 +3643,189 @@ Object.assign(HUB_FORMS, {
     await campAtt(f, a => ({ ...a, out: new Date().toISOString(), out_by: S.me.name, collected_by: who })); }
 });
 
+// ---------- Private Lesson Booking (private_lessons) ----------
+// Each instructor who teaches privates sets their weekly hours. Families book a lesson type with an instructor at a
+// free time on the school's own page (/<slug>/lessons). Staff mark lessons done (with what they worked on), no-show or
+// paid. Nothing is sent from MAM Hub, and no card details: families pay on the school's own payment page.
+const PL_DEFAULTS = {
+  on: false, lead_days: 1, weeks_ahead: 4, step: 30, pay_link: '',
+  types: [{ name: 'Private lesson', minutes: 30, price: 45 }, { name: 'Extended private lesson', minutes: 60, price: 80 }, { name: 'Grading preparation', minutes: 30, price: 50 }],
+  rules: 'Please arrive five minutes early, in uniform.\nIf you need to change or cancel, let us know at least 24 hours before so we can offer the time to someone else.\nLessons missed without 24 hours notice are charged in full.\nPlease pay before the lesson.',
+  msg_confirm: 'Hi {parent}, {student}’s {lesson} with {instructor} at {school} is booked for {date} at {time}. Your booking details are here: {link}',
+  msg_after: 'Hi {parent}, thanks for bringing {student} in today. We worked on: {worked}. Keep practising and we will see you soon.'
+};
+const plCfg = sid => { const p = cfgOf(sid).privates || {}, out = { ...PL_DEFAULTS }; Object.entries(p).forEach(([k, v]) => { if (v !== '' && v != null && !(k === 'types' && Array.isArray(v) && !v.length)) out[k] = v; }); return out; };
+const plSchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => x.s.status !== 'ended' && hasSys(x.s.id, 'private_lessons')).map(x => x.s));
+const plTeachers = sid => (S.pl_teachers || []).filter(t => t.school_id === sid && t.active && S._p[t.person_id]);
+const plLessons = sid => (S.pl_lessons || []).filter(l => l.school_id === sid && !l.archived);
+const plLink = (sid, token) => `${siteRoot()}${slugOf(sid) ? slugOf(sid) + '/lessons' + (token ? '/' + token : '') : 'lessons.html?s=' + sid + (token ? '&t=' + token : '')}${DB.demo ? (slugOf(sid) ? '?' : '&') + 'demo=1' : ''}`;
+const plWho = pid => String((S._p[pid] || {}).name || '').replace(/\s*\(sample\)/, '');
+const PLST = { booked: ['Booked', 'ok'], done: ['Done', ''], no_show: ['No-show', 'warn'], cancelled: ['Cancelled', 'err'] };
+const toMin = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
+const toHM = n => p2(Math.floor(n / 60)) + ':' + p2(n % 60);
+// The times a family could book: each instructor's weekly hours, in steps, where the lesson fits and doesn't clash. As mb-lessons.
+function plFree(sid, minutes, pid = '') {
+  const c = plCfg(sid), out = [], now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes(), step = Math.max(10, Number(c.step) || 30);
+  const busy = plLessons(sid).filter(l => ['booked', 'done'].includes(l.status));
+  for (let i = Number(c.lead_days) || 0; i <= (Number(c.weeks_ahead) || 4) * 7; i++) {
+    const d = addDays(today(), i), day = DAYS[parse(d).getDay()];
+    plTeachers(sid).filter(t => !pid || t.person_id === pid).forEach(t => (t.hours || []).filter(h => h.day === day).forEach(h => {
+      for (let a = toMin(h.from); a + minutes <= toMin(h.to); a += step) {
+        if (i === 0 && a <= nowMin) continue;
+        const s = toHM(a), e = toHM(a + minutes);
+        if (!busy.some(l => l.person_id === t.person_id && l.on_date === d && l.start_time < e && l.end_time > s)) out.push({ date: d, time: s, end: e, person_id: t.person_id });
+      }
+    }));
+  }
+  return out.sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
+}
+
+function vLessons(arg, tab) {
+  const list = plSchools();
+  if (!list.length) return head('Private lessons') + '<div class="card"><p>Your school doesn’t have Private Lesson Booking yet. Ask MAM to switch it on.</p></div>';
+  const s = pickSchool(list, arg), sid = s.id, lead = leads(sid);
+  if (tab) { S.plTab = tab; history.replaceState(null, '', '#lessons/' + sid); }
+  const tabs = [['lessons', 'Lessons'], ['hours', lead ? 'Instructors and hours' : 'My hours'], ...(lead ? [['settings', 'Settings']] : [])];
+  if (!tabs.some(([k]) => k === S.plTab)) S.plTab = 'lessons';
+  const c = plCfg(sid), body = { lessons: () => plList(sid), hours: () => plHours(sid), settings: () => plSettings(sid) }[S.plTab]();
+  return head('Private lessons', `${esc(brandOf(sid))} · ${c.on ? 'Taking bookings online' : 'Online booking closed'}`, `${schoolSwitch(list, sid, 'lessons')}<button class="btn pri" data-act="pl-new" data-school="${sid}">Book a lesson</button>`, ['hub/' + sid, 'My Hub'])
+    + `<nav class="ih-tabs" role="tablist" aria-label="Private lessons">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${S.plTab === k}" data-act="hub-tab" data-tk="plTab" data-v="${k}">${t}</button>`).join('')}</nav><div>${body}</div>`;
+}
+function plRow(l) {
+  const [st, k] = PLST[l.status], x = l.lesson || {};
+  return `<div class="trial"><div class="t">${esc(hm(l.start_time))}<br><span class="muted small">${esc(x.minutes ? x.minutes + ' min' : '')}</span></div>
+    <div class="w"><b><a href="#" data-act="pl-open" data-id="${l.id}">${esc(l.student_name)}${l.student_age ? ` <span class="muted small">${l.student_age}</span>` : ''}</a></b>
+      <span>${esc([x.name, plWho(l.person_id), l.parent_name].filter(Boolean).join(' · '))}</span>${l.worked_on ? `<span class="muted small">Worked on: ${esc(l.worked_on)}</span>` : ''}</div>
+    <div class="tright"><span class="st ${k}">${esc(st)}</span>${l.status !== 'cancelled' ? `<span class="st ${l.paid_at ? 'ok' : 'warn'}">${l.paid_at ? 'Paid' : (dollars(x.price) || '') + ' to pay'}</span>` : ''}<button type="button" class="chip" data-act="pl-open" data-id="${l.id}">Open</button></div></div>`;
+}
+function plList(sid) {
+  const d = today(), mine = plTeachers(sid).some(t => t.person_id === S.me.id), who = S.plWho ?? (mine && !leads(sid) ? S.me.id : '');
+  const all = plLessons(sid).filter(l => !who || l.person_id === who), by = (a, b) => (a.on_date + a.start_time).localeCompare(b.on_date + b.start_time);
+  const next = all.filter(l => l.status === 'booked' && l.on_date >= d).sort(by), late = all.filter(l => l.status === 'booked' && l.on_date < d).sort(by);
+  const past = all.filter(l => l.status !== 'booked').sort(by).reverse().slice(0, 30), week = next.filter(l => l.on_date <= addDays(d, 6));
+  const days = [...new Set(next.map(l => l.on_date))].slice(0, 21);
+  const chips = `<div class="cks">${[['', 'Everyone'], ...plTeachers(sid).map(t => [t.person_id, plWho(t.person_id)])].map(([k, n]) => `<button type="button" class="chip${k === who ? ' pri' : ''}" data-act="pl-who" data-v="${k}">${esc(n)}</button>`).join('')}</div>`;
+  return `<div class="kpis">${[[week.length, 'Next 7 days'], [next.length, 'Booked ahead'], [late.length, 'To finish'], [dollars(all.filter(l => l.status !== 'cancelled' && !l.paid_at && l.on_date <= addDays(d, 7)).reduce((n, l) => n + (Number((l.lesson || {}).price) || 0), 0)) || '$0', 'Not paid yet']].map(([n, t]) => `<div class="kpi"><b>${n}</b><span>${t}</span></div>`).join('')}</div>
+    ${plTeachers(sid).length ? chips : `<div class="hf-warn">Nobody is set up to teach privates yet. Add hours in “${leads(sid) ? 'Instructors and hours' : 'My hours'}”.</div>`}
+    ${late.length ? `<section class="card"><h2>To finish</h2><p class="muted small">Mark each one done, with what you worked on, or a no-show.</p><div class="trials">${late.map(plRow).join('')}</div></section>` : ''}
+    ${days.length ? days.map(x => `<section class="card"><h2>${esc(DAYS[parse(x).getDay()] + ' ' + fmtD(x))}${x === d ? ' · today' : ''}</h2><div class="trials">${next.filter(l => l.on_date === x).map(plRow).join('')}</div></section>`).join('')
+      : '<section class="card"><p class="muted small">No lessons booked ahead.</p></section>'}
+    ${past.length ? `<details class="card"><summary><b>Past lessons</b></summary><div class="trials">${past.map(plRow).join('')}</div></details>` : ''}`;
+}
+function plHours(sid) {
+  const lead = leads(sid), team = teamOf(sid).filter(m => lead || m.person_id === S.me.id), link = plLink(sid), c = plCfg(sid);
+  const row = t => ({ day: t.day, from: t.from, to: t.to });
+  return (lead ? `<section class="card stack"><div class="row between"><h2>${c.on ? 'Families can book online' : 'Online booking is closed'}</h2><span class="fr-tag ${c.on ? 'ok' : ''}">${c.on ? 'Open' : 'Closed'}</span></div>
+      <p class="muted small">Families pick a lesson, an instructor and a free time from the hours below. A time is gone once it’s booked.</p>
+      ${slugOf(sid) ? `<div class="row"><button type="button" class="btn" data-act="copy" data-text="${esc(link)}">Copy the booking link</button><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">See what families see</a>
+        <button type="button" class="btn${c.on ? '' : ' pri'}" data-act="pl-onoff" data-school="${sid}">${c.on ? 'Close online booking' : 'Open online booking'}</button></div>` : '<div class="hf-warn">Your school needs its own web address first (Admin Hub > Settings > Address and contact).</div>'}</section>` : '')
+    + team.map(m => { const t = (S.pl_teachers || []).find(x => x.school_id === sid && x.person_id === m.person_id) || { active: false, hours: [] };
+      return `<form class="card stack" data-form="pl-hours" data-id="${sid}" data-p="${m.person_id}"><div class="row between"><h2>${esc(plWho(m.person_id))}</h2>${ck('active', '1', 'Teaches privates', !!t.active, 'checkbox')}</div>
+        ${seRows('hours', [['day', 'Day', 'day', '', 's'], ['from', 'From', 'time', '', 's'], ['to', 'To', 'time', '', 's']], (t.hours || []).map(row), 'Add hours')}
+        <label>A line about them for families <span class="muted small">(optional)</span><input name="bio" value="${esc(t.bio || '')}" maxlength="200" placeholder="e.g. 3rd dan black belt, great with beginners"></label>
+        <div class="row"><button class="btn" type="submit">Save</button></div></form>`; }).join('');
+}
+function plSettings(sid) {
+  const c = plCfg(sid), box = (k, l, n = 3) => `<label>${l}<textarea name="${k}" rows="${n}">${esc(c[k])}</textarea></label>`;
+  return `<form class="card stack" data-form="pl-cfg" data-id="${sid}"><h2>Lessons you offer</h2><p class="muted small">Prices include GST.</p>
+    ${seRows('types', [['name', 'Name', 'text', 'e.g. Private lesson', 'w'], ['minutes', 'Minutes', 'number', '30', 's'], ['price', 'Price ($)', 'number', '45', 's']], c.types, 'Add a lesson')}
+    <div class="two"><label>Book at least (days ahead)<input name="lead_days" type="number" min="0" max="30" value="${esc(c.lead_days)}"></label><label>Show times up to (weeks ahead)<input name="weeks_ahead" type="number" min="1" max="12" value="${esc(c.weeks_ahead)}"></label></div>
+    <label>Start times every<select name="step">${[15, 30, 60].map(n => `<option value="${n}"${Number(c.step) === n ? ' selected' : ''}>${n} minutes</option>`).join('')}</select></label>
+    <label>Your payment page<input name="pay_link" type="url" value="${esc(c.pay_link)}" placeholder="https://"><small class="muted">Families go here to pay after booking. Starts with https://</small></label>
+    <h2>Rules</h2><p class="muted small">Families tick that they agree before booking.</p>${box('rules', 'Rules', 5)}
+    <h2>Messages</h2><p class="muted small">Staff send these from their own phone or email. {parent}, {student}, {lesson}, {instructor}, {school}, {date}, {time}, {worked} and {link} are filled in. No emoji.</p>
+    ${box('msg_confirm', 'Lesson booked')}${box('msg_after', 'After the lesson')}<div class="row"><button class="btn pri" type="submit">Save</button></div></form>`;
+}
+function plOpen(id) {
+  const l = S.pl_lessons.find(x => x.id === id); if (!l) return;
+  const x = l.lesson || {}, [st, k] = PLST[l.status], fact = (t, v) => (v ? `<div><dt>${t}</dt><dd>${v}</dd></div>` : '');
+  modal(`${l.student_name}: ${x.name || 'lesson'}`, `<div class="stack"><div class="row between"><span class="st ${k}">${esc(st)}</span><span class="muted small">${l.source === 'online' ? 'Booked online' : 'Booked by staff'} ${esc(ago(l.created_at))}</span></div>
+    <dl class="facts">${fact('When', esc(DAYS[parse(l.on_date).getDay()] + ' ' + fmtD(l.on_date) + ', ' + hm(l.start_time) + ' to ' + hm(l.end_time)))}${fact('Instructor', esc(plWho(l.person_id)))}
+      ${fact('Price', esc((dollars(x.price) || '') + (l.paid_at ? ', paid' : '')))}${fact('Student', esc(l.student_name + (l.student_age ? ', ' + l.student_age : '')))}${fact('Parent', esc(l.parent_name))}
+      ${fact('Mobile', `<a href="tel:${esc(l.mobile)}">${esc(l.mobile)}</a>`)}${fact('Email', l.email ? `<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>` : '')}</dl>
+    ${l.notes ? `<p><b>From the family:</b> ${esc(l.notes)}</p>` : ''}
+    ${l.status !== 'cancelled' ? `<form class="stack" data-form="pl-done" data-id="${id}"><label>What you worked on<textarea name="worked_on" rows="2" placeholder="e.g. Front kick technique and the first half of the yellow belt form">${esc(l.worked_on || '')}</textarea></label>
+      <label>Staff notes<textarea name="staff_notes" rows="2">${esc(l.staff_notes || '')}</textarea></label>
+      <div class="row">${l.status === 'booked' ? '<button class="btn pri" type="submit">Mark done</button>' : '<button class="btn" type="submit">Save notes</button>'}${l.status === 'booked' ? `<button type="button" class="btn" data-act="pl-set" data-id="${id}" data-v="no_show">No-show</button>` : ''}
+        ${l.paid_at ? '' : `<button type="button" class="btn" data-act="pl-paid" data-id="${id}">Paid</button>`}</div></form>
+    <div class="row"><button class="btn" data-act="pl-msg" data-id="${id}" data-v="${l.status === 'done' ? 'after' : 'confirm'}">${l.status === 'done' ? 'Send a note to the family' : 'Send the details'}</button></div>` : ''}
+    <div class="row between"><a class="small" href="${esc(plLink(l.school_id, l.token))}" target="_blank" rel="noopener">The family’s booking page</a>
+      ${l.status === 'booked' ? `<button class="link" data-act="pl-set" data-id="${id}" data-v="cancelled">Cancel the lesson</button>` : l.status === 'cancelled' && leads(l.school_id) ? `<button class="link" data-act="pl-archive" data-id="${id}">Archive</button>` : ''}</div></div>`, true);
+}
+function plMsg(l, kind) {
+  const sid = l.school_id, x = l.lesson || {}, link = plLink(sid, l.token);
+  const text = String(plCfg(sid)[kind === 'after' ? 'msg_after' : 'msg_confirm']).replace(/\{parent\}/g, l.parent_name.split(' ')[0]).replace(/\{student\}/g, l.student_name.split(' ')[0]).replace(/\{lesson\}/g, (x.name || 'lesson').toLowerCase())
+    .replace(/\{instructor\}/g, plWho(l.person_id).split(' ')[0]).replace(/\{school\}/g, brandOf(sid)).replace(/\{date\}/g, DAYS[parse(l.on_date).getDay()] + ' ' + fmtD(l.on_date)).replace(/\{time\}/g, hm(l.start_time))
+    .replace(/\{worked\}/g, (l.worked_on || '').replace(/\.$/, '')).replace(/\{link\}/g, link);
+  S.linkTo = { mobile: l.mobile || '', email: l.email || '', subject: brandOf(sid), link };
+  modal('Send a message', `<div class="stack"><p class="muted small">Send it from your own phone or email. Nothing is sent from MAM Hub. You can change the words before you send.</p>
+    <label>Message<textarea id="linkText" rows="4">${esc(text)}</textarea></label>
+    <div class="row">${l.mobile ? `<button class="btn pri" data-act="link-send" data-v="sms">Text ${esc(l.mobile)}</button>` : ''}${l.email ? '<button class="btn" data-act="link-send" data-v="mail">Email</button>' : ''}<button class="btn" data-act="link-send" data-v="copy">Copy message</button></div></div>`);
+}
+function plNew(sid) {
+  const c = plCfg(sid), ts = plTeachers(sid);
+  if (!ts.length) return toast('Set up who teaches privates first, with their hours.');
+  modal('Book a lesson', `<form class="stack" data-form="pl-add" data-id="${sid}" data-live="pl-add"><p class="muted small">For a lesson booked over the phone or at the desk.</p>
+    <div class="two"><label>Lesson<select name="type">${c.types.map((t, i) => `<option value="${i}">${esc(t.name)} · ${t.minutes} min${t.price != null ? ' · ' + dollars(t.price) : ''}</option>`).join('')}</select></label>
+      <label>Instructor<select name="person_id">${ts.map(t => `<option value="${t.person_id}"${t.person_id === S.me.id ? ' selected' : ''}>${esc(plWho(t.person_id))}</option>`).join('')}</select></label></div>
+    <label>Free time<select name="slot" data-pl-slots></select></label>
+    <div class="two"><label>Or a date<input name="date" type="date"></label><label>Start<input name="time" type="time"></label></div>
+    <div class="two"><label>Student<input name="student_name" required></label><label>Age<input name="student_age" type="number" min="1" max="99"></label></div>
+    <div class="two"><label>Parent or contact<input name="parent_name" required></label><label>Mobile<input name="mobile" type="tel" required></label></div>
+    <label>Email<input name="email" type="email"></label><label>Notes<textarea name="notes" rows="2"></textarea></label>
+    <div class="row"><button class="btn pri" type="submit">Book the lesson</button></div></form>`);
+  LIVE['pl-add']($('#modal form'));
+}
+LIVE['pl-add'] = f => { const sid = f.dataset.id, t = plCfg(sid).types[Number(f.elements.type.value)] || {}, sel = f.querySelector('[data-pl-slots]'), keep = sel.value;
+  const free = plFree(sid, Number(t.minutes) || 30, f.elements.person_id.value).slice(0, 150);
+  sel.innerHTML = `<option value="">Another date and time</option>${free.map(s => `<option value="${s.date} ${s.time}">${esc(DAYS[parse(s.date).getDay()] + ' ' + fmtShort(s.date) + ', ' + hm(s.time))}</option>`).join('')}`;
+  if ([...sel.options].some(o => o.value === keep)) sel.value = keep; };
+Object.assign(HUB_ACT, {
+  'pl-new': el => plNew(el.dataset.school),
+  'pl-open': el => plOpen(el.dataset.id),
+  'pl-who': el => { S.plWho = el.dataset.v; draw(); },
+  'pl-msg': el => plMsg(S.pl_lessons.find(x => x.id === el.dataset.id), el.dataset.v),
+  'pl-set': el => busy(el, async () => { const v = el.dataset.v, l = S.pl_lessons.find(x => x.id === el.dataset.id);
+    if (v === 'cancelled' && !confirm(`Cancel ${l.student_name}’s lesson? The time becomes free again. Refund any payment on your payment system.`)) return;
+    await DB.update('pl_lessons', { id: l.id }, { status: v }); await refresh(); plOpen(l.id); toast(v === 'no_show' ? 'Marked as a no-show' : 'Cancelled'); }),
+  'pl-paid': el => busy(el, async () => { await DB.update('pl_lessons', { id: el.dataset.id }, { paid_at: new Date().toISOString() }); await refresh(); plOpen(el.dataset.id); toast('Marked paid'); }),
+  'pl-archive': el => busy(el, async () => { await DB.update('pl_lessons', { id: el.dataset.id }, { archived: true }); close(); await refresh(); }),
+  'pl-onoff': el => busy(el, async () => { const sid = el.dataset.school, cur = ((S.hub_config || []).find(x => x.school_id === sid) || {}).cfg || {}, on = !plCfg(sid).on;
+    if (on && !plTeachers(sid).some(t => (t.hours || []).length)) throw new Error('Add at least one instructor’s hours first.');
+    await DB.upsert('hub_config', { school_id: sid, cfg: { ...cur, privates: { ...PL_DEFAULTS, ...(cur.privates || {}), on } } }, 'school_id'); await refresh(); toast(on ? 'Families can book online now' : 'Online booking closed'); })
+});
+Object.assign(HUB_FORMS, {
+  'pl-hours': async (f, d) => { const sid = f.dataset.id, pid = f.dataset.p;
+    const hours = seRead(f, 'hours').filter(r => r.from || r.to).map(r => { if (!/^\d{1,2}:\d{2}$/.test(r.from) || !/^\d{1,2}:\d{2}$/.test(r.to)) throw new Error('Add a from and to time on every row.');
+      const h = { day: r.day, from: r.from.padStart(5, '0'), to: r.to.padStart(5, '0') }; if (h.to <= h.from) throw new Error(`${h.day}: the end time needs to be after the start.`); return h; })
+      .sort((a, b) => SE_DAYS.indexOf(a.day) - SE_DAYS.indexOf(b.day) || a.from.localeCompare(b.from));
+    await DB.upsert('pl_teachers', { school_id: sid, person_id: pid, active: !!d.active, hours, bio: d.bio || null }, 'school_id,person_id'); await refresh(); toast('Hours saved'); },
+  'pl-cfg': async (f, d) => { const sid = f.dataset.id, cur = ((S.hub_config || []).find(x => x.school_id === sid) || {}).cfg || {}, num = v => (v === '' ? null : Math.max(0, Number(String(v).replace(/[$,]/g, ''))));
+    const types = seRead(f, 'types').filter(r => r.name || r.price).map(r => { if (!r.name) throw new Error('Every lesson needs a name.'); const m = Math.round(num(r.minutes) || 0);
+      if (m < 10 || m > 240) throw new Error(`${r.name}: lessons run 10 to 240 minutes.`); return { name: r.name.slice(0, 80), minutes: m, price: num(r.price) }; });
+    if (!types.length) throw new Error('Add at least one lesson.');
+    if (d.pay_link && !/^https:\/\//.test(d.pay_link)) throw new Error('The payment page needs to start with https://');
+    if (hasEmoji(d.rules + d.msg_confirm + d.msg_after)) throw new Error('Take out the emoji: they can’t be saved.');
+    const privates = { ...(cur.privates || {}), types, lead_days: Math.min(30, Math.round(num(d.lead_days) || 0)), weeks_ahead: Math.min(12, Math.max(1, Math.round(num(d.weeks_ahead) || 4))), step: Number(d.step) || 30,
+      pay_link: d.pay_link, rules: d.rules, msg_confirm: d.msg_confirm, msg_after: d.msg_after };
+    await DB.upsert('hub_config', { school_id: sid, cfg: { ...cur, privates } }, 'school_id'); await refresh(); toast('Lesson settings saved'); },
+  'pl-done': async (f, d) => { const l = S.pl_lessons.find(x => x.id === f.dataset.id), was = l.status;
+    await DB.update('pl_lessons', { id: l.id }, { worked_on: d.worked_on || null, staff_notes: d.staff_notes || null, ...(was === 'booked' ? { status: 'done' } : {}) }); await refresh();
+    if (was === 'booked') { toast('Done'); plMsg(S.pl_lessons.find(x => x.id === l.id), 'after'); } else { toast('Saved'); plOpen(l.id); } },
+  'pl-add': async (f, d) => { const sid = f.dataset.id, t = plCfg(sid).types[Number(d.type)]; const [date, time] = d.slot ? d.slot.split(' ') : [d.date, (d.time || '').padStart(5, '0')];
+    if (!date || !/^\d{2}:\d{2}$/.test(time || '')) throw new Error('Pick a free time, or type a date and start time.');
+    const end = toHM(toMin(time) + t.minutes); if (end <= time) throw new Error('That lesson would run past midnight.');
+    if (plLessons(sid).some(l => l.person_id === d.person_id && l.on_date === date && ['booked', 'done'].includes(l.status) && l.start_time < end && l.end_time > time) && !confirm(`${plWho(d.person_id)} already has a lesson then. Book anyway?`)) return;
+    const l = await DB.insert('pl_lessons', { school_id: sid, person_id: d.person_id, lesson: t, on_date: date, start_time: time, end_time: end, student_name: d.student_name, student_age: d.student_age ? Number(d.student_age) : null,
+      parent_name: d.parent_name, mobile: d.mobile, email: d.email || null, notes: d.notes || null, source: 'staff' });
+    close(); await refresh(); toast('Lesson booked'); plMsg(S.pl_lessons.find(x => x.id === l.id) || l, 'confirm'); }
+});
+
 // ---------- draw ----------
 function draw() {
   const [want, arg, arg2] = location.hash.slice(1).split('/');
   const views = isMam() ? { clients: vClients, actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2) }
-    : { hub: () => vHub(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
+    : { hub: () => vHub(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), lessons: () => vLessons(arg, arg2), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
   views.setup = () => vSetup(arg);
   Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg), practice: vPractice, pcall: () => vPracticeCall(arg) });
   if (isMam()) Object.assign(views, { courses: vCourses, course: () => vCourse(arg), templates: vTemplates, hubadmin: vHubAdmin });

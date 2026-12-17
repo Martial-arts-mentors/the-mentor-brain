@@ -5427,9 +5427,9 @@
    "key": "private_lessons",
    "name": "Private Lesson Booking",
    "blurb": "Availability, rates, online booking.",
-   "tier": "dfy",
+   "tier": "addon",
    "price_month": 29,
-   "price_setup": 149,
+   "price_setup": null,
    "program_key": null,
    "in_platinum": false,
    "active": true,
@@ -5583,6 +5583,13 @@
   {
    "school_id": "531a1251-71db-404f-b931-2821e113bef4",
    "system_key": "holiday_camp",
+   "switched_on": true,
+   "updated_at": "2026-12-15T09:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
+  },
+  {
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "system_key": "private_lessons",
    "switched_on": true,
    "updated_at": "2026-12-15T09:00:00.000Z",
    "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
@@ -7457,6 +7464,7 @@
    "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
    "cfg": {
     "party": {"on": true, "deposit_link": "https://pay.example.com/northside-party-deposit"},
+    "privates": {"on": true, "pay_link": "https://pay.example.com/northside-private"},
     "classes": [
      {
       "day": "Mon",
@@ -8514,6 +8522,174 @@
    "created_at": "2026-11-20T02:00:00.000Z",
    "created_by": null,
    "updated_at": "2026-11-20T02:00:00.000Z",
+   "updated_by": null
+  }
+ ],
+ "pl_teachers": [
+  {
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "active": true,
+   "hours": [
+    {
+     "day": "Tue",
+     "from": "15:00",
+     "to": "17:00"
+    },
+    {
+     "day": "Sat",
+     "from": "09:00",
+     "to": "12:00"
+    }
+   ],
+   "bio": "Owner and head instructor, 4th dan black belt.",
+   "updated_at": "2026-12-10T00:00:00.000Z",
+   "updated_by": null
+  },
+  {
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "active": true,
+   "hours": [
+    {
+     "day": "Mon",
+     "from": "15:30",
+     "to": "18:00"
+    },
+    {
+     "day": "Thu",
+     "from": "15:30",
+     "to": "18:00"
+    }
+   ],
+   "bio": "Great with beginners and grading preparation.",
+   "updated_at": "2026-12-10T00:00:00.000Z",
+   "updated_by": null
+  }
+ ],
+ "pl_lessons": [
+  {
+   "id": "d1e55000-0001-4a00-8000-000000000000",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "token": "d1e55000-0001-4a00-8000-000000000001",
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "lesson": {
+    "name": "Private lesson",
+    "minutes": 30,
+    "price": 45
+   },
+   "on_date": "2026-12-14",
+   "start_time": "16:00",
+   "end_time": "16:30",
+   "status": "done",
+   "student_name": "Ella Brooks",
+   "student_age": 8,
+   "parent_name": "Sam Brooks",
+   "mobile": "0411 555 201",
+   "email": null,
+   "notes": null,
+   "worked_on": "Front kick and the start of the yellow belt form",
+   "staff_notes": null,
+   "paid_at": "2026-12-10T02:00:00.000Z",
+   "agreed_at": "2026-12-09T02:00:00.000Z",
+   "source": "online",
+   "archived": false,
+   "created_at": "2026-12-09T02:00:00.000Z",
+   "created_by": null,
+   "updated_at": "2026-12-09T02:00:00.000Z",
+   "updated_by": null
+  },
+  {
+   "id": "d1e55000-0002-4a00-8000-000000000000",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "token": "d1e55000-0002-4a00-8000-000000000001",
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "lesson": {
+    "name": "Grading preparation",
+    "minutes": 30,
+    "price": 50
+   },
+   "on_date": "2026-12-17",
+   "start_time": "16:00",
+   "end_time": "16:30",
+   "status": "booked",
+   "student_name": "Noah Kim",
+   "student_age": 10,
+   "parent_name": "Grace Kim",
+   "mobile": "0411 555 202",
+   "email": null,
+   "notes": null,
+   "worked_on": null,
+   "staff_notes": null,
+   "paid_at": "2026-12-10T02:00:00.000Z",
+   "agreed_at": "2026-12-09T02:00:00.000Z",
+   "source": "online",
+   "archived": false,
+   "created_at": "2026-12-09T02:00:00.000Z",
+   "created_by": null,
+   "updated_at": "2026-12-09T02:00:00.000Z",
+   "updated_by": null
+  },
+  {
+   "id": "d1e55000-0003-4a00-8000-000000000000",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "token": "d1e55000-0003-4a00-8000-000000000001",
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "lesson": {
+    "name": "Private lesson",
+    "minutes": 30,
+    "price": 45
+   },
+   "on_date": "2026-12-19",
+   "start_time": "09:30",
+   "end_time": "10:00",
+   "status": "booked",
+   "student_name": "Isla Grant",
+   "student_age": 7,
+   "parent_name": "Tom Grant",
+   "mobile": "0411 555 203",
+   "email": null,
+   "notes": null,
+   "worked_on": null,
+   "staff_notes": null,
+   "paid_at": null,
+   "agreed_at": "2026-12-09T02:00:00.000Z",
+   "source": "online",
+   "archived": false,
+   "created_at": "2026-12-09T02:00:00.000Z",
+   "created_by": null,
+   "updated_at": "2026-12-09T02:00:00.000Z",
+   "updated_by": null
+  },
+  {
+   "id": "d1e55000-0004-4a00-8000-000000000000",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "token": "d1e55000-0004-4a00-8000-000000000001",
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "lesson": {
+    "name": "Private lesson",
+    "minutes": 30,
+    "price": 45
+   },
+   "on_date": "2026-12-21",
+   "start_time": "15:30",
+   "end_time": "16:00",
+   "status": "booked",
+   "student_name": "Leo Park",
+   "student_age": 9,
+   "parent_name": "Min Park",
+   "mobile": "0411 555 204",
+   "email": null,
+   "notes": null,
+   "worked_on": null,
+   "staff_notes": null,
+   "paid_at": null,
+   "agreed_at": null,
+   "source": "staff",
+   "archived": false,
+   "created_at": "2026-12-09T02:00:00.000Z",
+   "created_by": null,
+   "updated_at": "2026-12-09T02:00:00.000Z",
    "updated_by": null
   }
  ]

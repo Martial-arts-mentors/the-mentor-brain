@@ -6,7 +6,7 @@ setup wizard, Instructor Hub, Admin Hub, self-checkout). The School OS for clien
 for a school MAM has already set to "School OS". It is built from the same parts as AMA OS
 (`australian-martial-arts/ama-os`) and ADA Hub (`ADA-hub-better/hub`). The plan: [`docs/BUILD-PLAN.md`](docs/BUILD-PLAN.md).
 
-The site: https://the-mentor-brain.pages.dev/ (Cloudflare Pages, deploys from `main`).
+The site: https://hub.martialartsmentors.com/ (Cloudflare Pages, deploys from `main`; also at https://the-mentor-brain.pages.dev/).
 
 **Try it without signing in:** open the site with `?demo=1` (sample schools and people, stored only in that browser,
 nothing is sent). Use "View as" in the demo bar to see it as a MAM owner or as a school owner.
@@ -79,7 +79,7 @@ numbers, active students falling over 4 weeks, fewer than half of trials joining
 3. **First owner:** in the Supabase SQL editor run
    `insert into public.people (email, name, mam_role) values ('<owner email>', '<owner name>', 'owner');` (kept out of this repo).
 4. **Cloudflare Pages:** done (https://the-mentor-brain.pages.dev/). Framework None, build command empty, output directory `site`.
-5. **Supabase → Authentication → URL configuration:** done. Site URL = the Pages address, and add it to Redirect URLs.
+5. **Supabase → Authentication → URL configuration:** Site URL = https://hub.martialartsmentors.com, and add both it and the pages.dev address to Redirect URLs.
 6. **MAM's GHL:** make a private integration (View Contacts, Edit Contacts, View Opportunities), add the token as the Supabase
    secret `GHL_TOKEN`, then Connections → enter the location ID → Check connection.
 7. **Claude call summaries:** add an Anthropic API key as the Supabase secret `ANTHROPIC_API_KEY` (Edge Functions → Secrets).
@@ -94,7 +94,7 @@ numbers, active students falling over 4 weeks, fewer than half of trials joining
 9. **GHL orders (optional):** make up a long random key, save it as the Supabase secret `GHL_WEBHOOK_SECRET`, and in a GHL workflow on
    "Order submitted" add a webhook to `https://cicdhquuwkxwmkshtkzg.supabase.co/functions/v1/mb-billing-hook?source=ghl&key=<that key>`.
    Then add each GHL product (its ID or exact name) in Connections → Billing with the course or plan it gives.
-10. **Own address (optional):** to use e.g. `hub.martialartsmentors.com`, add it in Cloudflare Pages → Custom domains, add the CNAME
+10. **Own address:** `hub.martialartsmentors.com` is set up. For another one, add it in Cloudflare Pages → Custom domains, add the CNAME
    it asks for (pointing to `the-mentor-brain.pages.dev`) where the domain's DNS is kept (GHL), then add the new address to
    Supabase → Authentication → URL configuration (Site URL and Redirect URLs). Link "Member login" on the GHL site to it.
 11. **Sign-in emails through GHL:** in GHL, give the private integration the extra scope **Edit Conversation Messages** (and View/Edit Contacts), and update `GHL_TOKEN` if GHL issues a new one.

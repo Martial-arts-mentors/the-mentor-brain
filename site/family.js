@@ -15,7 +15,7 @@
   let R = null, step = 0, D = {}, saveT = null;
 
   // ---------- talking to the school ----------
-  const DEMOKEY = 'mentor-brain-demo-v15', TABLE = { enrol: 'fd_enrolments', hold: 'fd_holds', cancel: 'fd_cancels' };
+  const DEMOKEY = 'mentor-brain-demo-v16', TABLE = { enrol: 'fd_enrolments', hold: 'fd_holds', cancel: 'fd_cancels' };
   function demoCall(b) {
     const db = JSON.parse(localStorage.getItem(DEMOKEY) || 'null');
     if (!db) return { ok: false, error: 'Open the MAM Hub demo first, then this link.' };

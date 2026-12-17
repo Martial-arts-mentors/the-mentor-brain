@@ -47,7 +47,7 @@ Deno.serve(async (req) => {
     if (!Deno.env.get("STRIPE_SECRET_KEY")) return json({ ok: false, error: "Stripe isn't connected yet. Add the STRIPE_SECRET_KEY secret in Supabase." });
     const { data: sc } = await db.from("schools").select("id, name").eq("id", school).maybeSingle();
     if (!sc) return json({ ok: false, error: "No such school." });
-    const back = s(b.return_url) || (req.headers.get("origin") ?? "https://the-mentor-brain.pages.dev") + "/";
+    const back = s(b.return_url) || (req.headers.get("origin") ?? "https://hub.martialartsmentors.com") + "/";
     const { data: subs } = await db.from("subscriptions").select("customer_ref").eq("school_id", school).eq("provider", "stripe").not("customer_ref", "is", null).limit(1);
     const customer = subs?.[0]?.customer_ref as string | undefined;
 

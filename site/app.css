@@ -285,3 +285,5 @@ details.signup{border-top:1px solid var(--line);padding-top:10px}
 details.signup summary{cursor:pointer;color:var(--lime);font-weight:600}
 .hnode.new{border-color:var(--lime);box-shadow:0 0 0 3px var(--brand-soft)}.hnode.new em{color:var(--lime)}
 .quicknew{border-color:var(--lime)}
+.msheet .install{width:100%;margin-top:10px}.side .me .install{display:block;margin-top:6px}
+.steps-ios{padding-left:20px;margin:0}

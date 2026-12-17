@@ -176,6 +176,15 @@ const formData = f => Object.fromEntries([...new FormData(f).entries()].map(([k,
 const busy = async (btn, fn) => { if (btn) btn.disabled = true; try { await fn(); } catch (e) { toast(e.message || String(e)); } finally { if (btn) btn.disabled = false; } };
 const go = h => { if (location.hash === '#' + h) draw(); else location.hash = h; };
 
+// ---------- install as an app (PWA: manifest.webmanifest and sw.js) ----------
+// Android and desktop Chrome/Edge offer their own install prompt; iPhones and iPads add it from Safari's Share menu.
+let installEvt = null;
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const installBtn = cls => (installed() || (!installEvt && !isIOS()) ? '' : `<button class="${cls}" data-act="install">Install the app</button>`);
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (S.me) draw(); });
+addEventListener('appinstalled', () => { installEvt = null; if (S.me) { draw(); toast('MAM Hub is on your home screen'); } });
+
 // ---------- shell ----------
 const NAV_MAM = [['clients', 'Clients'], ['actions', 'Actions'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['hubadmin', 'Hub content'], ['practice', 'Practice'], ['templates', 'Templates'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
 const PARENT = { setup: 'clients', school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice', tpl: 'clients' };
@@ -202,12 +211,13 @@ function shell(inner) {
       ${rest.length ? `<div class="mlist">${rest.map(([k, t]) => `<a href="#${k}" class="${on === k ? 'on' : ''}">${icon(k)}<span>${esc(t)}</span>${badge(k) ? `<b class="count">${badge(k)}</b>` : ''}</a>`).join('')}</div>` : ''}
       <div class="mme"><div><div class="b">${esc(S.me.name)}</div><div class="muted tiny">${esc(MAMROLE[S.me.mam_role] || 'School team')}</div></div>
         ${DB.demo ? '' : '<button class="btn" data-act="sign-out">Sign out</button>'}</div>
+      ${installBtn('btn install')}
     </div>`;
   return `<div class="shell">${mobile}<nav class="side" aria-label="Main">
     <div class="logo"><img src="img/icon.svg" alt=""><div><b>MAM Hub</b><div class="tiny">Martial Arts Mentors</div></div></div>
     <div class="nav">${nav.map(([k, t]) => `<a href="#${k}" class="${on === k ? 'on' : ''}">${icon(k)}<span>${t}</span>${k === 'actions' && overdue ? `<b class="count" title="Overdue">${overdue}</b>` : ''}${k === 'courses' && asking ? `<b class="count" title="Asking for access">${asking}</b>` : ''}</a>`).join('')}</div>
     <div class="me"><div class="b">${esc(S.me.name)}</div><div class="muted tiny">${esc(MAMROLE[S.me.mam_role] || 'School team')}</div>
-      ${DB.demo ? '' : '<button class="link" data-act="sign-out">Sign out</button>'}</div>
+      ${DB.demo ? '' : '<button class="link" data-act="sign-out">Sign out</button>'}${installBtn('link install')}</div>
   </nav><main class="main">${demoBar}${inner}</main></div>`;
 }
 function head(t, sub, right = '', back = '') {
@@ -1811,6 +1821,12 @@ async function refresh() { await load(); draw(); }
 // ---------- actions ----------
 const ACT = {
   close,
+  install: async () => {
+    if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(() => null); installEvt = null; draw(); return; }
+    modal('Add MAM Hub to your home screen', `<ol class="stack steps-ios"><li>Open this page in <b>Safari</b>.</li>
+      <li>Tap the <b>Share</b> button (the square with an arrow pointing up).</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>
+      <p class="muted small">MAM Hub then opens full screen from its own icon, like any other app.</p>`);
+  },
   more: () => { const sh = $('.shell'); const open = sh.classList.toggle('more-open'); const b = $('.mbar [data-act=more]'); if (b) b.setAttribute('aria-expanded', open); },
   'sign-out': async () => { await DB.auth.out(); location.hash = ''; location.reload(); },
   'demo-reset': async () => { DB.reset(); await boot(); toast('Demo reset'); },
@@ -2333,9 +2349,10 @@ async function boot() {
       return authScreen(`${esc(session.user.email)} isn’t set up in MAM Hub. Ask Martial Arts Mentors to add you, then sign in again.`);
     }
     await load(); draw();
-  } catch (e) { $('#app').innerHTML = `<div class="auth"><div class="card"><p class="err">Something went wrong: ${esc(e.message)}</p><button class="btn" onclick="location.reload()">Try again</button></div></div>`; }
+  } catch (e) { $('#app').innerHTML = `<div class="auth"><div class="card"><p class="err">${navigator.onLine ? 'Something went wrong: ' + esc(e.message) : 'You’re offline. MAM Hub needs a connection to load your school. It will be here as soon as you’re back online.'}</p><button class="btn" onclick="location.reload()">Try again</button></div></div>`; }
   finally { hideSplash(); }
 }
 DB.auth.on(ev => { if (ev === 'SIGNED_IN' && !S.me) boot(); });
+addEventListener('online', () => { if (!S.me) boot(); });
 boot();
 })();

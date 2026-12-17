@@ -200,7 +200,7 @@ addEventListener('appinstalled', () => { installEvt = null; if (S.me) { draw(); 
 // ---------- shell ----------
 const NAV_MAM = [['clients', 'Clients'], ['actions', 'Actions'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['hubadmin', 'Hub content'], ['practice', 'Practice'], ['templates', 'Templates'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
 const PARENT = { setup: 'clients', school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice', tpl: 'clients' };
-const PARENT_SCHOOL = { party: 'hub', fam: 'ahub', setup: 'hub', plans: 'hub', quick: 'hub', tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
+const PARENT_SCHOOL = { party: 'hub', camp: 'hub', fam: 'ahub', setup: 'hub', plans: 'hub', quick: 'hub', tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
 function shell(inner) {
   const nav = isMam() ? NAV_MAM.concat(isSuper() ? [['super', 'Super admin']] : []) : [['hub', 'My Hub'], ...(hubSchools('instructor_hub').length ? [['ihub', 'Instructor Hub']] : []), ...(hubSchools('admin_hub').length ? [['ahub', 'Admin Hub']] : []),
     ['school', 'My school'], ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
@@ -1314,8 +1314,8 @@ function vMySchool() {
 
 // ---------- MAM Hub version 1: the hub map, setup wizard, Instructor Hub, Admin Hub, plans (Mark's brief, Dec 2026) ----------
 // Staff details only: nothing here holds student or family data. Every school's content is its own copy, changed by its owner.
-const TIER = { included: 'Included with Business Mastery', core: 'Core upgrade', dfy: 'Done-for-you upgrade', live: 'Live training, run by MAM' };
-const BUILT = { birthday_party: sid => '#party/' + sid, member_app: sid => (hasSys(sid, 'admin_hub') ? '#ahub/' + sid + '/members' : ''), hub: sid => '#school', instructor_hub: sid => '#ihub/' + sid, admin_hub: sid => '#ahub/' + sid, sales_lab: () => '#practice', instructor_academy: () => '#learn', mentoring: () => '#school' };
+const TIER = { included: 'Included with Business Mastery', core: 'Core upgrade', addon: 'Add-on: ready to switch on', dfy: 'Done-for-you upgrade', live: 'Live training, run by MAM' };
+const BUILT = { birthday_party: sid => '#party/' + sid, holiday_camp: sid => '#camp/' + sid, member_app: sid => (hasSys(sid, 'admin_hub') ? '#ahub/' + sid + '/members' : ''), hub: sid => '#school', instructor_hub: sid => '#ihub/' + sid, admin_hub: sid => '#ahub/' + sid, sales_lab: () => '#practice', instructor_academy: () => '#learn', mentoring: () => '#school' };
 const IMET = [['classes', 'Classes taught'], ['trial_classes', 'Trial classes taught'], ['trial_joins', 'Trial students who joined'], ['retention_calls', 'Absent students called'], ['parent_chats', 'Parent conversations'], ['training_mins', 'Minutes of training done']];
 const AMET = [['leads', 'New leads'], ['booked', 'Trials booked'], ['showed', 'Trials that came'], ['joined', 'Joined'], ['holds_saved', 'Holds and cancels saved'], ['calls', 'Follow-up calls made']];
 const RATES = [['booked', 'leads', 'Leads booked'], ['showed', 'booked', 'Trials that came'], ['joined', 'showed', 'Trials who joined']];
@@ -1396,7 +1396,7 @@ function vHub(arg) {
       <div class="hrow core">${[...by('core'), ...by('included').filter(h => h.key !== 'hub')].map(node).join('')}</div>
       <div class="hbrain"><a class="brain" href="#school"><img src="img/icon.svg" alt=""><b>MAM Hub</b><span>${esc(brain ? brain.blurb : '')}</span><em>Included with Business Mastery</em></a>
         <div class="hcrm"><b>Your CRM</b><span>Plugs in. Not built or run by MAM.</span></div></div>
-      <div class="hgrid">${by('dfy').map(node).join('')}</div>
+      <div class="hgrid">${[...by('addon'), ...by('dfy')].map(node).join('')}</div>
       <h3 class="hlabel">The people side: live training by MAM</h3>
       <div class="hrow live">${by('live').map(node).join('')}</div>
     </div>
@@ -1975,9 +1975,9 @@ const DESK_DEFAULTS = {
 const LISTKEYS = ['promos', 'reasons', 'timeframes', 'heard', 'hold_offers', 'themes', 'curriculum_sections', 'onboarding', 'audit_items', 'signoff_steps', 'levels', 'incident_kinds'];
 const DESK_TABLES = ['hub_config', 'fd_families', 'fd_trials', 'fd_contacts', 'fd_terms', 'fd_enrolments', 'fd_holds', 'fd_cancels', 'ih_curriculum', 'ih_staff', 'ih_audits', 'ih_incidents'];
 async function loadDesk() {
-  if (isMam()) { [...DESK_TABLES, 'mh_codes', 'mh_devices', 'mh_requests', 'mh_game', 'bp_bookings'].forEach(t => { S[t] = []; }); return; }
+  if (isMam()) { [...DESK_TABLES, 'mh_codes', 'mh_devices', 'mh_requests', 'mh_game', 'bp_bookings', 'hc_camps', 'hc_bookings'].forEach(t => { S[t] = []; }); return; }
   const mine = new Set(mySchoolIds());
-  const T = [...DESK_TABLES, ...MH_TABLES, 'bp_bookings'], got = await Promise.all(T.map(t => DB.all(t).catch(() => [])));
+  const T = [...DESK_TABLES, ...MH_TABLES, 'bp_bookings', 'hc_camps', 'hc_bookings'], got = await Promise.all(T.map(t => DB.all(t).catch(() => [])));
   T.forEach((t, i) => { S[t] = got[i].filter(r => mine.has(r.school_id)); });
   // what the database's policies do, for the demo: staff see their own records and the incidents they reported; leads see all
   if (DB.demo) {
@@ -1996,7 +1996,7 @@ const ageOf = dob => { if (!dob) return null; const a = parse(dob), n = new Date
 const slugOf = sid => { const st = setupOf(sid) || {}; return st.slug || (DB.demo ? String(st.brand_name || (S._s[sid] || {}).name || '').toLowerCase().replace(/\(sample\)/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') : ''); };
 const siteRoot = () => location.origin + location.pathname.replace(/[^/]*$/, '');
 const famLink = (k, token, sid) => slugOf(sid) ? `${siteRoot()}${slugOf(sid)}/${k}/${token}${DB.demo ? '?demo=1' : ''}` : `${siteRoot()}family.html?k=${k}&t=${token}${DB.demo ? '&demo=1' : ''}`;
-// What a module costs a school: monthly, plus a one-off setup fee for done-for-you modules MAM sets up.
+// What a module costs a school: monthly, plus a one-off setup fee for done-for-you modules MAM sets up (add-ons have none).
 const sysPrice = h => { const m = Number(h && h.price_month) || 0, st = Number(h && h.price_setup) || 0;
   return !h || h.tier === 'included' || (!m && !st) ? '' : [st ? dollars(st) + ' setup' : '', m ? dollars(m) + ' a month' : ''].filter(Boolean).join(' + '); };
 const dollars = n => (n == null || n === '' ? '' : '$' + Number(n).toFixed(2).replace(/\.00$/, ''));
@@ -2909,8 +2909,8 @@ function seRows(key, cols, rows, add = 'Add') {
 }
 // A simple list: one thing per row.
 const seList = (key, label, items, add, ph = '') => seRows(key, [['v', label, 'text', ph, 'w']], (items || []).map(v => ({ v })), add);
-const seUrls = slug => slug ? [['Member app', slug + '/member'], ['Joining form', slug + '/join'], ['Party bookings', slug + '/party'], ['Links staff send', slug + '/enrol/…']].map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(siteRoot() + b)}</dd></div>`).join('') : '<div><dt>Not set</dt><dd>Add an address above.</dd></div>';
-const SLUG_NO = ['img', 'fonts', 'vendor', 'demo', 'starter', 'functions', 'api', 'app', 'admin', 'hub', 'www', 'member', 'join', 'enrol', 'hold', 'cancel', 'party', 'family', 'index', 'sw', 'config', 'manifest', 'mam', 'login', 'help', 'assets', 'static'];
+const seUrls = slug => slug ? [['Member app', slug + '/member'], ['Joining form', slug + '/join'], ['Party bookings', slug + '/party'], ['Holiday camps', slug + '/camp'], ['Links staff send', slug + '/enrol/…']].map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(siteRoot() + b)}</dd></div>`).join('') : '<div><dt>Not set</dt><dd>Add an address above.</dd></div>';
+const SLUG_NO = ['img', 'fonts', 'vendor', 'demo', 'starter', 'functions', 'api', 'app', 'admin', 'hub', 'www', 'member', 'join', 'enrol', 'hold', 'cancel', 'party', 'camp', 'family', 'index', 'sw', 'config', 'manifest', 'mam', 'login', 'help', 'assets', 'static'];
 const SETSEC = [['school', 'Address and contact'], ['timetable', 'Timetable'], ['memberships', 'Memberships and offers'], ['trials', 'Trials and fact-find'], ['holds', 'Holds and cancellations'], ['payments', 'Payments'], ['messages', 'Messages'], ['terms', 'Terms']];
 function adminSettings(sid) {
   const c = cfgOf(sid), sec = SETSEC.some(([k]) => k === S.setSec) ? S.setSec : 'school', t = latestTerms(sid);
@@ -3272,7 +3272,7 @@ const partyCfg = sid => { const p = cfgOf(sid).party || {}, out = { ...PARTY_DEF
 const partySchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => x.s.status !== 'ended' && hasSys(x.s.id, 'birthday_party')).map(x => x.s));
 const partyLink = (sid, token) => `${siteRoot()}${slugOf(sid) ? slugOf(sid) + '/party' + (token ? '/' + token : '') : 'party.html?s=' + sid + (token ? '&t=' + token : '')}${DB.demo ? (slugOf(sid) ? '?' : '&') + 'demo=1' : ''}`;
 const partiesOf = sid => (S.bp_bookings || []).filter(b => b.school_id === sid && !b.archived);
-const PARTYST = { requested: ['New request', 'warn'], confirmed: ['Booked', 'ok'], done: ['Done', ''], cancelled: ['Cancelled', 'bad'] };
+const PARTYST = { requested: ['New request', 'warn'], confirmed: ['Booked', 'ok'], done: ['Done', ''], cancelled: ['Cancelled', 'err'] };
 const partyMoney = b => { const p = b.package || {}; return b.paid_at ? 'Paid in full' : b.deposit_paid_at ? `Deposit paid${p.price ? ', ' + dollars(Math.max(0, (p.price || 0) - (p.deposit || 0))) + ' to pay' : ''}` : p.deposit ? `Deposit of ${dollars(p.deposit)} to pay` : 'Not paid'; };
 // The times families can still pick: each weekly time from lead_days ahead to weeks_ahead out, less blackouts and taken times.
 function partyFree(sid, from = today()) {
@@ -3447,11 +3447,207 @@ Object.assign(HUB_FORMS, {
     close(); await refresh(); toast('Party booked'); partyMsg(S.bp_bookings.find(x => x.id === b.id) || b, 'confirm'); }
 });
 
+// ---------- Holiday Camp System (holiday_camp) ----------
+// Staff set up each camp: its days, times, places a day and prices. Families book on the school's own page (/<slug>/camp)
+// for one or more children, by the day or the whole camp. Staff mark it paid and sign each child in and out every day.
+// Nothing is sent from MAM Hub, and no card details: families pay on the school's own payment page.
+const CAMP_DEFAULTS = {
+  rules: 'Drop off from 15 minutes before the start, and pick up by 15 minutes after the finish.\nPack a lunch, two snacks and a water bottle. We are a nut-free space.\nWear comfortable clothes. No shoes on the mats.\nOnly you and the people you list can collect your child. We will ask for ID if we do not know them.\nTell us about any medical needs or allergies before the first day.\nPlease pay in full before the camp starts.',
+  msg_confirm: 'Hi {parent}, {kids} {are} booked into {camp} at {school}: {days}. The total is {total}. Your booking details are here: {link}',
+  msg_remind: 'Hi {parent}, a reminder that {camp} at {school} starts {first} at {start}. Please pack a lunch, snacks and a water bottle. See you then.'
+};
+const STARTER_CAMP = { name: 'Holiday Ninja Camp', about: 'Martial arts, games, team challenges and crafts, run by our instructors. An active, fun day where kids build confidence and make friends.',
+  start_time: '09:00', end_time: '15:00', ages: '5 to 12', places: 30, price_day: 69, price_all: 299 };
+const campCfg = sid => { const c = cfgOf(sid).camp || {}, out = { ...CAMP_DEFAULTS }; Object.entries(c).forEach(([k, v]) => { if (v !== '' && v != null) out[k] = v; }); return out; };
+const campSchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => x.s.status !== 'ended' && hasSys(x.s.id, 'holiday_camp')).map(x => x.s));
+const campsOf = sid => (S.hc_camps || []).filter(c => c.school_id === sid && !c.archived).sort((a, b) => String(a.days[0]).localeCompare(String(b.days[0])));
+const campBookings = cid => (S.hc_bookings || []).filter(b => b.camp_id === cid && b.status === 'booked' && !b.archived);
+const campLink = (sid, token) => `${siteRoot()}${slugOf(sid) ? slugOf(sid) + '/camp' + (token ? '/' + token : '') : 'camp.html?s=' + sid + (token ? '&t=' + token : '')}${DB.demo ? (slugOf(sid) ? '?' : '&') + 'demo=1' : ''}`;
+const campOn = (cid, d) => campBookings(cid).filter(b => b.days.includes(d)).reduce((n, b) => n + b.kids.length, 0);
+const campRange = c => { const a = c.days[0], z = c.days[c.days.length - 1]; return a === z ? fmtD(a) : `${fmtShort(a)} to ${fmtD(z)}`; };
+const campDay = d => `${DAYS[parse(d).getDay()]} ${fmtShort(d)}`;
+const kidList = kids => { const n = kids.map(k => k.name.split(' ')[0]); return n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' + n[n.length - 1] : n[0] || ''; };
+// What one child costs: the whole-camp price for every day, otherwise the day price for each day.
+const campEach = (c, days) => (c.price_all != null && days.length === c.days.length ? Number(c.price_all) : (Number(c.price_day) || 0) * days.length);
+function campDaysBetween(from, to, weekdays) {
+  const out = []; if (!from || !to || to < from) return out;
+  for (let d = from; d <= to && out.length < 31; d = addDays(d, 1)) { const w = parse(d).getDay(); if (!weekdays || (w > 0 && w < 6)) out.push(d); }
+  return out;
+}
+
+function vCamp(arg, cid) {
+  const list = campSchools();
+  if (!list.length) return head('Holiday camps') + '<div class="card"><p>Your school doesn’t have the Holiday Camp System yet. Ask MAM to switch it on.</p></div>';
+  const s = pickSchool(list, arg), sid = s.id, lead = leads(sid);
+  if (cid) { S.campOpen = cid; S.campTab = 'camps'; history.replaceState(null, '', '#camp/' + sid); }
+  const tabs = [['camps', 'Camps'], ['today', 'Sign in and out'], ...(lead ? [['settings', 'Settings']] : [])];
+  if (!tabs.some(([k]) => k === S.campTab)) S.campTab = 'camps';
+  const open = S.campTab === 'camps' && S.campOpen && campsOf(sid).find(c => c.id === S.campOpen);
+  const body = open ? campView(open) : { camps: () => campList(sid), today: () => campToday(sid), settings: () => campSettings(sid) }[S.campTab]();
+  return head('Holiday camps', esc(brandOf(sid)), `${schoolSwitch(list, sid, 'camp')}${lead ? `<button class="btn pri" data-act="camp-edit" data-school="${sid}">New camp</button>` : ''}`, ['hub/' + sid, 'My Hub'])
+    + `<nav class="ih-tabs" role="tablist" aria-label="Holiday camps">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${S.campTab === k}" data-act="camp-tab" data-v="${k}">${t}</button>`).join('')}</nav><div>${body}</div>`;
+}
+function campList(sid) {
+  const d = today(), all = campsOf(sid), now = all.filter(c => c.days[c.days.length - 1] >= d), past = all.filter(c => c.days[c.days.length - 1] < d).reverse();
+  const card = c => { const bs = campBookings(c.id), kids = bs.reduce((n, b) => n + b.kids.length, 0), fills = c.days.map(x => campOn(c.id, x)), money = bs.reduce((n, b) => n + (Number(b.total) || 0), 0), unpaid = bs.filter(b => !b.paid_at).length;
+    return `<div class="trial"><div class="t">${esc(fmtShort(c.days[0]))}<br><span class="muted small">${c.days.length} day${c.days.length === 1 ? '' : 's'}</span></div>
+      <div class="w"><b><a href="#" data-act="camp-open" data-id="${c.id}">${esc(c.name)}</a></b><span>${esc(campRange(c))} · ${esc(hm(c.start_time))} to ${esc(hm(c.end_time))}${c.ages ? ' · ages ' + esc(c.ages) : ''}</span>
+        <span>${plural(bs.length, 'booking')}, ${plural(kids, 'child', 'children')} · busiest day ${Math.max(0, ...fills)} of ${c.places} · ${dollars(money) || '$0'}${unpaid ? ` · ${unpaid} not paid` : ''}</span></div>
+      <div class="tright"><span class="st ${c.open ? 'ok' : ''}">${c.open ? 'Taking bookings' : 'Closed'}</span><button type="button" class="chip" data-act="camp-open" data-id="${c.id}">Open</button></div></div>`; };
+  const link = campLink(sid);
+  return (slugOf(sid) ? `<section class="card"><div class="row between"><div><b>Your camp booking page</b><div class="muted small">Shows every camp you’ve opened for bookings.</div></div>
+      <div class="row"><button type="button" class="btn" data-act="copy" data-text="${esc(link)}">Copy the link</button><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">See what families see</a></div></div></section>`
+      : `<div class="hf-warn">Your school needs its own web address before families can book online (Admin Hub > Settings > Address and contact).</div>`)
+    + `<section class="card"><h2>Camps</h2>${now.length ? `<div class="trials">${now.map(card).join('')}</div>` : `<p class="muted small">No camps coming up.${leads(sid) ? ' Add your next one with “New camp”.' : ''}</p>`}</section>`
+    + (past.length ? `<details class="card"><summary><b>Past camps</b></summary><div class="trials">${past.map(card).join('')}</div></details>` : '');
+}
+function campView(c) {
+  const sid = c.school_id, lead = leads(sid), bs = campBookings(c.id), gone = (S.hc_bookings || []).filter(b => b.camp_id === c.id && b.status === 'cancelled');
+  const kids = bs.reduce((n, b) => n + b.kids.length, 0), money = bs.reduce((n, b) => n + (Number(b.total) || 0), 0), paid = bs.filter(b => b.paid_at).reduce((n, b) => n + (Number(b.total) || 0), 0);
+  const fact = (t, v) => `<div><dt>${t}</dt><dd>${v}</dd></div>`;
+  return `<a class="back" href="#" data-act="camp-back">← All camps</a><section class="card stack"><div class="row between"><h2>${esc(c.name)}</h2><span class="fr-tag ${c.open ? 'ok' : ''}">${c.open ? 'Taking bookings' : 'Closed'}</span></div>
+    <dl class="facts">${fact('When', esc(campRange(c)))}${fact('Times', esc(hm(c.start_time) + ' to ' + hm(c.end_time)))}${fact('Ages', esc(c.ages || ''))}${fact('Places a day', c.places)}
+      ${fact('Price', esc([c.price_day != null && dollars(c.price_day) + ' a day', c.price_all != null && dollars(c.price_all) + ' whole camp'].filter(Boolean).join(', ')))}${fact('Booked', `${plural(kids, 'child', 'children')}, ${dollars(money) || '$0'} (${dollars(paid) || '$0'} paid)`)}</dl>
+    ${c.about ? `<p class="muted small">${esc(c.about)}</p>` : ''}
+    <div class="row">${lead ? `<button class="btn${c.open ? '' : ' pri'}" data-act="camp-openclose" data-id="${c.id}">${c.open ? 'Stop taking bookings' : 'Take bookings online'}</button><button class="btn" data-act="camp-edit" data-id="${c.id}" data-school="${sid}">Edit</button>` : ''}
+      <button class="btn" data-act="camp-book" data-id="${c.id}">Add a booking</button><button class="btn" data-act="camp-tab" data-v="today" data-camp="${c.id}">Sign in and out</button>
+      ${lead ? `<button class="link" data-act="camp-archive" data-id="${c.id}">Archive</button>` : ''}</div>
+    ${c.open && !c.pay_link ? '<div class="hf-warn">Add your payment page (Edit) so families can pay straight after booking.</div>' : ''}</section>
+    <section class="card"><h2>Each day</h2><div class="trials">${c.days.map(d => { const n = campOn(c.id, d), left = c.places - n;
+      return `<div class="trial"><div class="t">${esc(campDay(d))}</div><div class="w">${bar(Math.min(100, Math.round(100 * n / c.places)))}<span>${n} of ${c.places}${left <= 0 ? ' · full' : ` · ${left} left`}</span></div>
+        <div class="tright"><button type="button" class="chip" data-act="camp-tab" data-v="today" data-camp="${c.id}" data-day="${d}">Roll</button></div></div>`; }).join('')}</div></section>
+    <section class="card"><h2>Bookings</h2>${bs.length ? `<div class="trials">${bs.sort((a, b) => a.parent_name.localeCompare(b.parent_name)).map(b => `<div class="trial"><div class="t">${b.whole ? 'All days' : plural(b.days.length, 'day')}</div>
+      <div class="w"><b><a href="#" data-act="camp-bk" data-id="${b.id}">${esc(b.kids.map(k => k.name).join(', '))}</a></b><span>${esc(b.parent_name)} · ${esc(b.mobile)}${b.kids.some(k => k.medical) ? ' · <b>medical notes</b>' : ''}</span>
+        ${b.whole ? '' : `<span>${esc(b.days.map(campDay).join(', '))}</span>`}</div>
+      <div class="tright"><span class="st ${b.paid_at ? 'ok' : 'warn'}">${b.paid_at ? 'Paid' : (dollars(b.total) || '$0') + ' to pay'}</span><button type="button" class="chip" data-act="camp-bk" data-id="${b.id}">Open</button></div></div>`).join('')}</div>`
+      : '<p class="muted small">No bookings yet.</p>'}${gone.length ? `<p class="muted small">${plural(gone.length, 'cancelled booking')}.</p>` : ''}</section>`;
+}
+function campToday(sid) {
+  const camps = campsOf(sid), d = today(), runs = camps.filter(c => c.days.some(x => x >= d));
+  let c = camps.find(x => x.id === S.campRoll) || runs.find(x => x.days.includes(d)) || runs[0] || camps[camps.length - 1];
+  if (!c) return '<div class="card"><p class="muted">No camps yet.</p></div>';
+  const day = c.days.includes(S.campDay) ? S.campDay : c.days.includes(d) ? d : c.days.find(x => x >= d) || c.days[c.days.length - 1];
+  const rows = []; campBookings(c.id).filter(b => b.days.includes(day)).forEach(b => b.kids.forEach((k, i) => rows.push({ b, k, i, a: (b.attendance || {})[i + '|' + day] || {} })));
+  rows.sort((x, y) => x.k.name.localeCompare(y.k.name));
+  const inn = rows.filter(r => r.a.in && !r.a.out).length, out = rows.filter(r => r.a.out).length, t = s => new Date(s).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' });
+  return `<section class="card stack"><div class="row"><label>Camp<select data-act="camp-roll">${camps.map(x => `<option value="${x.id}"${x.id === c.id ? ' selected' : ''}>${esc(x.name)} (${esc(fmtShort(x.days[0]))})</option>`).join('')}</select></label>
+      <label>Day<select data-act="camp-day">${c.days.map(x => `<option value="${x}"${x === day ? ' selected' : ''}>${esc(campDay(x))}${x === d ? ' (today)' : ''}</option>`).join('')}</select></label></div>
+    <div class="kpis">${[[rows.length, 'Booked'], [inn, 'Here now'], [out, 'Gone home'], [rows.length - inn - out, 'Not in yet']].map(([n, l]) => `<div class="kpi"><b>${n}</b><span>${l}</span></div>`).join('')}</div></section>
+    <section class="card">${rows.length ? `<div class="trials">${rows.map(r => `<div class="trial"><div class="t">${r.a.out ? 'Gone' : r.a.in ? 'Here' : '—'}</div>
+      <div class="w"><b>${esc(r.k.name)}${r.k.age ? ` <span class="muted small">${esc(r.k.age)}</span>` : ''}</b><span>${esc(r.b.parent_name)} · <a href="tel:${esc(r.b.mobile)}">${esc(r.b.mobile)}</a>${r.b.pickup ? ' · also collects: ' + esc(r.b.pickup) : ''}</span>
+        ${r.k.medical ? `<span style="color:var(--err)"><b>Medical:</b> ${esc(r.k.medical)}</span>` : ''}${r.b.photo_ok ? '' : '<span class="muted small">No photos</span>'}
+        ${r.a.in ? `<span class="muted small">In ${esc(t(r.a.in))}${r.a.in_by ? ' (' + esc(r.a.in_by) + ')' : ''}${r.a.out ? ` · out ${esc(t(r.a.out))} with ${esc(r.a.collected_by || '')}` : ''}</span>` : ''}</div>
+      <div class="tright">${!r.a.in ? `<button class="chip pri" data-act="camp-in" data-id="${r.b.id}" data-i="${r.i}" data-day="${day}">Sign in</button>` : !r.a.out ? `<button class="chip pri" data-act="camp-out" data-id="${r.b.id}" data-i="${r.i}" data-day="${day}">Sign out</button>` : `<button class="chip" data-act="camp-undo" data-id="${r.b.id}" data-i="${r.i}" data-day="${day}">Undo</button>`}</div></div>`).join('')}</div>`
+      : '<p class="muted small">Nobody booked for this day.</p>'}</section>`;
+}
+function campSettings(sid) {
+  const c = campCfg(sid), box = (k, l, n = 3) => `<label>${l}<textarea name="${k}" rows="${n}">${esc(c[k])}</textarea></label>`;
+  return `<form class="card stack" data-form="camp-cfg" data-id="${sid}"><h2>Camp rules</h2><p class="muted small">Families tick that they agree before booking. They show on every camp.</p>${box('rules', 'Rules', 8)}
+    <h2>Messages</h2><p class="muted small">Staff send these from their own phone or email. {parent}, {kids}, {are}, {camp}, {school}, {days}, {first}, {start}, {total} and {link} are filled in. No emoji.</p>
+    ${box('msg_confirm', 'Booking confirmed')}${box('msg_remind', 'Reminder before it starts')}<div class="row"><button class="btn pri" type="submit">Save</button></div></form>`;
+}
+function campForm(sid, id) {
+  const c = id ? S.hc_camps.find(x => x.id === id) : { ...STARTER_CAMP, days: [] }, wk = !c.days.length || c.days.every(d => { const w = parse(d).getDay(); return w > 0 && w < 6; });
+  modal(id ? 'Edit the camp' : 'New camp', `<form class="stack" data-form="camp-save" data-id="${id || ''}" data-school="${sid}">${id ? '' : '<p class="muted small">Filled in with MAM’s starter camp. Change anything.</p>'}
+    <label>Name<input name="name" value="${esc(c.name)}" required maxlength="80"></label><label>What happens<textarea name="about" rows="3">${esc(c.about || '')}</textarea></label>
+    <div class="two"><label>First day<input name="from" type="date" value="${esc(c.days[0] || '')}" required></label><label>Last day<input name="to" type="date" value="${esc(c.days[c.days.length - 1] || '')}" required></label></div>
+    ${ck('weekdays', '1', 'Weekdays only', wk, 'checkbox')}
+    <div class="two"><label>Starts<input name="start_time" type="time" value="${esc(c.start_time)}" required></label><label>Finishes<input name="end_time" type="time" value="${esc(c.end_time)}" required></label></div>
+    <div class="two"><label>Ages<input name="ages" value="${esc(c.ages || '')}" placeholder="5 to 12"></label><label>Places a day<input name="places" type="number" min="1" max="500" value="${esc(c.places)}" required></label></div>
+    <div class="two"><label>Price a day ($)<input name="price_day" type="number" min="0" step="0.01" value="${esc(c.price_day ?? '')}"></label><label>Whole camp ($)<input name="price_all" type="number" min="0" step="0.01" value="${esc(c.price_all ?? '')}"><small class="muted">Blank: the day price for each day.</small></label></div>
+    <label>Your payment page<input name="pay_link" type="url" value="${esc(c.pay_link || '')}" placeholder="https://"><small class="muted">Families go here to pay after booking, for example a payment link from your billing provider or Stripe.</small></label>
+    <div class="row"><button class="btn pri" type="submit">${id ? 'Save' : 'Add the camp'}</button></div></form>`);
+}
+function campBk(id) {
+  const b = S.hc_bookings.find(x => x.id === id); if (!b) return;
+  const c = S.hc_camps.find(x => x.id === b.camp_id) || { days: [] }, fact = (t, v) => (v ? `<div><dt>${t}</dt><dd>${v}</dd></div>` : '');
+  modal(kidList(b.kids) + ' at ' + c.name, `<div class="stack"><div class="row between"><span class="st ${b.status === 'cancelled' ? 'err' : b.paid_at ? 'ok' : 'warn'}">${b.status === 'cancelled' ? 'Cancelled' : b.paid_at ? 'Paid' : 'Not paid yet'}</span><span class="muted small">${b.source === 'online' ? 'Booked online' : 'Added by staff'} ${esc(ago(b.created_at))}</span></div>
+    <dl class="facts">${fact('Days', esc(b.whole ? 'The whole camp' : b.days.map(campDay).join(', ')))}${fact('Total', esc(dollars(b.total) || '$0'))}${fact('Parent', esc(b.parent_name))}${fact('Mobile', `<a href="tel:${esc(b.mobile)}">${esc(b.mobile)}</a>`)}
+      ${fact('Email', b.email ? `<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>` : '')}${fact('Also collects', esc(b.pickup || ''))}${fact('Photos', b.photo_ok ? 'Yes' : 'No')}${fact('Rules', b.agreed_at ? 'Agreed' : '')}</dl>
+    <div class="trials">${b.kids.map(k => `<div class="trial"><div class="t">${esc(k.age || '')}</div><div class="w"><b>${esc(k.name)}</b>${k.medical ? `<span><b>Medical:</b> ${esc(k.medical)}</span>` : '<span class="muted small">No medical notes</span>'}</div><div></div></div>`).join('')}</div>
+    ${b.notes ? `<p><b>From the family:</b> ${esc(b.notes)}</p>` : ''}
+    ${b.status === 'booked' ? `<div class="row">${b.paid_at ? '' : `<button class="btn pri" data-act="camp-paid" data-id="${id}">Paid</button>`}<button class="btn" data-act="camp-msg" data-id="${id}" data-v="confirm">Send the details</button><button class="btn" data-act="camp-msg" data-id="${id}" data-v="remind">Send a reminder</button></div>` : ''}
+    <form class="stack" data-form="camp-note" data-id="${id}"><label>Staff notes<textarea name="staff_notes" rows="2">${esc(b.staff_notes || '')}</textarea></label><div class="row"><button class="btn" type="submit">Save notes</button></div></form>
+    <div class="row between"><a class="small" href="${esc(campLink(b.school_id, b.token))}" target="_blank" rel="noopener">The family’s booking page</a>${b.status === 'booked' ? `<button class="link" data-act="camp-cancel" data-id="${id}">Cancel the booking</button>` : ''}</div></div>`, true);
+}
+function campMsg(b, kind) {
+  const sid = b.school_id, c = S.hc_camps.find(x => x.id === b.camp_id), link = campLink(sid, b.token);
+  const text = String(campCfg(sid)[kind === 'remind' ? 'msg_remind' : 'msg_confirm']).replace(/\{parent\}/g, b.parent_name.split(' ')[0]).replace(/\{kids\}/g, kidList(b.kids)).replace(/\{are\}/g, b.kids.length > 1 ? 'are' : 'is')
+    .replace(/\{camp\}/g, c.name).replace(/\{school\}/g, brandOf(sid)).replace(/\{days\}/g, b.whole ? 'every day, ' + campRange(c) : b.days.map(campDay).join(', ')).replace(/\{first\}/g, campDay(b.days[0]))
+    .replace(/\{start\}/g, hm(c.start_time)).replace(/\{total\}/g, dollars(b.total) || '$0').replace(/\{link\}/g, link);
+  S.linkTo = { mobile: b.mobile || '', email: b.email || '', subject: brandOf(sid), link };
+  modal('Send a message', `<div class="stack"><p class="muted small">Send it from your own phone or email. Nothing is sent from MAM Hub. You can change the words before you send.</p>
+    <label>Message<textarea id="linkText" rows="4">${esc(text)}</textarea></label>
+    <div class="row">${b.mobile ? `<button class="btn pri" data-act="link-send" data-v="sms">Text ${esc(b.mobile)}</button>` : ''}${b.email ? '<button class="btn" data-act="link-send" data-v="mail">Email</button>' : ''}<button class="btn" data-act="link-send" data-v="copy">Copy message</button></div></div>`);
+}
+function campBookForm(cid) {
+  const c = S.hc_camps.find(x => x.id === cid);
+  modal('Add a booking', `<form class="stack" data-form="camp-add" data-id="${cid}"><p class="muted small">For a booking taken over the phone or at the desk.</p>
+    <h3>Days</h3><div class="cks">${c.days.map(d => { const left = c.places - campOn(cid, d); return ck('day', d, esc(campDay(d)) + ` <small>${left > 0 ? left + ' left' : 'full'}</small>`, false, 'checkbox'); }).join('')}</div>
+    <h3>Children</h3>${[0, 1, 2].map(i => `<div class="two"><label>${i ? 'Another child' : 'Child'}<input name="k${i}_name"${i ? '' : ' required'}></label><label>Age<input name="k${i}_age" type="number" min="1" max="18"></label></div><label>Medical or allergies<input name="k${i}_medical"></label>`).join('')}
+    <div class="two"><label>Parent<input name="parent_name" required></label><label>Mobile<input name="mobile" type="tel" required></label></div>
+    <div class="two"><label>Email<input name="email" type="email"></label><label>Also collects<input name="pickup" placeholder="Name and how they’re related"></label></div>
+    ${ck('photo_ok', '1', 'Photos are OK', false, 'checkbox')} ${ck('paid', '1', 'Already paid', false, 'checkbox')}
+    <div class="row"><button class="btn pri" type="submit">Add the booking</button></div></form>`);
+}
+const campAtt = async (el, fn) => busy(el, async () => { const b = S.hc_bookings.find(x => x.id === el.dataset.id), k = el.dataset.i + '|' + el.dataset.day, att = { ...(b.attendance || {}) };
+  att[k] = fn({ ...(att[k] || {}) }, b); if (!att[k]) delete att[k]; await DB.update('hc_bookings', { id: b.id }, { attendance: att }); close(); await refresh(); });
+Object.assign(HUB_ACT, {
+  'camp-tab': el => { S.campTab = el.dataset.v; if (el.dataset.v !== 'camps') S.campOpen = null; if (el.dataset.camp) S.campRoll = el.dataset.camp; if (el.dataset.day) S.campDay = el.dataset.day; draw(); },
+  'camp-open': el => { S.campOpen = el.dataset.id; draw(); scrollTo(0, 0); },
+  'camp-back': () => { S.campOpen = null; draw(); },
+  'camp-edit': el => campForm(el.dataset.school, el.dataset.id),
+  'camp-book': el => campBookForm(el.dataset.id),
+  'camp-bk': el => campBk(el.dataset.id),
+  'camp-msg': el => campMsg(S.hc_bookings.find(x => x.id === el.dataset.id), el.dataset.v),
+  'camp-openclose': el => busy(el, async () => { const c = S.hc_camps.find(x => x.id === el.dataset.id);
+    if (!c.open && !slugOf(c.school_id)) throw new Error('Give your school its own web address first (Admin Hub > Settings).');
+    await DB.update('hc_camps', { id: c.id }, { open: !c.open }); await refresh(); toast(c.open ? 'No longer taking bookings' : 'Families can book this camp now'); }),
+  'camp-archive': el => busy(el, async () => { if (!confirm('Archive this camp? Its bookings stay in your records.')) return; await DB.update('hc_camps', { id: el.dataset.id }, { archived: true, open: false }); S.campOpen = null; await refresh(); }),
+  'camp-paid': el => busy(el, async () => { await DB.update('hc_bookings', { id: el.dataset.id }, { paid_at: new Date().toISOString() }); await refresh(); campBk(el.dataset.id); toast('Marked paid'); }),
+  'camp-cancel': el => busy(el, async () => { if (!confirm('Cancel this booking? Their places become free again. Refund any payment on your payment system.')) return;
+    await DB.update('hc_bookings', { id: el.dataset.id }, { status: 'cancelled' }); close(); await refresh(); toast('Cancelled'); }),
+  'camp-in': el => campAtt(el, a => ({ ...a, in: new Date().toISOString(), in_by: S.me.name })),
+  'camp-undo': el => campAtt(el, a => (a.out ? { in: a.in, in_by: a.in_by } : null)),
+  'camp-out': el => { const b = S.hc_bookings.find(x => x.id === el.dataset.id), k = b.kids[Number(el.dataset.i)], who = [b.parent_name, ...String(b.pickup || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean)];
+    modal('Sign out ' + k.name, `<form class="stack" data-form="camp-out" data-id="${b.id}" data-i="${el.dataset.i}" data-day="${el.dataset.day}"><p class="muted small">Only the people the family listed can collect. Ask for ID if you don’t know them.</p>
+      <div class="cks">${who.map((w, i) => ck('who', w, esc(w), i === 0)).join('')}${ck('who', '', 'Someone else', false)}</div><label>If someone else, who<input name="other"></label>
+      <div class="row"><button class="btn pri" type="submit">Sign out</button></div></form>`); }
+});
+Object.assign(HUB_CHANGE, {
+  'camp-roll': el => { S.campRoll = el.value; S.campDay = null; draw(); },
+  'camp-day': el => { S.campDay = el.value; draw(); }
+});
+Object.assign(HUB_FORMS, {
+  'camp-cfg': async (f, d) => { const sid = f.dataset.id, cur = ((S.hub_config || []).find(x => x.school_id === sid) || {}).cfg || {};
+    if (hasEmoji(d.rules + d.msg_confirm + d.msg_remind)) throw new Error('Take out the emoji: they can’t be saved.');
+    await DB.upsert('hub_config', { school_id: sid, cfg: { ...cur, camp: { ...(cur.camp || {}), rules: d.rules, msg_confirm: d.msg_confirm, msg_remind: d.msg_remind } } }, 'school_id'); await refresh(); toast('Camp settings saved'); },
+  'camp-save': async (f, d) => { const sid = f.dataset.school, id = f.dataset.id, days = campDaysBetween(d.from, d.to, !!d.weekdays), money = v => (v === '' ? null : Math.max(0, Number(v)));
+    if (!days.length) throw new Error('Check the first and last day: no camp days fall between them.');
+    if (days.length > 30) throw new Error('A camp can run up to 30 days. Make two camps for longer.');
+    if (d.end_time <= d.start_time) throw new Error('The finish time needs to be after the start.');
+    if (d.pay_link && !/^https:\/\//.test(d.pay_link)) throw new Error('The payment page needs to start with https://');
+    if (id) { const gone = [...new Set(campBookings(id).flatMap(b => b.days))].filter(x => !days.includes(x)); if (gone.length) throw new Error(`Families are booked on ${gone.map(campDay).join(', ')}. Keep those days, or cancel those bookings first.`); }
+    const row = { name: d.name, about: d.about || null, days, start_time: d.start_time, end_time: d.end_time, ages: d.ages || null, places: Math.max(1, Math.round(Number(d.places) || 30)), price_day: money(d.price_day), price_all: money(d.price_all), pay_link: d.pay_link || null };
+    const c = id ? (await DB.update('hc_camps', { id }, row), { id }) : await DB.insert('hc_camps', { school_id: sid, ...row });
+    close(); S.campOpen = c.id; S.campTab = 'camps'; await refresh(); toast(id ? 'Camp saved' : 'Camp added. Open it for bookings when you’re ready.'); },
+  'camp-add': async (f, d) => { const c = S.hc_camps.find(x => x.id === f.dataset.id), days = [...f.querySelectorAll('[name=day]:checked')].map(x => x.value).sort();
+    const kids = [0, 1, 2].map(i => ({ name: d['k' + i + '_name'], age: d['k' + i + '_age'] ? Number(d['k' + i + '_age']) : null, medical: d['k' + i + '_medical'] || '' })).filter(k => k.name);
+    if (!days.length) throw new Error('Choose at least one day.'); if (!kids.length) throw new Error('Add a child.');
+    const full = days.filter(x => campOn(c.id, x) + kids.length > c.places); if (full.length && !confirm(`${full.map(campDay).join(', ')} ${full.length > 1 ? 'are' : 'is'} full. Book anyway?`)) return;
+    const b = await DB.insert('hc_bookings', { school_id: c.school_id, camp_id: c.id, kids, days, whole: days.length === c.days.length, total: campEach(c, days) * kids.length, parent_name: d.parent_name, mobile: d.mobile,
+      email: d.email || null, pickup: d.pickup || null, photo_ok: !!d.photo_ok, paid_at: d.paid ? new Date().toISOString() : null, source: 'staff' });
+    close(); await refresh(); toast('Booked'); campMsg(S.hc_bookings.find(x => x.id === b.id) || b, 'confirm'); },
+  'camp-note': async (f, d) => { await DB.update('hc_bookings', { id: f.dataset.id }, { staff_notes: d.staff_notes || null }); await refresh(); toast('Saved'); },
+  'camp-out': async (f, d) => { const who = d.who || d.other; if (!who) throw new Error('Who is collecting?');
+    await campAtt(f, a => ({ ...a, out: new Date().toISOString(), out_by: S.me.name, collected_by: who })); }
+});
+
 // ---------- draw ----------
 function draw() {
   const [want, arg, arg2] = location.hash.slice(1).split('/');
   const views = isMam() ? { clients: vClients, actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2) }
-    : { hub: () => vHub(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
+    : { hub: () => vHub(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
   views.setup = () => vSetup(arg);
   Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg), practice: vPractice, pcall: () => vPracticeCall(arg) });
   if (isMam()) Object.assign(views, { courses: vCourses, course: () => vCourse(arg), templates: vTemplates, hubadmin: vHubAdmin });

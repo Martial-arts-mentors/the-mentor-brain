@@ -5403,9 +5403,9 @@
    "key": "birthday_party",
    "name": "Birthday Party System",
    "blurb": "Bookings, deposits, staffing.",
-   "tier": "dfy",
+   "tier": "addon",
    "price_month": 29,
-   "price_setup": 199,
+   "price_setup": null,
    "program_key": null,
    "in_platinum": false,
    "active": true,
@@ -5415,9 +5415,9 @@
    "key": "holiday_camp",
    "name": "Holiday Camp System",
    "blurb": "Bookings, payments, rosters.",
-   "tier": "dfy",
+   "tier": "addon",
    "price_month": 29,
-   "price_setup": 199,
+   "price_setup": null,
    "program_key": null,
    "in_platinum": false,
    "active": true,
@@ -5451,9 +5451,9 @@
    "key": "member_app",
    "name": "Member Hub App",
    "blurb": "Your families’ own app with your name and colours: belts, classes, absences, make-ups and the kids’ game.",
-   "tier": "dfy",
+   "tier": "addon",
    "price_month": 59,
-   "price_setup": 299,
+   "price_setup": null,
    "program_key": null,
    "in_platinum": false,
    "active": true,
@@ -5576,6 +5576,13 @@
   {
    "school_id": "531a1251-71db-404f-b931-2821e113bef4",
    "system_key": "birthday_party",
+   "switched_on": true,
+   "updated_at": "2026-12-15T09:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
+  },
+  {
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "system_key": "holiday_camp",
    "switched_on": true,
    "updated_at": "2026-12-15T09:00:00.000Z",
    "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
@@ -8324,6 +8331,189 @@
    "created_at": "2026-11-19T05:00:00.000Z",
    "created_by": null,
    "updated_at": "2026-11-19T05:00:00.000Z",
+   "updated_by": null
+  }
+ ],
+ "hc_camps": [
+  {
+   "id": "c4a3b000-0001-4a00-8000-000000000001",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Summer Ninja Camp: week 1",
+   "about": "Martial arts, games, team challenges and crafts, run by our instructors. An active, fun day where kids build confidence and make friends.",
+   "days": [
+    "2026-12-14",
+    "2026-12-15",
+    "2026-12-16",
+    "2026-12-17",
+    "2026-12-18"
+   ],
+   "start_time": "09:00",
+   "end_time": "15:00",
+   "ages": "5 to 12",
+   "places": 24,
+   "price_day": 69,
+   "price_all": 299,
+   "pay_link": "https://pay.example.com/northside-camp",
+   "open": false,
+   "archived": false,
+   "created_at": "2026-11-01T01:00:00.000Z",
+   "created_by": null,
+   "updated_at": "2026-11-01T01:00:00.000Z",
+   "updated_by": null
+  },
+  {
+   "id": "c4a3b000-0002-4a00-8000-000000000002",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Summer Ninja Camp: week 2",
+   "about": "Martial arts, games, team challenges and crafts, run by our instructors. An active, fun day where kids build confidence and make friends.",
+   "days": [
+    "2027-01-11",
+    "2027-01-12",
+    "2027-01-13",
+    "2027-01-14",
+    "2027-01-15"
+   ],
+   "start_time": "09:00",
+   "end_time": "15:00",
+   "ages": "5 to 12",
+   "places": 24,
+   "price_day": 69,
+   "price_all": 299,
+   "pay_link": "https://pay.example.com/northside-camp",
+   "open": true,
+   "archived": false,
+   "created_at": "2026-11-01T01:00:00.000Z",
+   "created_by": null,
+   "updated_at": "2026-11-01T01:00:00.000Z",
+   "updated_by": null
+  }
+ ],
+ "hc_bookings": [
+  {
+   "id": "c4a3b000-1001-4a00-8000-000000000000",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "camp_id": "c4a3b000-0001-4a00-8000-000000000001",
+   "token": "c4a3b000-2001-4a00-8000-000000000000",
+   "status": "booked",
+   "kids": [
+    {
+     "name": "Ella Brooks",
+     "age": 8,
+     "medical": ""
+    },
+    {
+     "name": "Jack Brooks",
+     "age": 6,
+     "medical": "Asthma. Puffer in his bag."
+    }
+   ],
+   "days": [
+    "2026-12-14",
+    "2026-12-15",
+    "2026-12-16",
+    "2026-12-17",
+    "2026-12-18"
+   ],
+   "whole": true,
+   "total": 598,
+   "parent_name": "Sam Brooks",
+   "mobile": "0411 555 201",
+   "email": null,
+   "pickup": "Grandma Pat Brooks",
+   "photo_ok": true,
+   "notes": null,
+   "staff_notes": null,
+   "attendance": {
+    "0|2026-12-16": {
+     "in": "2026-12-16T22:50:00.000Z",
+     "in_by": "Alex Morgan (sample)",
+     "out": "2026-12-17T04:10:00.000Z",
+     "out_by": "Alex Morgan (sample)",
+     "collected_by": "Sam Brooks"
+    }
+   },
+   "paid_at": "2026-12-01T02:00:00.000Z",
+   "agreed_at": "2026-11-20T02:00:00.000Z",
+   "source": "online",
+   "archived": false,
+   "created_at": "2026-11-20T02:00:00.000Z",
+   "created_by": null,
+   "updated_at": "2026-11-20T02:00:00.000Z",
+   "updated_by": null
+  },
+  {
+   "id": "c4a3b000-1002-4a00-8000-000000000000",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "camp_id": "c4a3b000-0001-4a00-8000-000000000001",
+   "token": "c4a3b000-2002-4a00-8000-000000000000",
+   "status": "booked",
+   "kids": [
+    {
+     "name": "Noah Kim",
+     "age": 10,
+     "medical": ""
+    }
+   ],
+   "days": [
+    "2026-12-16",
+    "2026-12-17"
+   ],
+   "whole": false,
+   "total": 138,
+   "parent_name": "Grace Kim",
+   "mobile": "0411 555 202",
+   "email": null,
+   "pickup": null,
+   "photo_ok": false,
+   "notes": null,
+   "staff_notes": null,
+   "attendance": {},
+   "paid_at": null,
+   "agreed_at": "2026-11-20T02:00:00.000Z",
+   "source": "online",
+   "archived": false,
+   "created_at": "2026-11-20T02:00:00.000Z",
+   "created_by": null,
+   "updated_at": "2026-11-20T02:00:00.000Z",
+   "updated_by": null
+  },
+  {
+   "id": "c4a3b000-1003-4a00-8000-000000000000",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "camp_id": "c4a3b000-0002-4a00-8000-000000000002",
+   "token": "c4a3b000-2003-4a00-8000-000000000000",
+   "status": "booked",
+   "kids": [
+    {
+     "name": "Isla Grant",
+     "age": 7,
+     "medical": "Peanut allergy. EpiPen in her bag."
+    }
+   ],
+   "days": [
+    "2027-01-11",
+    "2027-01-12",
+    "2027-01-13",
+    "2027-01-14",
+    "2027-01-15"
+   ],
+   "whole": true,
+   "total": 299,
+   "parent_name": "Tom Grant",
+   "mobile": "0411 555 203",
+   "email": null,
+   "pickup": null,
+   "photo_ok": true,
+   "notes": null,
+   "staff_notes": null,
+   "attendance": {},
+   "paid_at": null,
+   "agreed_at": "2026-11-20T02:00:00.000Z",
+   "source": "online",
+   "archived": false,
+   "created_at": "2026-11-20T02:00:00.000Z",
+   "created_by": null,
+   "updated_at": "2026-11-20T02:00:00.000Z",
    "updated_by": null
   }
  ]

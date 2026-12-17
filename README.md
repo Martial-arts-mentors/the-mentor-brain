@@ -55,6 +55,7 @@ numbers, active students falling over 4 weeks, fewer than half of trials joining
 - `supabase/functions/mb-billing/`: opens Stripe Checkout or the customer portal for a school (MAM, or that school's owner/admin). Key: Supabase secret `STRIPE_SECRET_KEY`. No card details pass through it.
 - `supabase/functions/mb-billing-hook/`: webhooks from Stripe (signature checked with `STRIPE_WEBHOOK_SECRET`) and GHL orders (`?source=ghl&key=` checked against `GHL_WEBHOOK_SECRET`). Deployed without sign-in, as webhooks have none; each event is handled once.
   **Stripe is the access switch.** A sale made in a GHL funnel or order form charges through MAM's Stripe, so Stripe's events unlock, renew and lock a school's modules whichever way it was sold. A subscription Stripe can't tie to a school (one sold in GHL) is matched by the buyer's email to the school they own or run; a new buyer gets a new school with them as owner (plan "trial"; MAM checks the name), so they can sign in with that email and do setup.
+- `supabase/functions/mb-email-hook/`: sign-in emails go out through MAM's GHL, not Supabase's mailer. Supabase Auth's "Send Email" hook calls it with the secure link (signed with `SEND_EMAIL_HOOK_SECRET`); it finds the person's GHL contact by email (or makes one tagged `mam-hub`, never changing an existing contact) and sends a MAM Hub email from GHL. Needs the GHL token to have Conversation Messages (edit).
 - `supabase/functions/mb-signup/`: "New school? Start a free trial" on the sign-in page. Makes the school, the owner and their setup, then the app emails a sign-in link. No sign-in needed; a hidden honeypot field, and no more than 30 new schools an hour.
 - Modules: `hub_systems` (the catalogue), `school_systems` (MAM switches one on or off for a school, which wins), `program_systems` (which paid programs give which modules). `has_system()` works it out: included, part of Platinum, paid for, or switched by MAM.
 - `site/manifest.webmanifest` and `site/sw.js`: MAM Hub installs to a phone's home screen. The service worker only keeps the app's own files; no school data is stored on the phone.
@@ -87,6 +88,10 @@ numbers, active students falling over 4 weeks, fewer than half of trials joining
    with a free trial and a short description if wanted. For products sold in GHL, add the Stripe price GHL made (Stripe → Product catalogue).
    Programs for the hubs: `instructor_hub`, `admin_hub`, and `core_bundle` (both). Check it once with a real test purchase in GHL:
    the event shows in Connections → Billing events with the school it went to.
+11. **Sign-in emails through GHL:** in GHL, give the private integration the extra scope **Edit Conversation Messages** (and View/Edit Contacts), and update `GHL_TOKEN` if GHL issues a new one.
+   In Supabase → Authentication → Hooks → **Send Email hook** → HTTPS, URL `https://cicdhquuwkxwmkshtkzg.supabase.co/functions/v1/mb-email-hook`,
+   generate the secret, and save it as the Edge Function secret `SEND_EMAIL_HOOK_SECRET` (whole value, starting `v1,whsec_`). Turn the hook on, then sign in once to check.
+   To go back to Supabase's own emails, turn the hook off.
 10. **Own address (optional):** to use e.g. `hub.martialartsmentors.com`, add it in Cloudflare Pages → Custom domains, add the CNAME
    it asks for (pointing to `the-mentor-brain.pages.dev`) where the domain's DNS is kept (GHL), then add the new address to
    Supabase → Authentication → URL configuration (Site URL and Redirect URLs). Link "Member login" on the GHL site to it.

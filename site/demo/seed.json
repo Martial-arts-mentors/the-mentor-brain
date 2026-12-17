@@ -2596,7 +2596,7 @@
    "parent_name": "Hannah Kelly",
    "phone": "0400 000 105",
    "email": "isla.kelly@example.com",
-   "program": "Kids 6-12",
+   "program": "Kids Karate",
    "plan": "Unlimited, $55 a week",
    "source": "Import",
    "status": "active",
@@ -2611,7 +2611,8 @@
    "imported": true,
    "created_at": "2026-11-04T06:00:00.000Z",
    "updated_at": "2026-12-15T06:00:00.000Z",
-   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "rank": "White"
   },
   {
    "id": "7731af10-506b-f2ef-c6f8-77186d76b07e",
@@ -2646,7 +2647,7 @@
    "parent_name": "Hannah Singh",
    "phone": "0400 000 107",
    "email": "ruby.singh@example.com",
-   "program": "Kids 6-12",
+   "program": "Kids Karate",
    "plan": "Twice a week, $42 a week",
    "source": "Import",
    "status": "active",
@@ -2661,7 +2662,8 @@
    "imported": true,
    "created_at": "2026-11-04T06:00:00.000Z",
    "updated_at": "2026-12-15T06:00:00.000Z",
-   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "rank": "White"
   },
   {
    "id": "12bd4ace-faec-bd38-9be4-bcfc49b64a08",
@@ -2671,7 +2673,7 @@
    "parent_name": "Daniel Walker",
    "phone": "0400 000 108",
    "email": "oscar.walker@example.com",
-   "program": "Kids 6-12",
+   "program": "Kids Karate",
    "plan": "Twice a week, $42 a week",
    "source": "Import",
    "status": "active",
@@ -2686,7 +2688,8 @@
    "imported": true,
    "created_at": "2026-11-04T06:00:00.000Z",
    "updated_at": "2026-12-15T06:00:00.000Z",
-   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "rank": "Yellow"
   },
   {
    "id": "0a097c97-6bf4-6c69-7d2c-af82eeeacbe2",
@@ -2696,7 +2699,7 @@
    "parent_name": "Mark Walker",
    "phone": "0400 000 109",
    "email": "chloe.walker@example.com",
-   "program": "Kids 6-12",
+   "program": "Kids Karate",
    "plan": "Once a week, $30 a week",
    "source": "Import",
    "status": "active",
@@ -2711,7 +2714,8 @@
    "imported": true,
    "created_at": "2026-11-04T06:00:00.000Z",
    "updated_at": "2026-12-15T06:00:00.000Z",
-   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "rank": "Yellow"
   },
   {
    "id": "7f26144b-9828-9fcd-59a5-4a7bb1fee08f",
@@ -2721,7 +2725,7 @@
    "parent_name": "Hannah Walker",
    "phone": "0400 000 110",
    "email": "jack.walker@example.com",
-   "program": "Kids 6-12",
+   "program": "Kids Karate",
    "plan": "Unlimited, $55 a week",
    "source": "Import",
    "status": "active",
@@ -2736,7 +2740,8 @@
    "imported": true,
    "created_at": "2026-11-04T06:00:00.000Z",
    "updated_at": "2026-12-15T06:00:00.000Z",
-   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "rank": "White"
   },
   {
    "id": "0f88080b-10a3-d6b2-aa05-e11ab2715945",
@@ -2746,7 +2751,7 @@
    "parent_name": "Lisa Martin",
    "phone": "0400 000 111",
    "email": "amelia.martin@example.com",
-   "program": "Kids 6-12",
+   "program": "Kids Karate",
    "plan": "Once a week, $30 a week",
    "source": "Import",
    "status": "active",
@@ -2761,7 +2766,8 @@
    "imported": true,
    "created_at": "2026-11-04T06:00:00.000Z",
    "updated_at": "2026-12-15T06:00:00.000Z",
-   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "rank": "White"
   },
   {
    "id": "ab2cd31e-e315-1288-62c3-3a4fb774eb52",
@@ -2771,7 +2777,7 @@
    "parent_name": "Craig Ahmed",
    "phone": "0400 000 112",
    "email": "liam.ahmed@example.com",
-   "program": "Kids 6-12",
+   "program": "Kids Karate",
    "plan": "Unlimited, $55 a week",
    "source": "Import",
    "status": "active",
@@ -2786,7 +2792,8 @@
    "imported": true,
    "created_at": "2026-11-04T06:00:00.000Z",
    "updated_at": "2026-12-15T06:00:00.000Z",
-   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "rank": "Yellow"
   },
   {
    "id": "37dc76fb-0f17-a300-7e62-aa0a1df9fd78",
@@ -2871,7 +2878,7 @@
    "parent_name": "Amira Brown",
    "phone": "0400 000 116",
    "email": "hugo.brown@example.com",
-   "program": "Kids 6-12",
+   "program": "Kids Karate",
    "plan": "Twice a week, $42 a week",
    "source": "A friend",
    "status": "active",
@@ -2886,7 +2893,8 @@
    "imported": false,
    "created_at": "2026-11-26T06:00:00.000Z",
    "updated_at": "2026-12-15T06:00:00.000Z",
-   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05"
+   "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "rank": "White"
   },
   {
    "id": "72723b9c-ef44-c0d5-3ee4-da5a7989e9d0",
@@ -5439,9 +5447,9 @@
    "key": "grading",
    "name": "Grading System",
    "blurb": "Eligibility, invites, results.",
-   "tier": "dfy",
+   "tier": "addon",
    "price_month": 39,
-   "price_setup": 249,
+   "price_setup": null,
    "program_key": null,
    "in_platinum": false,
    "active": true,
@@ -5592,6 +5600,13 @@
    "system_key": "private_lessons",
    "switched_on": true,
    "updated_at": "2026-12-15T09:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
+  },
+  {
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "system_key": "grading",
+   "switched_on": true,
+   "updated_at": "2026-12-17T09:00:00.000Z",
    "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
   }
  ],
@@ -7463,8 +7478,14 @@
    "updated_at": "2026-12-05T14:00:00.000Z",
    "updated_by": "2a45cd23-dd0e-4692-9396-1420554d5d05",
    "cfg": {
-    "party": {"on": true, "deposit_link": "https://pay.example.com/northside-party-deposit"},
-    "privates": {"on": true, "pay_link": "https://pay.example.com/northside-private"},
+    "party": {
+     "on": true,
+     "deposit_link": "https://pay.example.com/northside-party-deposit"
+    },
+    "privates": {
+     "on": true,
+     "pay_link": "https://pay.example.com/northside-private"
+    },
     "classes": [
      {
       "day": "Mon",
@@ -7541,7 +7562,11 @@
     "contact_phone": "07 0000 0000",
     "contact_email": "hello@example.com",
     "child_line": "1800 000 000 (sample)",
-    "regulator": "1300 000 000 (sample)"
+    "regulator": "1300 000 000 (sample)",
+    "grading": {
+     "fee": 45,
+     "pay_link": "https://example.com/pay/grading"
+    }
    }
   }
  ],
@@ -7963,7 +7988,7 @@
    "program": "Kids Karate",
    "belt": "White",
    "ord": 0,
-   "min_classes": 24,
+   "min_classes": 12,
    "next_belt": "Yellow",
    "sections": [
     {
@@ -8047,7 +8072,7 @@
    "program": "Kids Karate",
    "belt": "Yellow",
    "ord": 1,
-   "min_classes": 30,
+   "min_classes": 14,
    "next_belt": "Orange",
    "sections": [
     {
@@ -8691,6 +8716,179 @@
    "created_by": null,
    "updated_at": "2026-12-09T02:00:00.000Z",
    "updated_by": null
+  }
+ ],
+ "gr_events": [
+  {
+   "id": "9090d1cc-f7de-45b1-919c-f5e7a5b9a8fb",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Grading: September 2026",
+   "on_date": "2026-09-19",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "place": "Main dojo",
+   "fee": 45,
+   "programs": [
+    "Kids Karate"
+   ],
+   "notes": "Full uniform, clean, with your current belt. Please arrive 15 minutes early.",
+   "status": "done",
+   "done_at": "2026-09-20T09:00:00.000Z",
+   "archived": false,
+   "created_at": "2026-09-01T09:00:00.000Z",
+   "created_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "updated_at": "2026-09-20T09:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
+  },
+  {
+   "id": "6950962a-f313-4bc9-9a56-cd5e09fa05cc",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "name": "Grading: January 2027",
+   "on_date": "2027-01-23",
+   "start_time": "09:00",
+   "end_time": "12:00",
+   "place": "Main dojo",
+   "fee": 45,
+   "programs": [
+    "Kids Karate"
+   ],
+   "notes": "Full uniform, clean, with your current belt. Please arrive 15 minutes early. Family are welcome to watch.",
+   "status": "planned",
+   "done_at": null,
+   "archived": false,
+   "created_at": "2026-12-10T09:00:00.000Z",
+   "created_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "updated_at": "2026-12-10T09:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
+  }
+ ],
+ "gr_entries": [
+  {
+   "id": "37b75544-a51a-4de9-bf85-f292ef5fdce9",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "event_id": "9090d1cc-f7de-45b1-919c-f5e7a5b9a8fb",
+   "student_id": "b8b18597-1054-5d73-a4f2-7d619745c06e",
+   "token": "081142e1-5e6e-4faf-90c2-a25221a1643f",
+   "student_name": "Ella Smith",
+   "parent_name": "Morgan Smith",
+   "mobile": "0400 111 205",
+   "email": "morgan.smith@example.com",
+   "program": "Kids Karate",
+   "from_belt": "Orange",
+   "to_belt": "Green",
+   "classes": 26,
+   "reply": "yes",
+   "replied_at": null,
+   "paid_at": "2026-09-10T09:00:00.000Z",
+   "result": "pass",
+   "scores": {
+    "Stances": "ok",
+    "Kicks": "ok",
+    "Forms": "work"
+   },
+   "result_note": "Strong kicks. Keep practising the form at home.",
+   "staff_notes": null,
+   "graded_at": "2026-09-19T10:30:00.000Z",
+   "graded_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "belt_done": true,
+   "archived": false,
+   "created_at": "2026-09-01T09:00:00.000Z",
+   "created_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "updated_at": "2026-09-20T09:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
+  },
+  {
+   "id": "0c07fe4e-3022-46b7-a753-a0c893ba5cfb",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "event_id": "9090d1cc-f7de-45b1-919c-f5e7a5b9a8fb",
+   "student_id": "61ab0f6d-85d0-5f7a-980c-d8564da32cf8",
+   "token": "f26af716-5d01-44a4-b9c5-709229cdca42",
+   "student_name": "Jack Smith",
+   "parent_name": "Morgan Smith",
+   "mobile": "0400 111 205",
+   "email": "morgan.smith@example.com",
+   "program": "Kids Karate",
+   "from_belt": "Orange",
+   "to_belt": "Green",
+   "classes": 19,
+   "reply": "yes",
+   "replied_at": null,
+   "paid_at": "2026-09-10T09:00:00.000Z",
+   "result": "not_yet",
+   "scores": {
+    "Stances": "ok",
+    "Forms": "work"
+   },
+   "result_note": "Nearly there. We will work on the form together before the next grading.",
+   "staff_notes": null,
+   "graded_at": "2026-09-19T10:40:00.000Z",
+   "graded_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "belt_done": false,
+   "archived": false,
+   "created_at": "2026-09-01T09:00:00.000Z",
+   "created_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "updated_at": "2026-09-20T09:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
+  },
+  {
+   "id": "c5f5beff-77bf-4e3b-b04a-5b67cfdd74f6",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "event_id": "6950962a-f313-4bc9-9a56-cd5e09fa05cc",
+   "student_id": "12bd4ace-faec-bd38-9be4-bcfc49b64a08",
+   "token": "97589cc9-b8a5-44cf-853a-416ec9c12d91",
+   "student_name": "Oscar Walker",
+   "parent_name": "Daniel Walker",
+   "mobile": "0400 000 108",
+   "email": "oscar.walker@example.com",
+   "program": "Kids Karate",
+   "from_belt": "Yellow",
+   "to_belt": "Orange",
+   "classes": 15,
+   "reply": "yes",
+   "replied_at": "2026-12-12T09:00:00.000Z",
+   "paid_at": "2026-12-12T09:05:00.000Z",
+   "result": null,
+   "scores": {},
+   "result_note": null,
+   "staff_notes": null,
+   "graded_at": null,
+   "graded_by": null,
+   "belt_done": false,
+   "archived": false,
+   "created_at": "2026-12-10T09:00:00.000Z",
+   "created_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "updated_at": "2026-09-20T09:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
+  },
+  {
+   "id": "4fc99077-18af-4419-a394-3e343b0564eb",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "event_id": "6950962a-f313-4bc9-9a56-cd5e09fa05cc",
+   "student_id": "1012f037-b64c-e422-8c38-fb2918f135d2",
+   "token": "2f49ff4f-fc1e-4c4d-830d-6c1619f9eced",
+   "student_name": "Isla Kelly",
+   "parent_name": "Hannah Kelly",
+   "mobile": "0400 000 105",
+   "email": "isla.kelly@example.com",
+   "program": "Kids Karate",
+   "from_belt": "White",
+   "to_belt": "Yellow",
+   "classes": 12,
+   "reply": "waiting",
+   "replied_at": null,
+   "paid_at": null,
+   "result": null,
+   "scores": {},
+   "result_note": null,
+   "staff_notes": null,
+   "graded_at": null,
+   "graded_by": null,
+   "belt_done": false,
+   "archived": false,
+   "created_at": "2026-12-10T09:00:00.000Z",
+   "created_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
+   "updated_at": "2026-09-20T09:00:00.000Z",
+   "updated_by": "46812adc-38fa-4b52-857a-d7c98acdb871"
   }
  ]
 }

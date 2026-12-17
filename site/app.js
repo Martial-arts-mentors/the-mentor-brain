@@ -1323,7 +1323,7 @@ function vMySchool() {
 // ---------- MAM Hub version 1: the hub map, setup wizard, Instructor Hub, Admin Hub, plans (Mark's brief, Dec 2026) ----------
 // Staff details only: nothing here holds student or family data. Every school's content is its own copy, changed by its owner.
 const TIER = { included: 'Included with Business Mastery', core: 'Core upgrade', addon: 'Add-on: ready to switch on', dfy: 'Done-for-you upgrade', live: 'Live training, run by MAM' };
-const BUILT = { birthday_party: sid => '#party/' + sid, holiday_camp: sid => '#camp/' + sid, private_lessons: sid => '#lessons/' + sid, member_app: sid => (hasSys(sid, 'admin_hub') ? '#ahub/' + sid + '/members' : ''), hub: sid => '#school', instructor_hub: sid => '#ihub/' + sid, admin_hub: sid => '#ahub/' + sid, sales_lab: () => '#practice', instructor_academy: () => '#learn', mentoring: () => '#school' };
+const BUILT = { birthday_party: sid => '#party/' + sid, holiday_camp: sid => '#camp/' + sid, private_lessons: sid => '#lessons/' + sid, grading: sid => '#grading/' + sid, member_app: sid => (hasSys(sid, 'admin_hub') ? '#ahub/' + sid + '/members' : ''), hub: sid => '#school', instructor_hub: sid => '#ihub/' + sid, admin_hub: sid => '#ahub/' + sid, sales_lab: () => '#practice', instructor_academy: () => '#learn', mentoring: () => '#school' };
 const IMET = [['classes', 'Classes taught'], ['trial_classes', 'Trial classes taught'], ['trial_joins', 'Trial students who joined'], ['retention_calls', 'Absent students called'], ['parent_chats', 'Parent conversations'], ['training_mins', 'Minutes of training done']];
 const AMET = [['leads', 'New leads'], ['booked', 'Trials booked'], ['showed', 'Trials that came'], ['joined', 'Joined'], ['holds_saved', 'Holds and cancels saved'], ['calls', 'Follow-up calls made']];
 const RATES = [['booked', 'leads', 'Leads booked'], ['showed', 'booked', 'Trials that came'], ['joined', 'showed', 'Trials who joined']];
@@ -1983,9 +1983,9 @@ const DESK_DEFAULTS = {
 const LISTKEYS = ['promos', 'reasons', 'timeframes', 'heard', 'hold_offers', 'themes', 'curriculum_sections', 'onboarding', 'audit_items', 'signoff_steps', 'levels', 'incident_kinds'];
 const DESK_TABLES = ['hub_config', 'fd_families', 'fd_trials', 'fd_contacts', 'fd_terms', 'fd_enrolments', 'fd_holds', 'fd_cancels', 'ih_curriculum', 'ih_staff', 'ih_audits', 'ih_incidents'];
 async function loadDesk() {
-  if (isMam()) { [...DESK_TABLES, 'mh_codes', 'mh_devices', 'mh_requests', 'mh_game', 'bp_bookings', 'hc_camps', 'hc_bookings', 'pl_teachers', 'pl_lessons'].forEach(t => { S[t] = []; }); return; }
+  if (isMam()) { [...DESK_TABLES, 'mh_codes', 'mh_devices', 'mh_requests', 'mh_game', 'bp_bookings', 'hc_camps', 'hc_bookings', 'pl_teachers', 'pl_lessons', 'gr_events', 'gr_entries'].forEach(t => { S[t] = []; }); return; }
   const mine = new Set(mySchoolIds());
-  const T = [...DESK_TABLES, ...MH_TABLES, 'bp_bookings', 'hc_camps', 'hc_bookings', 'pl_teachers', 'pl_lessons'], got = await Promise.all(T.map(t => DB.all(t).catch(() => [])));
+  const T = [...DESK_TABLES, ...MH_TABLES, 'bp_bookings', 'hc_camps', 'hc_bookings', 'pl_teachers', 'pl_lessons', 'gr_events', 'gr_entries'], got = await Promise.all(T.map(t => DB.all(t).catch(() => [])));
   T.forEach((t, i) => { S[t] = got[i].filter(r => mine.has(r.school_id)); });
   // what the database's policies do, for the demo: staff see their own records and the incidents they reported; leads see all
   if (DB.demo) {
@@ -2918,7 +2918,7 @@ function seRows(key, cols, rows, add = 'Add') {
 // A simple list: one thing per row.
 const seList = (key, label, items, add, ph = '') => seRows(key, [['v', label, 'text', ph, 'w']], (items || []).map(v => ({ v })), add);
 const seUrls = slug => slug ? [['Member app', slug + '/member'], ['Joining form', slug + '/join'], ['Party bookings', slug + '/party'], ['Holiday camps', slug + '/camp'], ['Private lessons', slug + '/lessons'], ['Links staff send', slug + '/enrol/…']].map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(siteRoot() + b)}</dd></div>`).join('') : '<div><dt>Not set</dt><dd>Add an address above.</dd></div>';
-const SLUG_NO = ['img', 'fonts', 'vendor', 'demo', 'starter', 'functions', 'api', 'app', 'admin', 'hub', 'www', 'member', 'join', 'enrol', 'hold', 'cancel', 'party', 'camp', 'lessons', 'family', 'index', 'sw', 'config', 'manifest', 'mam', 'login', 'help', 'assets', 'static'];
+const SLUG_NO = ['img', 'fonts', 'vendor', 'demo', 'starter', 'functions', 'api', 'app', 'admin', 'hub', 'www', 'member', 'join', 'enrol', 'hold', 'cancel', 'party', 'camp', 'lessons', 'grading', 'addons', 'family', 'index', 'sw', 'config', 'manifest', 'mam', 'login', 'help', 'assets', 'static'];
 const SETSEC = [['school', 'Address and contact'], ['timetable', 'Timetable'], ['memberships', 'Memberships and offers'], ['trials', 'Trials and fact-find'], ['holds', 'Holds and cancellations'], ['payments', 'Payments'], ['messages', 'Messages'], ['terms', 'Terms']];
 function adminSettings(sid) {
   const c = cfgOf(sid), sec = SETSEC.some(([k]) => k === S.setSec) ? S.setSec : 'school', t = latestTerms(sid);
@@ -3829,6 +3829,238 @@ Object.assign(HUB_FORMS, {
     close(); await refresh(); toast('Lesson booked'); plMsg(S.pl_lessons.find(x => x.id === l.id) || l, 'confirm'); }
 });
 
+// ---------- Grading System (grading) ----------
+// Plan a grading day, see who is ready (classes since their last grading against the minimum for their belt), invite the
+// students you choose (each family gets its own page to say yes or no), record each result on the day with a tick for each
+// part of the syllabus, then finish: students who passed move up a belt. Certificates and the grading sheet print from here.
+// Nothing is sent from MAM Hub, and no card details: families pay on the school's own payment page.
+const GR_DEFAULTS = {
+  fee: null, pay_link: '', nearly: 75,
+  bring: 'Full uniform, clean, with your current belt. Please arrive 15 minutes early. Family are welcome to watch.',
+  msg_invite: 'Hi {parent}, {student} is ready to grade for {belt} at {school} on {date} at {time}. Please let us know if they can make it: {link}',
+  msg_pass: 'Hi {parent}, congratulations: {student} passed their grading and has earned their {belt}. {note} Their result is here: {link}',
+  msg_not_yet: 'Hi {parent}, thanks for bringing {student} to the grading. They are not quite ready for {belt} yet, and we will help them get there for the next one. {note} Their result is here: {link}'
+};
+const grCfg = sid => { const g = cfgOf(sid).grading || {}, out = { ...GR_DEFAULTS }; Object.entries(g).forEach(([k, v]) => { if (v !== '' && v != null) out[k] = v; }); return out; };
+const grSchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => x.s.status !== 'ended' && hasSys(x.s.id, 'grading')).map(x => x.s));
+const grEvents = sid => (S.gr_events || []).filter(e => e.school_id === sid && !e.archived).sort((a, b) => (a.on_date + a.start_time).localeCompare(b.on_date + b.start_time));
+const grEntries = eid => (S.gr_entries || []).filter(x => x.event_id === eid && !x.archived).sort((a, b) => String(a.program).localeCompare(String(b.program)) || String(a.from_belt).localeCompare(String(b.from_belt)) || a.student_name.localeCompare(b.student_name));
+const grLink = (sid, token) => `${siteRoot()}${slugOf(sid) ? slugOf(sid) + '/grading/' + token : 'grading.html?s=' + sid + '&t=' + token}${DB.demo ? (slugOf(sid) ? '?' : '&') + 'demo=1' : ''}`;
+const grBelt = b => (!b ? '' : /belt|stripe|tip|dan|kyu|grade/i.test(b) ? b : b + ' belt');
+const GRREPLY = { waiting: ['No reply yet', 'warn'], yes: ['Coming', 'ok'], no: ['Can’t come', 'err'] };
+const GRRES = { pass: ['Passed', 'ok'], not_yet: ['Not yet', 'warn'], absent: ['Absent', 'err'] };
+// Class counts read further back than the rest of the hub (a year and a half), once per school.
+function grNeed(sid) {
+  S.grCk = S.grCk || {}; S.grCkBusy = S.grCkBusy || {};
+  if (S.grCk[sid] || S.grCkBusy[sid]) return;
+  S.grCkBusy[sid] = true;
+  DB.all('os_checkins', { eq: { school_id: sid }, gte: { day: addDays(today(), -540) } }).then(r => { S.grCk[sid] = r; S.grCkBusy[sid] = false; if (S.view === 'grading') draw(); }).catch(() => { S.grCkBusy[sid] = false; });
+}
+// The last grading a student passed in MAM Hub, and the classes they've come to since.
+const grLast = kid => (S.gr_entries || []).filter(x => x.student_id === kid && x.result === 'pass').map(x => ((S.gr_events || []).find(e => e.id === x.event_id) || {}).on_date).filter(Boolean).sort().pop() || '';
+const grClasses = (sid, kid) => { const last = grLast(kid); return ((S.grCk || {})[sid] || S.osCheck || []).filter(c => c.student_id === kid && (!last || c.day > last)).length; };
+function grReady(sid, k) {
+  const cur = (S.ih_curriculum || []).find(c => c.school_id === sid && c.program === k.program && c.belt === k.rank), min = cur && cur.min_classes != null ? Number(cur.min_classes) : null;
+  const n = grClasses(sid, k.id), next = nextBelt(sid, k), nearly = Number(grCfg(sid).nearly) || 75;
+  const state = !next ? 'top' : min == null ? 'unset' : n >= min ? 'ready' : n * 100 >= min * nearly ? 'nearly' : 'not';
+  return { n, min, next, state, last: grLast(k.id) };
+}
+// The planned grading a student is already invited to, if any.
+const grInvited = kid => { const x = (S.gr_entries || []).find(r => r.student_id === kid && !r.archived && !r.result && ((S.gr_events || []).find(e => e.id === r.event_id) || {}).status === 'planned');
+  return x ? (S.gr_events || []).find(e => e.id === x.event_id && !e.archived) : null; };
+const GRSTATE = { ready: ['Ready', 'ok'], nearly: ['Nearly', 'warn'], not: ['Not yet', ''], unset: ['No minimum set', ''], top: ['Top belt', ''] };
+const grStudents = sid => S.osStudents.filter(k => k.school_id === sid && k.status === 'active');
+
+function vGrading(arg, eid) {
+  const list = grSchools();
+  if (!list.length) return head('Gradings') + '<div class="card"><p>Your school doesn’t have the Grading System yet. Ask MAM to switch it on.</p></div>';
+  const s = pickSchool(list, arg), sid = s.id, lead = leads(sid);
+  grNeed(sid);
+  if (eid) { S.grOpen = eid; S.grTab = 'gradings'; history.replaceState(null, '', '#grading/' + sid); }
+  const tabs = [['gradings', 'Gradings'], ['ready', 'Who’s ready'], ...(lead ? [['settings', 'Settings']] : [])];
+  if (!tabs.some(([k]) => k === S.grTab)) S.grTab = 'gradings';
+  const open = S.grTab === 'gradings' && S.grOpen && grEvents(sid).find(e => e.id === S.grOpen);
+  const body = open ? grView(open) : { gradings: () => grList(sid), ready: () => grReadyList(sid), settings: () => grSettings(sid) }[S.grTab]();
+  return head('Gradings', esc(brandOf(sid)), `${schoolSwitch(list, sid, 'grading')}${lead ? `<button class="btn pri" data-act="gr-edit" data-school="${sid}">Plan a grading</button>` : ''}`, ['hub/' + sid, 'My Hub'])
+    + `<nav class="ih-tabs" role="tablist" aria-label="Gradings">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${S.grTab === k}" data-act="gr-tab" data-v="${k}">${t}</button>`).join('')}</nav><div>${body}</div>`;
+}
+function grList(sid) {
+  const d = today(), all = grEvents(sid), next = all.filter(e => e.status === 'planned'), past = all.filter(e => e.status === 'done').reverse();
+  const ready = grStudents(sid).filter(k => grReady(sid, k).state === 'ready' && !grInvited(k.id)).length;
+  const card = e => { const xs = grEntries(e.id), yes = xs.filter(x => x.reply === 'yes').length, pass = xs.filter(x => x.result === 'pass').length;
+    return `<div class="trial"><div class="t">${esc(fmtShort(e.on_date))}<br><span class="muted small">${esc(hm(e.start_time))}</span></div>
+      <div class="w"><b><a href="#" data-act="gr-open" data-id="${e.id}">${esc(e.name)}</a></b><span>${esc([e.place, (e.programs || []).join(', ') || 'All programs', e.fee != null ? dollars(e.fee) : ''].filter(Boolean).join(' · '))}</span>
+        <span class="muted small">${e.status === 'done' ? `${plural(pass, 'student')} passed` : `${plural(xs.length, 'student')} invited · ${yes} coming`}${e.status === 'planned' && e.on_date < d ? ' · results to finish' : ''}</span></div>
+      <div class="tright"><span class="st ${e.status === 'done' ? '' : e.on_date < d ? 'warn' : 'ok'}">${e.status === 'done' ? 'Finished' : e.on_date < d ? 'To finish' : 'Coming up'}</span><button type="button" class="chip" data-act="gr-open" data-id="${e.id}">Open</button></div></div>`; };
+  return `<div class="kpis">${[[next.length, 'Coming up'], [ready, 'Ready, not invited yet'], [next.reduce((n, e) => n + grEntries(e.id).filter(x => x.reply === 'waiting').length, 0), 'Waiting on a reply'], [past.reduce((n, e) => n + grEntries(e.id).filter(x => x.result === 'pass').length, 0), 'Passed so far']].map(([n, t]) => `<div class="kpi"><b>${n}</b><span>${t}</span></div>`).join('')}</div>
+    <section class="card"><h2>Coming up</h2>${next.length ? `<div class="trials">${next.map(card).join('')}</div>` : `<p class="muted small">No grading planned.${leads(sid) ? ' Plan one, then invite the students who are ready.' : ''}</p>`}</section>
+    ${past.length ? `<details class="card"><summary><b>Past gradings</b></summary><div class="trials">${past.map(card).join('')}</div></details>` : ''}`;
+}
+function grReadyList(sid) {
+  const progs = [...new Set(grStudents(sid).map(k => k.program).filter(Boolean))], prog = progs.includes(S.grProg) ? S.grProg : '';
+  const ks = grStudents(sid).filter(k => !prog || k.program === prog).map(k => ({ k, r: grReady(sid, k) }));
+  const order = ['ready', 'nearly', 'not', 'unset', 'top'], loading = !(S.grCk || {})[sid];
+  const row = ({ k, r }) => { const [t, c] = GRSTATE[r.state], pct = r.min ? Math.min(100, Math.round(r.n / r.min * 100)) : null, inv = grInvited(k.id);
+    return `<div class="item"><span class="grow"><span class="t">${esc(k.name)}</span><span class="s">${esc([k.program, (k.rank || 'No belt yet') + (r.next ? ' to ' + r.next : '')].filter(Boolean).join(' · '))}</span>
+      ${pct != null ? `${bar(pct)}<span class="s">${r.n} of at least ${r.min} classes${r.last ? ' since ' + fmtShort(r.last) : ''}</span>` : `<span class="s">${plural(r.n, 'class', 'classes')}${r.last ? ' since ' + fmtShort(r.last) : ''}</span>`}${inv ? `<span class="s">Invited to <a href="#" data-act="gr-open" data-id="${inv.id}">${esc(inv.name)}</a></span>` : ''}</span>${pill(t, c)}</div>`; };
+  const groups = order.map(st => [st, ks.filter(x => x.r.state === st).sort((a, b) => b.r.n - a.r.n)]).filter(([, xs]) => xs.length);
+  return `<p class="muted small">Classes since their last grading in MAM Hub, from the roll, against the minimum for their belt in the curriculum. ${leads(sid) ? `<a href="#ihub/${sid}">Set the minimums in the curriculum</a>.` : ''}${loading ? ' Counting classes...' : ''}</p>
+    ${progs.length > 1 ? `<div class="cks">${[['', 'All programs'], ...progs.map(p => [p, p])].map(([k, n]) => `<button type="button" class="chip${k === prog ? ' pri' : ''}" data-act="gr-prog" data-v="${esc(k)}">${esc(n)}</button>`).join('')}</div>` : ''}
+    ${groups.length ? groups.map(([st, xs]) => `<section class="card stack"><h2>${GRSTATE[st][0]} <span class="muted small">${xs.length}</span></h2><div class="list">${xs.map(row).join('')}</div></section>`).join('') : '<section class="card"><p class="muted small">No active students yet.</p></section>'}`;
+}
+function grSettings(sid) {
+  const c = grCfg(sid), box = (k, l, n = 3) => `<label>${l}<textarea name="${k}" rows="${n}">${esc(c[k])}</textarea></label>`;
+  return `<form class="card stack" data-form="gr-cfg" data-id="${sid}"><h2>Grading fee and payment</h2>
+    <div class="two"><label>Usual fee ($)<input name="fee" type="number" min="0" step="0.01" value="${esc(c.fee ?? '')}"><small class="muted">Each grading can have its own. Includes GST.</small></label>
+      <label>Show “nearly ready” at (% of the minimum)<input name="nearly" type="number" min="10" max="99" value="${esc(c.nearly)}"></label></div>
+    <label>Your payment page<input name="pay_link" type="url" value="${esc(c.pay_link)}" placeholder="https://"><small class="muted">Families go here to pay the fee. Starts with https://</small></label>
+    ${box('bring', 'What to bring and when to arrive (new gradings start with this)', 3)}
+    <h2>Messages</h2><p class="muted small">Staff send these from their own phone or email. {parent}, {student}, {belt}, {school}, {date}, {time}, {place}, {fee}, {note} and {link} are filled in. No emoji.</p>
+    ${box('msg_invite', 'Invitation')}${box('msg_pass', 'Passed')}${box('msg_not_yet', 'Not yet')}<div class="row"><button class="btn pri" type="submit">Save</button></div></form>`;
+}
+function grView(e) {
+  const sid = e.school_id, lead = leads(sid), xs = grEntries(e.id), d = today(), done = e.status === 'done';
+  const toMove = xs.filter(x => x.result === 'pass' && !x.belt_done), noResult = xs.filter(x => x.reply !== 'no' && !x.result).length;
+  const row = x => { const [rt, rc] = GRREPLY[x.reply], res = x.result && GRRES[x.result];
+    return `<div class="trial"><div class="t">${esc(x.from_belt || '')}<br><span class="muted small">to ${esc(x.to_belt)}</span></div>
+      <div class="w"><b><a href="#" data-act="gr-entry" data-id="${x.id}">${esc(x.student_name)}</a></b><span>${esc([x.program, x.parent_name, x.classes != null ? plural(x.classes, 'class', 'classes') : ''].filter(Boolean).join(' · '))}</span>${x.result_note ? `<span class="muted small">${esc(x.result_note)}</span>` : ''}</div>
+      <div class="tright">${res ? `<span class="st ${res[1]}">${res[0]}</span>` : `<span class="st ${rc}">${rt}</span>`}${x.reply !== 'no' && e.fee != null && Number(e.fee) > 0 ? `<span class="st ${x.paid_at ? 'ok' : 'warn'}">${x.paid_at ? 'Paid' : 'To pay'}</span>` : ''}
+        <button type="button" class="chip" data-act="gr-entry" data-id="${x.id}">${!x.result && e.on_date <= d && x.reply !== 'no' ? 'Result' : 'Open'}</button></div></div>`; };
+  return `<div class="row"><button class="link" data-act="gr-back">&larr; All gradings</button></div>
+    <section class="card stack"><div class="row between"><h2>${esc(e.name)}</h2><span class="st ${done ? '' : 'ok'}">${done ? 'Finished' : 'Planned'}</span></div>
+      <dl class="facts"><div><dt>When</dt><dd>${esc(DAYS[parse(e.on_date).getDay()] + ' ' + fmtD(e.on_date) + ', ' + hm(e.start_time) + (e.end_time ? ' to ' + hm(e.end_time) : ''))}</dd></div>
+        ${e.place ? `<div><dt>Where</dt><dd>${esc(e.place)}</dd></div>` : ''}<div><dt>Programs</dt><dd>${esc((e.programs || []).join(', ') || 'All')}</dd></div><div><dt>Fee</dt><dd>${e.fee != null ? esc(dollars(e.fee)) : 'None'}</dd></div></dl>
+      ${e.notes ? `<p class="muted small">${esc(e.notes)}</p>` : ''}
+      <div class="row">${!done ? `<button class="btn pri" data-act="gr-invite" data-id="${e.id}">Invite students</button>` : ''}${xs.length ? `<button class="btn" data-act="gr-sheet" data-id="${e.id}">Print the grading sheet</button>` : ''}
+        ${xs.some(x => x.result === 'pass') ? `<button class="btn" data-act="gr-certs" data-id="${e.id}">Print certificates</button>` : ''}${lead && !done ? `<button class="btn" data-act="gr-edit" data-id="${e.id}">Edit</button>` : ''}</div></section>
+    ${xs.length ? `<section class="card"><div class="row between"><h2>Students <span class="muted small">${xs.length}</span></h2><span class="muted small">${xs.filter(x => x.reply === 'yes').length} coming · ${xs.filter(x => x.reply === 'waiting').length} no reply yet</span></div><div class="trials">${xs.map(row).join('')}</div></section>`
+      : '<section class="card"><p class="muted small">Nobody invited yet. Invite the students who are ready.</p></section>'}
+    ${lead && (toMove.length || (!done && e.on_date <= d)) ? `<section class="card stack"><h2>Finish the grading</h2>
+      <p class="muted small">${toMove.length ? `${plural(toMove.length, 'student')} passed and will move up to their new belt.` : 'No passes recorded yet.'}${noResult ? ` ${plural(noResult, 'student')} still ${noResult === 1 ? 'has' : 'have'} no result.` : ''} Then send each family their result.</p>
+      <div class="row"><button class="btn pri" data-act="gr-finish" data-id="${e.id}">${toMove.length ? 'Move them up and finish' : 'Finish the grading'}</button></div></section>` : ''}
+    ${lead && !xs.length ? `<div class="row"><button class="link" data-act="gr-archive" data-id="${e.id}">Archive this grading</button></div>` : ''}`;
+}
+function grEdit(sid, id) {
+  const e = id ? S.gr_events.find(x => x.id === id) : null, c = grCfg(sid), progs = ((setupOf(sid) || {}).programs || []).filter(p => p.name);
+  const d = e ? e.on_date : addDays(today(), 28), when = parse(d);
+  modal(e ? 'Edit the grading' : 'Plan a grading', `<form class="stack" data-form="gr-save" data-school="${sid}" data-id="${e ? e.id : ''}">
+    <label>Name<input name="name" required maxlength="120" value="${esc(e ? e.name : 'Grading: ' + when.toLocaleString('en-AU', { month: 'long', year: 'numeric' }))}"></label>
+    <div class="two"><label>Date<input name="on_date" type="date" required value="${esc(d)}"></label><label>Where<input name="place" value="${esc(e ? e.place || '' : '')}" placeholder="e.g. Main dojo"></label></div>
+    <div class="two"><label>Starts<input name="start_time" type="time" required value="${esc(e ? e.start_time : '09:00')}"></label><label>Finishes<input name="end_time" type="time" value="${esc(e ? e.end_time || '' : '12:00')}"></label></div>
+    <label>Fee ($)<input name="fee" type="number" min="0" step="0.01" value="${esc(e ? e.fee ?? '' : c.fee ?? '')}"></label>
+    ${progs.length ? `<fieldset class="stack"><legend>Programs grading that day <span class="muted small">(none ticked means all)</span></legend><div class="cks">${progs.map((p, i) => ck('prog_' + i, p.name, p.name, !!(e && (e.programs || []).includes(p.name)), 'checkbox')).join('')}</div></fieldset>` : ''}
+    <label>For families: what to bring and when to arrive<textarea name="notes" rows="3">${esc(e ? e.notes || '' : c.bring)}</textarea></label>
+    <div class="row"><button class="btn pri" type="submit">${e ? 'Save' : 'Plan it'}</button></div></form>`);
+}
+function grInvite(eid) {
+  const e = S.gr_events.find(x => x.id === eid), sid = e.school_id, have = new Set(grEntries(eid).map(x => x.student_id));
+  const ks = grStudents(sid).filter(k => !have.has(k.id) && (!(e.programs || []).length || e.programs.includes(k.program))).map(k => ({ k, r: grReady(sid, k) })).filter(x => x.r.next);
+  const order = { ready: 0, nearly: 1, unset: 2, not: 3 };
+  ks.sort((a, b) => order[a.r.state] - order[b.r.state] || String(a.k.program).localeCompare(String(b.k.program)) || a.k.name.localeCompare(b.k.name));
+  if (!ks.length) return toast('Everyone in these programs is already invited, or there’s nobody to invite.');
+  modal('Invite students', `<form class="stack" data-form="gr-add" data-id="${eid}"><p class="muted small">Students who are ready are ticked. Tick anyone else your instructors say is ready.</p>
+    <div class="list">${ks.map(({ k, r }) => `<label class="item"><input type="checkbox" name="k_${k.id}"${r.state === 'ready' ? ' checked' : ''}><span class="grow"><span class="t">${esc(k.name)}</span><span class="s">${esc([k.program, (k.rank || 'No belt yet') + ' to ' + r.next, r.min != null ? r.n + ' of ' + r.min + ' classes' : plural(r.n, 'class', 'classes')].filter(Boolean).join(' · '))}</span></span>${pill(...GRSTATE[r.state])}</label>`).join('')}</div>
+    <div class="row"><button class="btn pri" type="submit">Invite the ticked students</button></div></form>`, true);
+}
+function grEntry(id) {
+  const x = S.gr_entries.find(r => r.id === id); if (!x) return;
+  const e = S.gr_events.find(v => v.id === x.event_id) || {}, sid = x.school_id, locked = x.belt_done, [rt, rc] = GRREPLY[x.reply];
+  const cur = (S.ih_curriculum || []).find(c => c.school_id === sid && c.program === x.program && c.belt === x.from_belt), parts = ((cur && cur.sections) || []).map(s => s.name).filter(Boolean);
+  const fact = (t, v) => (v ? `<div><dt>${t}</dt><dd>${v}</dd></div>` : '');
+  modal(`${x.student_name}: ${x.from_belt || 'No belt'} to ${x.to_belt}`, `<div class="stack"><div class="row between"><span class="st ${rc}">${rt}</span>${x.result ? `<span class="st ${GRRES[x.result][1]}">${GRRES[x.result][0]}</span>` : ''}</div>
+    <dl class="facts">${fact('Grading', esc(e.name + ', ' + fmtD(e.on_date)))}${fact('Program', esc(x.program))}${fact('Classes', x.classes != null ? esc(String(x.classes)) + ' since their last grading' : '')}
+      ${fact('Parent', esc(x.parent_name))}${fact('Mobile', x.mobile ? `<a href="tel:${esc(x.mobile)}">${esc(x.mobile)}</a>` : '')}${fact('Email', x.email ? `<a href="mailto:${esc(x.email)}">${esc(x.email)}</a>` : '')}${fact('Fee', e.fee != null && Number(e.fee) > 0 ? esc(dollars(e.fee) + (x.paid_at ? ', paid' : ', not paid yet')) : '')}</dl>
+    ${!x.result ? `<div class="row"><button class="btn" data-act="gr-msg" data-id="${id}" data-v="invite">Send the invitation</button>${x.reply !== 'yes' ? `<button class="btn" data-act="gr-reply" data-id="${id}" data-v="yes">They’re coming</button>` : ''}${x.reply !== 'no' ? `<button class="btn" data-act="gr-reply" data-id="${id}" data-v="no">They can’t come</button>` : ''}
+      ${!x.paid_at && e.fee != null && Number(e.fee) > 0 ? `<button class="btn" data-act="gr-paid" data-id="${id}">Paid</button>` : ''}</div>` : ''}
+    <form class="stack" data-form="gr-result" data-id="${id}"><h3>Result</h3>
+      ${locked ? `<p class="muted small">${esc(x.student_name)} has moved up to ${esc(x.to_belt)}. The result can’t be changed now.</p>` : `<div class="cks">${Object.entries(GRRES).map(([k, [t]]) => ck('result', k, t, x.result === k, 'radio')).join('')}</div>`}
+      ${parts.length ? `<div class="stack"><span class="muted small">The syllabus for ${esc(x.from_belt)}</span>${parts.map((p, i) => `<label class="two">${esc(p)}<select name="part_${i}" data-part="${esc(p)}"${locked ? ' disabled' : ''}><option value="">Not marked</option><option value="ok"${(x.scores || {})[p] === 'ok' ? ' selected' : ''}>Good</option><option value="work"${(x.scores || {})[p] === 'work' ? ' selected' : ''}>Keep working on it</option></select></label>`).join('')}</div>` : ''}
+      <label>A note for the family <span class="muted small">(shows on their page and in the message)</span><textarea name="result_note" rows="2"${locked ? ' readonly' : ''}>${esc(x.result_note || '')}</textarea></label>
+      <label>Staff notes<textarea name="staff_notes" rows="2">${esc(x.staff_notes || '')}</textarea></label>
+      <div class="row"><button class="btn pri" type="submit">Save</button>${x.result && x.result !== 'absent' ? `<button type="button" class="btn" data-act="gr-msg" data-id="${id}" data-v="result">Send the result</button>` : ''}</div></form>
+    <div class="row between"><a class="small" href="${esc(grLink(sid, x.token))}" target="_blank" rel="noopener">The family’s page</a>${!x.result ? `<button class="link" data-act="gr-drop" data-id="${id}">Take off this grading</button>` : ''}</div></div>`, true);
+}
+function grMsg(x, kind) {
+  const sid = x.school_id, e = S.gr_events.find(v => v.id === x.event_id) || {}, link = grLink(sid, x.token), c = grCfg(sid);
+  const key = kind === 'invite' ? 'msg_invite' : x.result === 'pass' ? 'msg_pass' : 'msg_not_yet';
+  const text = String(c[key]).replace(/\{parent\}/g, String(x.parent_name || '').split(' ')[0] || 'there').replace(/\{student\}/g, x.student_name.split(' ')[0]).replace(/\{belt\}/g, grBelt(x.to_belt))
+    .replace(/\{school\}/g, brandOf(sid)).replace(/\{date\}/g, DAYS[parse(e.on_date).getDay()] + ' ' + fmtD(e.on_date)).replace(/\{time\}/g, hm(e.start_time)).replace(/\{place\}/g, e.place || '')
+    .replace(/\{fee\}/g, e.fee != null ? dollars(e.fee) : '').replace(/\{note\}/g, (x.result_note || '').trim()).replace(/\{link\}/g, link).replace(/[ \t]{2,}/g, ' ').replace(/ ([.,])/g, '$1');
+  S.linkTo = { mobile: x.mobile || '', email: x.email || '', subject: brandOf(sid), link };
+  modal('Send a message', `<div class="stack"><p class="muted small">Send it from your own phone or email. Nothing is sent from MAM Hub. You can change the words before you send.</p>
+    <label>Message<textarea id="linkText" rows="4">${esc(text)}</textarea></label>
+    <div class="row">${x.mobile ? `<button class="btn pri" data-act="link-send" data-v="sms">Text ${esc(x.mobile)}</button>` : ''}${x.email ? '<button class="btn" data-act="link-send" data-v="mail">Email</button>' : ''}<button class="btn" data-act="link-send" data-v="copy">Copy message</button></div></div>`);
+}
+// Printing: a page of its own, with the school's name and logo (never MAM's).
+function grPrint(title, css, body) {
+  const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print.');
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font-family:system-ui,sans-serif;color:#111;margin:0}${css}</style></head><body>${body}<script>window.onload=()=>setTimeout(()=>window.print(),200)<\/script></body></html>`);
+  w.document.close();
+}
+function grCerts(eid) {
+  const e = S.gr_events.find(v => v.id === eid), sid = e.school_id, st = setupOf(sid) || {}, xs = grEntries(eid).filter(x => x.result === 'pass');
+  grPrint('Certificates', '@page{size:A4 landscape;margin:0}.c{box-sizing:border-box;width:297mm;height:210mm;padding:22mm;page-break-after:always;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:6mm solid ' + esc(st.colour || '#111') + '}.c img{max-height:30mm;margin-bottom:8mm}.c h1{font-size:34pt;margin:0 0 6mm;letter-spacing:.04em}.c .n{font-size:30pt;font-weight:700;margin:6mm 0}.c .b{font-size:24pt;font-weight:700;margin:4mm 0 10mm}.c p{font-size:14pt;margin:2mm}.sig{display:flex;gap:30mm;margin-top:16mm}.sig div{border-top:1px solid #111;width:70mm;padding-top:2mm;font-size:11pt}',
+    xs.map(x => `<div class="c">${st.logo_url ? `<img src="${esc(st.logo_url)}" alt="">` : ''}<h1>${esc(brandOf(sid))}</h1><p>This certifies that</p><div class="n">${esc(x.student_name)}</div><p>has been awarded the rank of</p><div class="b">${esc(grBelt(x.to_belt))}</div>
+      <p>${esc(x.program ? x.program + ', ' : '')}${esc(fmtD(e.on_date))}</p><div class="sig"><div>Chief instructor</div><div>Date</div></div></div>`).join(''));
+}
+function grSheet(eid) {
+  const e = S.gr_events.find(v => v.id === eid), sid = e.school_id, xs = grEntries(eid).filter(x => x.reply !== 'no');
+  const groups = groupBy(xs, x => (x.program || '') + '|' + (x.from_belt || ''));
+  grPrint('Grading sheet', '@page{size:A4;margin:12mm}h1{font-size:18pt;margin:0}h2{font-size:13pt;margin:8mm 0 2mm}p{margin:1mm 0 4mm;color:#444}table{width:100%;border-collapse:collapse;font-size:10pt}th,td{border:1px solid #999;padding:2mm;text-align:left;vertical-align:top}th{background:#eee}td.x{width:16mm}',
+    `<h1>${esc(brandOf(sid))}: ${esc(e.name)}</h1><p>${esc(DAYS[parse(e.on_date).getDay()] + ' ' + fmtD(e.on_date) + ', ' + hm(e.start_time))}${e.place ? ', ' + esc(e.place) : ''}</p>`
+    + Object.entries(groups).map(([k, rows]) => { const [prog, belt] = k.split('|'), cur = (S.ih_curriculum || []).find(c => c.school_id === sid && c.program === prog && c.belt === belt), parts = ((cur && cur.sections) || []).map(s => s.name).filter(Boolean);
+      return `<h2>${esc([prog, (belt || 'No belt') + ' to ' + rows[0].to_belt].filter(Boolean).join(': '))}</h2><table><tr><th>Student</th>${parts.map(p => `<th>${esc(p)}</th>`).join('')}<th>Result</th><th>Notes</th></tr>
+        ${rows.map(x => `<tr><td>${esc(x.student_name)}</td>${parts.map(() => '<td class="x"></td>').join('')}<td class="x"></td><td style="width:45mm"></td></tr>`).join('')}</table>`; }).join(''));
+}
+Object.assign(HUB_ACT, {
+  'gr-tab': el => { S.grTab = el.dataset.v; S.grOpen = null; draw(); },
+  'gr-open': el => { S.grOpen = el.dataset.id; S.grTab = 'gradings'; draw(); scrollTo(0, 0); },
+  'gr-back': () => { S.grOpen = null; draw(); },
+  'gr-prog': el => { S.grProg = el.dataset.v; draw(); },
+  'gr-edit': el => grEdit(el.dataset.school || (S.gr_events.find(x => x.id === el.dataset.id) || {}).school_id, el.dataset.id),
+  'gr-invite': el => grInvite(el.dataset.id),
+  'gr-entry': el => grEntry(el.dataset.id),
+  'gr-msg': el => grMsg(S.gr_entries.find(x => x.id === el.dataset.id), el.dataset.v),
+  'gr-sheet': el => grSheet(el.dataset.id),
+  'gr-certs': el => grCerts(el.dataset.id),
+  'gr-reply': el => busy(el, async () => { await DB.update('gr_entries', { id: el.dataset.id }, { reply: el.dataset.v, replied_at: new Date().toISOString() }); await refresh(); grEntry(el.dataset.id); toast('Saved'); }),
+  'gr-paid': el => busy(el, async () => { await DB.update('gr_entries', { id: el.dataset.id }, { paid_at: new Date().toISOString() }); await refresh(); grEntry(el.dataset.id); toast('Marked paid'); }),
+  'gr-drop': el => busy(el, async () => { const x = S.gr_entries.find(r => r.id === el.dataset.id); if (!confirm(`Take ${x.student_name} off this grading?`)) return;
+    await DB.update('gr_entries', { id: x.id }, { archived: true }); close(); await refresh(); toast('Taken off'); }),
+  'gr-archive': el => busy(el, async () => { if (!confirm('Archive this grading?')) return; await DB.update('gr_events', { id: el.dataset.id }, { archived: true }); S.grOpen = null; await refresh(); toast('Archived'); }),
+  'gr-finish': el => busy(el, async () => { const e = S.gr_events.find(v => v.id === el.dataset.id), up = grEntries(e.id).filter(x => x.result === 'pass' && !x.belt_done);
+    if (!confirm(up.length ? `Move ${plural(up.length, 'student')} up to their new belt and finish the grading?` : 'Finish the grading?')) return;
+    for (const x of up) { if (x.student_id) await DB.update('os_students', { id: x.student_id }, { rank: x.to_belt }); await DB.update('gr_entries', { id: x.id }, { belt_done: true }); }
+    await DB.update('gr_events', { id: e.id }, { status: 'done', done_at: new Date().toISOString() }); await refresh(); toast(up.length ? `${plural(up.length, 'student')} moved up` : 'Finished'); })
+});
+Object.assign(HUB_FORMS, {
+  'gr-cfg': async (f, d) => { const sid = f.dataset.id, cur = ((S.hub_config || []).find(x => x.school_id === sid) || {}).cfg || {};
+    if (d.pay_link && !/^https:\/\//.test(d.pay_link)) throw new Error('The payment page needs to start with https://');
+    if (hasEmoji(d.bring + d.msg_invite + d.msg_pass + d.msg_not_yet)) throw new Error('Take out the emoji: they can’t be saved.');
+    const grading = { ...(cur.grading || {}), fee: d.fee === '' ? null : Math.max(0, Number(d.fee)), nearly: Math.min(99, Math.max(10, Math.round(Number(d.nearly) || 75))), pay_link: d.pay_link, bring: d.bring, msg_invite: d.msg_invite, msg_pass: d.msg_pass, msg_not_yet: d.msg_not_yet };
+    await DB.upsert('hub_config', { school_id: sid, cfg: { ...cur, grading } }, 'school_id'); await refresh(); toast('Grading settings saved'); },
+  'gr-save': async (f, d) => { const sid = f.dataset.school, programs = Object.keys(d).filter(k => k.startsWith('prog_')).map(k => d[k]);
+    if (d.end_time && d.end_time <= d.start_time) throw new Error('The finish time needs to be after the start.');
+    if (hasEmoji(d.name + d.notes)) throw new Error('Take out the emoji: they can’t be saved.');
+    const row = { name: d.name, on_date: d.on_date, start_time: d.start_time.padStart(5, '0'), end_time: d.end_time ? d.end_time.padStart(5, '0') : null, place: d.place || null, fee: d.fee === '' ? null : Math.max(0, Number(d.fee)), programs, notes: d.notes || null };
+    const e = f.dataset.id ? (await DB.update('gr_events', { id: f.dataset.id }, row))[0] : await DB.insert('gr_events', { school_id: sid, ...row });
+    close(); S.grOpen = e.id; S.grTab = 'gradings'; await refresh(); toast(f.dataset.id ? 'Saved' : 'Grading planned'); },
+  'gr-add': async (f, d) => { const e = S.gr_events.find(v => v.id === f.dataset.id), sid = e.school_id, ids = Object.keys(d).filter(k => k.startsWith('k_')).map(k => k.slice(2));
+    if (!ids.length) throw new Error('Tick at least one student.');
+    for (const kid of ids) { const k = S.osStudents.find(x => x.id === kid), r = grReady(sid, k), fam = famOf(k.family_id);
+      const old = (S.gr_entries || []).find(x => x.event_id === e.id && x.student_id === k.id); // taken off before: put them back
+      if (old) { await DB.update('gr_entries', { id: old.id }, { archived: false, from_belt: k.rank || null, to_belt: r.next, classes: r.n }); continue; }
+      await DB.insert('gr_entries', { school_id: sid, event_id: e.id, student_id: k.id, student_name: k.name.replace(/\s*\(sample\)$/, ''), parent_name: famName(fam) || k.parent_name || null,
+        mobile: (fam && fam.mobile) || k.phone || null, email: (fam && fam.email) || k.email || null, program: k.program || null, from_belt: k.rank || null, to_belt: r.next, classes: r.n }); }
+    close(); await refresh(); toast(`${plural(ids.length, 'student')} invited. Send each family their invitation.`); },
+  'gr-result': async (f, d) => { const x = S.gr_entries.find(r => r.id === f.dataset.id);
+    if (hasEmoji((d.result_note || '') + (d.staff_notes || ''))) throw new Error('Take out the emoji: they can’t be saved.');
+    if (x.belt_done) { await DB.update('gr_entries', { id: x.id }, { staff_notes: d.staff_notes || null }); await refresh(); toast('Saved'); return grEntry(x.id); }
+    const scores = {}; f.querySelectorAll('[data-part]').forEach(s => { if (s.value) scores[s.dataset.part] = s.value; });
+    await DB.update('gr_entries', { id: x.id }, { result: d.result || null, scores, result_note: d.result_note || null, staff_notes: d.staff_notes || null, ...(d.result && d.result !== 'absent' && x.reply === 'waiting' ? { reply: 'yes' } : {}) });
+    await refresh(); toast('Saved'); grEntry(x.id); }
+});
+
 // ---------- add-ons: every module a school can add, in one place ----------
 // Schools: what they have (open it) and what they could add (price, and ask MAM). MAM: switch each one on or off per school.
 function vAddons(arg) {
@@ -3863,7 +4095,7 @@ function vAddons(arg) {
 function draw() {
   const [want, arg, arg2] = location.hash.slice(1).split('/');
   const views = isMam() ? { clients: vClients, actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, addons: () => vAddons(arg), school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2) }
-    : { hub: () => vHub(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), lessons: () => vLessons(arg, arg2), addons: () => vAddons(arg), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
+    : { hub: () => vHub(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), lessons: () => vLessons(arg, arg2), grading: () => vGrading(arg, arg2), addons: () => vAddons(arg), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
   views.setup = () => vSetup(arg);
   Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg), practice: vPractice, pcall: () => vPracticeCall(arg) });
   if (isMam()) Object.assign(views, { courses: vCourses, course: () => vCourse(arg), templates: vTemplates, hubadmin: vHubAdmin });

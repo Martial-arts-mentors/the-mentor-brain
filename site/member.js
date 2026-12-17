@@ -9,6 +9,8 @@
   let token = VIEW ? '' : localStorage.getItem(TOK) || '', ME = null, tab = 'home', kidId = localStorage.getItem('mh-kid') || '', kp = null, game = null, F = {};
   const $ = id => document.getElementById(id), app = $('app');
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // A child's own grading page (0027), at the school's own address when it has one.
+  const gradingLink = g => (/^[a-z0-9-]{1,40}$/.test(g.s) && !/^[0-9a-f]{8}-[0-9a-f]{4}-/.test(g.s) ? '/' + g.s + '/grading/' + g.t + (DEMO ? '?demo=1' : '') : '/grading.html?s=' + encodeURIComponent(g.s) + '&t=' + g.t + (DEMO ? '&demo=1' : ''));
   const first = n => String(n || '').replace(/\s*\(sample\)$/, '').split(' ')[0];
   const toast = t => { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3000); };
   const nice = d => d ? new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
@@ -112,9 +114,10 @@
     const q = ME.quest || {};
     if (q.on !== false) h += '<button class="tile play" style="width:100%;margin:0 0 12px" data-go="game"><i>&#9654;</i><b>' + esc(q.name || 'Dojo Quest') + '</b><span>Every class opens ' + (q.per_class || 3) + ' new levels. A new belt opens a new world.</span></button>';
     ME.kids.forEach(k => {
-      const c = k.curr, min = c && c.min_classes, pct = min ? Math.min(100, Math.round(k.total / min * 100)) : null;
+      const c = k.curr, min = c && c.min_classes, n = k.since != null ? k.since : k.total, pct = min ? Math.min(100, Math.round(n / min * 100)) : null, g = k.grading;
       h += '<div class="card"><div class="row between"><b>' + esc(first(k.name)) + (k.belts.length > k.rank_i + 1 ? ': road to ' + esc(beltName(k.belts[k.rank_i + 1])) : '') + '</b><span><span class="belt" style="--bc:' + beltCol(k.rank) + '"></span>' + esc(k.rank || 'No belt yet') + '</span></div>' +
-        (pct != null ? '<div class="bar mt"><i style="width:' + pct + '%"></i></div><p class="sub">' + k.total + ' of at least ' + min + ' classes</p>' : '<p class="sub">' + k.month + ' class' + (k.month === 1 ? '' : 'es') + ' this month · last class ' + esc(ago(k.last_seen).toLowerCase()) + '</p>') +
+        (pct != null ? '<div class="bar mt"><i style="width:' + pct + '%"></i></div><p class="sub">' + n + ' of at least ' + min + ' classes</p>' : '<p class="sub">' + k.month + ' class' + (k.month === 1 ? '' : 'es') + ' this month · last class ' + esc(ago(k.last_seen).toLowerCase()) + '</p>') +
+        (g ? '<p class="sub"><b>Grading for ' + esc(beltName(g.to_belt)) + ':</b> ' + esc(new Date(g.on_date + 'T00:00:00').toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' })) + (g.reply === 'yes' ? ', you’ve said yes' : '') + '. <a href="' + esc(gradingLink(g)) + '">' + (g.reply === 'yes' ? 'See the details' : 'Let us know if they can come') + '</a></p>' : '') +
         '<button class="btn alt sm mt" data-kid-go="' + esc(k.id) + '" data-p="moves">Moves for this belt &rarr;</button></div>';
     });
     const up = upcoming(4);

@@ -115,7 +115,7 @@ Deno.serve(async (req) => {
 
   const [{ data: sch }, { data: setup }, { data: conf }, { data: fam }] = await Promise.all([
     db.from("schools").select("name, status").eq("id", schoolId).single(),
-    db.from("school_setup").select("brand_name, logo_url, colour, programs").eq("school_id", schoolId).maybeSingle(),
+    db.from("school_setup").select("brand_name, logo_url, colour, programs, slug").eq("school_id", schoolId).maybeSingle(),
     db.from("hub_config").select("cfg").eq("school_id", schoolId).maybeSingle(),
     db.from("fd_families").select("id, first_name, last_name, archived").eq("id", famId).single(),
   ]);
@@ -144,6 +144,14 @@ Deno.serve(async (req) => {
       db.from("fd_holds").select("student_ids, start_on, back_on, status").eq("family_id", famId).in("status", ["approved", "signed", "paused", "on_hold"]),
       db.from("mh_requests").select("id, student_id, kind, data, status, created_at").eq("family_id", famId).order("created_at", { ascending: false }).limit(20),
     ]);
+    // Gradings (0027): classes count again from the last grading they passed; an upcoming grading shows with its own page.
+    const { data: grs } = ids.length ? await db.from("gr_entries").select("student_id, event_id, token, reply, to_belt, result").in("student_id", ids).eq("archived", false) : { data: [] as { student_id: string; event_id: string; token: string; reply: string; to_belt: string; result: string | null }[] };
+    const evIds = [...new Set((grs ?? []).map((x) => x.event_id))];
+    const { data: grEv } = evIds.length ? await db.from("gr_events").select("id, name, on_date, start_time, status").in("id", evIds).eq("archived", false) : { data: [] as { id: string; name: string; on_date: string; start_time: string; status: string }[] };
+    const evOf = (id: string) => (grEv ?? []).find((e) => e.id === id);
+    const lastPass = (kid: string) => (grs ?? []).filter((x) => x.student_id === kid && x.result === "pass").map((x) => evOf(x.event_id)?.on_date ?? "").filter(Boolean).sort().pop() ?? "";
+    const nextGrading = (kid: string) => { const x = (grs ?? []).find((r) => r.student_id === kid && !r.result && r.reply !== "no" && evOf(r.event_id)?.status === "planned" && (evOf(r.event_id)?.on_date ?? "") >= ymd(now));
+      const e = x && evOf(x.event_id); return x && e ? { name: e.name, on_date: e.on_date, start_time: e.start_time, to_belt: x.to_belt, reply: x.reply, t: x.token, s: setup?.slug || schoolId } : null; };
     const vid = (v: unknown) => /^https:\/\/\S+$/.test(String(v ?? "")) ? String(v) : null;
     const out = kids.map((k) => {
       const days = (ins ?? []).filter((x) => x.student_id === k.id).map((x) => x.day), r = rankOf(k);
@@ -151,7 +159,7 @@ Deno.serve(async (req) => {
       const h = (holds ?? []).find((x) => (x.student_ids ?? []).includes(k.id) && x.back_on >= ymd(now));
       const save = ((games ?? []).find((g) => g.student_id === k.id)?.save ?? {}) as Record<string, any>;
       return { id: k.id, name: k.name, program: k.program, rank: k.rank, status: k.status, joined_on: k.joined_on, last_seen: k.last_seen || days[0] || null,
-        total: days.length, month: days.filter((d) => d >= month).length, recent: days.slice(0, 12), belts: r.belts, rank_i: r.i,
+        total: days.length, since: (() => { const l = lastPass(k.id); return l ? days.filter((d) => d > l).length : days.length; })(), grading: nextGrading(k.id), month: days.filter((d) => d >= month).length, recent: days.slice(0, 12), belts: r.belts, rank_i: r.i,
         curr: c ? { belt: c.belt, next_belt: c.next_belt, min_classes: c.min_classes,
           sections: ((c.sections ?? []) as { name: string; moves?: { name: string; video?: string }[] }[]).map((s) => ({ name: clean(s.name, 80), moves: (s.moves ?? []).map((m) => ({ name: clean(m.name, 120), video: vid(m.video) })) })).filter((s) => s.moves.length) } : null,
         hold: h ? { start_on: h.start_on, back_on: h.back_on } : null,

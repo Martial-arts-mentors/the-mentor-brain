@@ -54,7 +54,7 @@
 
   // ---------------- demo (this browser only) ----------------
   function local() {
-    const KEY = 'mentor-brain-demo-v16', AS = 'mentor-brain-demo-as';
+    const KEY = 'mentor-brain-demo-v17', AS = 'mentor-brain-demo-as';
     let D = null;
     const save = () => localStorage.setItem(KEY, JSON.stringify(D));
     const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(16).slice(2) + Date.now());
@@ -105,7 +105,7 @@
       }
     }
     // What 0014 does on the front desk and instructor tables: who changed it and when, tokens that never change, defaults.
-    const DESK = ['hub_config', 'fd_families', 'fd_trials', 'fd_terms', 'fd_enrolments', 'fd_holds', 'fd_cancels', 'ih_curriculum', 'ih_staff', 'ih_audits', 'ih_incidents', 'bp_bookings', 'hc_camps', 'hc_bookings', 'pl_lessons'];
+    const DESK = ['hub_config', 'fd_families', 'fd_trials', 'fd_terms', 'fd_enrolments', 'fd_holds', 'fd_cancels', 'ih_curriculum', 'ih_staff', 'ih_audits', 'ih_incidents', 'bp_bookings', 'hc_camps', 'hc_bookings', 'pl_lessons', 'gr_events', 'gr_entries'];
     function deskStamp(t, r, before) {
       const now = new Date().toISOString(), me = meId();
       if (before) {
@@ -113,12 +113,14 @@
         if (before.signed_at && (r.signature !== before.signature || r.signed_name !== before.signed_name || r.signed_at !== before.signed_at)) { Object.assign(r, before); throw new Error('A signed form can’t be changed.'); }
       } else {
         if (!['hub_config', 'ih_staff', 'ih_curriculum'].includes(t)) r.created_by = me; else delete r.created_at;
-        if (['fd_enrolments', 'fd_holds', 'fd_cancels', 'bp_bookings', 'hc_bookings', 'pl_lessons'].includes(t)) r.token = r.token || uid();
+        if (['fd_enrolments', 'fd_holds', 'fd_cancels', 'bp_bookings', 'hc_bookings', 'pl_lessons', 'gr_entries'].includes(t)) r.token = r.token || uid();
         const dflt = { hub_config: { cfg: {} }, fd_families: { factfind: {}, archived: false }, fd_trials: { status: 'booked', rec: {} }, fd_enrolments: { status: 'sent', draft: {}, plan: {}, expires_at: new Date(Date.now() + 30 * 864e5).toISOString() },
           fd_holds: { status: 'pending', within_terms: true }, fd_cancels: { notice_days: 30, early_stop: false }, ih_curriculum: { sections: [], published: false, archived: false }, ih_staff: { onboarding: {}, signoffs: {} },
-          ih_incidents: { status: 'open', parent_told: {}, ambulance: false, hospital: false, child_safety: false, notifiable: false }, ih_audits: { scores: {} }, bp_bookings: { status: 'requested', source: 'online', package: {}, staff_ids: [], checklist: {}, archived: false }, hc_camps: { open: false, archived: false }, pl_lessons: { status: 'booked', source: 'online', lesson: {}, archived: false }, hc_bookings: { status: 'booked', source: 'online', attendance: {}, whole: false, photo_ok: false, archived: false } }[t] || {};
+          ih_incidents: { status: 'open', parent_told: {}, ambulance: false, hospital: false, child_safety: false, notifiable: false }, ih_audits: { scores: {} }, bp_bookings: { status: 'requested', source: 'online', package: {}, staff_ids: [], checklist: {}, archived: false }, hc_camps: { open: false, archived: false }, pl_lessons: { status: 'booked', source: 'online', lesson: {}, archived: false }, gr_events: { status: 'planned', programs: [], archived: false }, gr_entries: { reply: 'waiting', scores: {}, belt_done: false, archived: false }, hc_bookings: { status: 'booked', source: 'online', attendance: {}, whole: false, photo_ok: false, archived: false } }[t] || {};
         Object.entries(dflt).forEach(([k, v]) => { if (r[k] == null) r[k] = v; });
       }
+      // What 0027's guard does: when a result is recorded, who and when.
+      if (t === 'gr_entries' && r.result && (!before || before.result !== r.result)) { r.graded_at = now; r.graded_by = me; }
       if (!['fd_terms', 'ih_audits'].includes(t)) { r.updated_at = now; r.updated_by = me; }
     }
     function stamp(t, r, before) {
@@ -208,6 +210,11 @@
       const rankOf = k => { const pr = (setup.programs || []).find(x => x.name === k.program), belts = ((pr || {}).belts || []).filter(Boolean); return { belts, i: Math.max(0, belts.findIndex(x => x.toLowerCase() === String(k.rank || '').toLowerCase())) }; };
       const days = id => D.os_checkins.filter(c => c.student_id === id).map(c => c.day).sort().reverse();
       const opened = (n, ri) => { const w = Math.max(1, ri + 1); return { worlds: w, levels: Math.min(w * q.per_world, q.start + q.per_class * n) }; };
+      // As mb-member: classes since the last grading passed, and an upcoming grading (0027).
+      const grOf = (kid, ds) => { const ev = id => (D.gr_events || []).find(e => e.id === id && !e.archived), xs = (D.gr_entries || []).filter(x => x.student_id === kid && !x.archived);
+        const last = xs.filter(x => x.result === 'pass').map(x => (ev(x.event_id) || {}).on_date).filter(Boolean).sort().pop() || '';
+        const x = xs.find(r => !r.result && r.reply !== 'no' && (ev(r.event_id) || {}).status === 'planned' && ev(r.event_id).on_date >= ymd(now)), e = x && ev(x.event_id);
+        return { since: last ? ds.filter(d => d > last).length : ds.length, grading: e ? { name: e.name, on_date: e.on_date, start_time: e.start_time, to_belt: x.to_belt, reply: x.reply, t: x.token, s: slugOf(setup) || sid } : null }; };
       if (b.act === 'me') {
         const m1 = ymd(new Date(now.getFullYear(), now.getMonth(), 1));
         return { ok: true, view, today: ymd(now), brand: { name: setup.brand_name || sch.name, logo: setup.logo_url || null, colour: setup.colour || '#1f2937', phone: cfg.contact_phone || null, email: cfg.contact_email || null },
@@ -216,7 +223,7 @@
             const h = (D.fd_holds || []).find(x => (x.student_ids || []).includes(k.id) && ['approved', 'signed', 'paused', 'on_hold'].includes(x.status) && x.back_on >= ymd(now));
             return { id: k.id, name: k.name, program: k.program, rank: k.rank, status: k.status, joined_on: k.joined_on, last_seen: k.last_seen || ds[0] || null, total: ds.length, month: ds.filter(d => d >= m1).length, recent: ds.slice(0, 12),
               belts: r.belts, rank_i: r.i, curr: c ? { belt: c.belt, next_belt: c.next_belt, min_classes: c.min_classes, sections: (c.sections || []).filter(s => (s.moves || []).length).map(s => ({ name: s.name, moves: s.moves.map(m => ({ name: m.name, video: /^https:\/\//.test(m.video || '') ? m.video : null })) })) } : null,
-              hold: h ? { start_on: h.start_on, back_on: h.back_on } : null, game: { save: (D.mh_game.find(g => g.student_id === k.id) || {}).save || {}, open: opened(ds.length, r.i) } }; }),
+              hold: h ? { start_on: h.start_on, back_on: h.back_on } : null, game: { save: (D.mh_game.find(g => g.student_id === k.id) || {}).save || {}, open: opened(ds.length, r.i) }, ...grOf(k.id, ds) }; }),
           classes: cfg.classes || [], notices: cfg.mh_notices || [], abs_reasons: cfg.mh_abs_reasons && cfg.mh_abs_reasons.length ? cfg.mh_abs_reasons : ['Sick', 'Holiday', 'School event', 'Family', 'Other'],
           quest: Object.assign({}, cfg.quest || {}, q), requests: D.mh_requests.filter(r => r.family_id === fam.id).sort((a, c) => c.created_at.localeCompare(a.created_at)).slice(0, 20) };
       }

@@ -17,7 +17,7 @@
   let R = null, S = { type: null, who: '', date: '', slot: null, form: {} };
 
   // ---------- talking to the school ----------
-  const DEMOKEY = 'mentor-brain-demo-v16';
+  const DEMOKEY = 'mentor-brain-demo-v17';
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const p2 = n => String(n).padStart(2, '0'), toMin = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); }, toHM = n => p2(Math.floor(n / 60)) + ':' + p2(n % 60);
   // The starter set, as app.js PL_DEFAULTS and mb-lessons, until the school saves its own.

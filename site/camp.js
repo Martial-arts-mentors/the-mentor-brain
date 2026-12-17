@@ -19,7 +19,7 @@
   let R = null, S = { camp: null, days: [], kids: [{}], form: {} };
 
   // ---------- talking to the school ----------
-  const DEMOKEY = 'mentor-brain-demo-v16';
+  const DEMOKEY = 'mentor-brain-demo-v17';
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const RULES = 'Drop off from 15 minutes before the start, and pick up by 15 minutes after the finish.\nPack a lunch, two snacks and a water bottle. We are a nut-free space.\nWear comfortable clothes. No shoes on the mats.\nOnly you and the people you list can collect your child. We will ask for ID if we do not know them.\nTell us about any medical needs or allergies before the first day.\nPlease pay in full before the camp starts.';
   function demoCall(b) {

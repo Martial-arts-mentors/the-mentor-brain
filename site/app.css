@@ -447,3 +447,30 @@ label.ck{display:inline-block}
 /* super admin: inside a school as its owner */
 .superbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;background:#2a1f05;border:1px solid #a16207;color:#fde68a;border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:14px}
 .superbar select{max-width:220px}
+/* getting started guide */
+.gnudge{display:flex;gap:16px;align-items:center;background:var(--brand-soft);border:1px solid var(--lime);border-radius:14px;padding:14px 16px;margin-bottom:16px;color:inherit;text-decoration:none}
+.gnudge .grow{display:flex;flex-direction:column;gap:6px}.gnudge .grow>span{color:var(--ink-3);font-size:14px}
+.gtop{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.gready{border-color:var(--lime);background:var(--brand-soft);margin-bottom:14px}
+.guide{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.gstep{border:1px solid var(--line);border-radius:14px;background:var(--card,#141414);overflow:hidden}
+.gstep.open{border-color:var(--lime)}
+.ghead{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:14px;align-items:center;width:100%;padding:14px 16px}
+.ghead:focus-visible{outline:2px solid var(--lime);outline-offset:-2px}
+.ghead .grow{display:flex;flex-direction:column;gap:2px}.ghead .grow span{color:var(--ink-3);font-size:14px}
+.gnum{flex:0 0 32px;height:32px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line-2);font-weight:700}
+.gstep.done .gnum{background:var(--lime);color:var(--brand-ink);border-color:var(--lime)}
+.gstep.done:not(.open) .ghead b{color:var(--ink-3)}
+.gbody{padding:4px 16px 18px;border-top:1px solid var(--line)}
+.gbody>form,.gbody>div{margin-top:14px}
+.glogo{display:flex;gap:16px;align-items:center}
+.gpic{width:84px;height:84px;border-radius:14px;border:1px dashed var(--line-2);display:grid;place-items:center;overflow:hidden;color:var(--ink-3);font-size:13px;flex:0 0 auto}
+.gpic img{width:100%;height:100%;object-fit:contain}
+.gswatch{display:flex;flex-wrap:wrap;gap:10px}
+.gswatch label{position:relative;cursor:pointer}.gswatch input[type=radio]{position:absolute;opacity:0}
+.gswatch span{display:block;width:36px;height:36px;border-radius:50%;border:2px solid transparent;box-shadow:0 0 0 1px var(--line-2)}
+.gswatch input:checked+span{border-color:#fff;box-shadow:0 0 0 2px var(--lime)}
+.gswatch input:focus-visible+span{outline:2px solid var(--lime);outline-offset:2px}
+.gcustom input{width:36px;height:36px;border-radius:50%;padding:0;border:1px solid var(--line-2);background:none;cursor:pointer}
+.gadd{border:1px solid var(--line);border-radius:12px;padding:14px}
+@media (max-width:640px){.ghead{padding:12px}.gbody{padding:4px 12px 14px}.glogo{align-items:flex-start}}

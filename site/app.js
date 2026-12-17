@@ -1325,7 +1325,7 @@ const KIND = { lesson: 'lesson plans', script: 'scripts', check: 'checklist' };
 const BELTS = ['White', 'Yellow', 'Orange', 'Green', 'Blue', 'Purple', 'Brown', 'Red', 'Black'];
 const HELP = {
   hub: 'Your MAM Hub. The middle is what you get with Business Mastery. Lit modules are switched on for your school; open them from here. The rest are upgrades: tap one to see what it does.',
-  setup: 'About 20 minutes. Your school’s name and colours, your programs and belt ranks, your staff, then send each of them an invite. You can change any of it later.',
+  setup: 'A short list of jobs to get your school ready, about 20 minutes all up. Each one ticks itself off once it’s done, wherever you did it. Do them in any order, skip any for later, and change anything afterwards.',
   ihub: 'Lesson plans with a monthly theme, your curriculum for every program and belt, the training path with each instructor’s onboarding, sign-offs, class audits and checks, safety and incident reports, and each instructor’s weekly scorecard. The owner sets the lists and wording in Settings.',
   ahub: 'The front desk end to end: what needs doing today, enquiries with a fact-find and trial booking from your timetable, follow-up calls, digital enrolment the family signs on their phone, holds and cancellations with saves and signing, and a card for every family. Plus your scripts, training and scorecard. The owner sets the timetable, memberships, terms, rules and wording in Settings.',
   plans: 'Start a free trial or change your plan. Payment happens on Stripe’s own page, and you can cancel from Manage billing at any time.'
@@ -1391,7 +1391,7 @@ function vHub(arg) {
   const by = t => S.hubSys.filter(h => h.active && h.tier === t);
   const brain = S.hubSys.find(h => h.key === 'hub');
   return head('My Hub', esc(brandOf(sid)), `${schoolSwitch(list, sid, 'hub')}${owner ? `<a class="btn" href="#plans/${sid}">Plans and billing</a>` : ''}${helpBtn('hub')}`) +
-    (owner && (!st || !st.done_at) ? `<div class="nudge row between"><span>Finish setting up your school: step ${st ? st.step : 1} of 6. About 20 minutes all up.</span><a class="btn pri" href="#setup/${sid}">${st && st.step > 1 ? 'Carry on' : 'Start setup'}</a></div>` : '') + quickBanner(sid) +
+    (owner ? guideNudge(sid) : '') + quickBanner(sid) +
     `<div class="hubmap">
       <div class="hrow core">${[...by('core'), ...by('included').filter(h => h.key !== 'hub')].map(node).join('')}</div>
       <div class="hbrain"><a class="brain" href="#school"><img src="img/icon.svg" alt=""><b>MAM Hub</b><span>${esc(brain ? brain.blurb : '')}</span><em>Included with Business Mastery</em></a>
@@ -1423,44 +1423,175 @@ function trainedCard(sid) {
     <tbody>${team.map(x => `<tr><td>${esc(x.p.name)}</td><td>${esc(SROLE[x.role])}</td>${cs.map(c => cell(x.p, c)).join('')}</tr>`).join('')}</tbody></table></div></div>`;
 }
 
-// ---------- setup wizard ----------
-const STEPS = ['Your school', 'Programs', 'Belt ranks', 'Staff', 'Invites', 'Your plan'];
+// ---------- getting started: one page, a short list of jobs, each done in place ----------
+// Done is worked out from the school's real data, so a job ticks itself off wherever it was done (here or in Settings).
+const SWATCH = ['#d4f53c', '#e11d48', '#f97316', '#eab308', '#16a34a', '#0ea5e9', '#2563eb', '#7c3aed', '#111827'];
+function guideTasks(sid) {
+  const st = setupOf(sid) || {}, c = cfgOf(sid), progs = st.programs || [], admin = hasSys(sid, 'admin_hub');
+  const live = subsOf(sid).some(b => ['active', 'trialing', 'past_due'].includes(b.status)), mods = Object.keys(QUICK).filter(k => hasSys(sid, k));
+  return [
+    { k: 'school', t: 'Your school', why: 'Name, logo, colour, web address and contact details. Families see these on everything.', mins: 3, done: !!(st.brand_name && st.slug && (c.contact_phone || c.contact_email)) },
+    { k: 'programs', t: 'Programs and belts', why: 'What you teach, who it’s for, and the belt order.', mins: 4, done: progs.length > 0 && progs.every(p => (p.belts || []).length) },
+    admin && { k: 'timetable', t: 'Timetable', why: 'Your classes, so trial bookings and recommendations offer real times.', mins: 3, done: (c.classes || []).length > 0 },
+    admin && { k: 'prices', t: 'Memberships and prices', why: 'What families pick when they join.', mins: 2, done: (c.memberships || []).length > 0 },
+    admin && { k: 'terms', t: 'Your terms', why: 'What families read and sign when they join. MAM’s starter terms are ready to change.', mins: 3, done: !!latestTerms(sid) },
+    admin && { k: 'payments', t: 'Payments', why: 'Where families go to set up their payments after they sign.', mins: 1, done: !!c.billing_link },
+    { k: 'team', t: 'Your team', why: 'Add your instructors and front desk, then send each an invite.', mins: 3, done: teamOf(sid).length > 1 },
+    mods.length && { k: 'hubs', t: 'Switch on your hubs', why: 'MAM’s lesson plans, scripts, checklists and targets, ready in one tap.', mins: 1, done: mods.every(k => quickDone(sid, k)) },
+    S.plans.length && { k: 'plan', t: 'Your plan', why: 'Choose or check your MAM plan.', mins: 1, done: live },
+  ].filter(Boolean);
+}
+const guideNext = (sid, after) => { const T = guideTasks(sid), i = T.findIndex(x => x.k === after); return (T.slice(i + 1).find(x => !x.done) || T.find(x => !x.done) || {}).k || null; };
+function guideNudge(sid) {
+  const st = setupOf(sid); if (st && st.done_at) return '';
+  const T = guideTasks(sid), n = T.filter(x => x.done).length;
+  return `<a class="gnudge" href="#setup/${sid}"><span class="grow"><b>Get your school ready</b><span>${n} of ${T.length} done · about ${T.filter(x => !x.done).reduce((a, x) => a + x.mins, 0)} minutes left</span>${bar(Math.round(n / T.length * 100))}</span><span class="btn pri">${n ? 'Carry on' : 'Start'}</span></a>`;
+}
+const STARTER_TERMS = (c, name) => `These are the terms of your membership with ${name}. Please read them before you sign.
+
+1. Your membership
+Your membership starts on the date on your enrolment and continues each week until you cancel.
+
+2. Payments
+Fees are paid by regular payment through ${c.billing_name || 'our billing provider'}. If a payment doesn’t go through, we’ll contact you to sort it out.
+
+3. Cancelling
+To cancel, give us ${c.notice_days || 30} days’ notice. Payments continue during the notice period, and you’re welcome to keep training until it ends.
+
+4. Holds
+If you’re sick or injured, you can pause your membership for up to ${c.hold_max_weeks || 8} weeks. We may ask for a medical certificate. Other holds need our approval.
+
+5. Uniform and equipment
+Your uniform and any equipment are yours to keep. If you leave within ${c.uniform_months || 6} months of joining, any uniform balance still owing is due.
+
+6. Health and safety
+Martial arts is a physical activity and there is a risk of injury. Tell us about any medical condition, allergy or injury before training, and follow your instructor’s directions.
+
+7. Behaviour
+Treat everyone at the school with respect. We may end a membership for serious or repeated poor behaviour.
+
+8. Photos and video
+We only use photos or video of you or your child for our school if you’ve said yes on your enrolment.
+
+9. Your details
+We keep your details to run your membership. We never sell them.
+
+10. Changes
+We’ll give you at least 30 days’ notice of any change to fees or these terms.`;
 function vSetup(sid) {
   const s = S._s[sid];
-  if (!s || !leads(sid)) return head('Setup', '', '', ['hub', 'My Hub']) + '<div class="card"><p>Only the school’s owner can set it up.</p></div>';
-  const st = setupOf(sid) || { school_id: sid, brand_name: s.name, colour: '#d4f53c', programs: [], step: 1 };
-  const n = Math.min(6, Math.max(1, Number(S.setupStep || (st.done_at ? 1 : st.step) || 1)));
-  const progs = st.programs || [];
-  const dots = `<ol class="steps">${STEPS.map((t, i) => `<li class="${i + 1 === n ? 'on' : i + 1 < (st.step || 1) || st.done_at ? 'done' : ''}"><button data-act="setup-go" data-n="${i + 1}">${i + 1}. ${t}</button></li>`).join('')}</ol>`;
-  const nav = (label = 'Save and carry on') => `<div class="row"><button class="btn pri" type="submit">${label}</button>${n > 1 ? `<button class="btn" type="button" data-act="setup-go" data-n="${n - 1}">Back</button>` : ''}</div>`;
-  let body = '';
-  if (n === 1) body = `<form data-form="setup1" data-id="${sid}" class="stack">
-      <label>Your school’s name, as your staff see it<input name="brand_name" required maxlength="120" value="${esc(st.brand_name || s.name)}"></label>
-      <label>Logo (a link to the image, starting with https://)<input name="logo_url" type="url" value="${esc(st.logo_url || '')}" placeholder="https://"></label>
-      <label>Your colour<input name="colour" type="color" value="${esc(st.colour || '#d4f53c')}"></label>${nav()}</form>`;
-  if (n === 2) body = `<form data-form="setup2" data-id="${sid}" class="stack"><p class="muted small">Each program you run, and the ages it’s for. Leave rows empty if you don’t need them.</p>
-      ${[...progs, ...Array(Math.max(2, 8 - progs.length)).fill({})].slice(0, 8).map((p, i) => `<div class="two"><label>Program ${i + 1}<input name="name${i}" value="${esc(p.name || '')}" placeholder="${['Little Dragons', 'Kids Karate', 'Teens', 'Adults'][i] || ''}"></label>
-        <label>Ages<input name="ages${i}" value="${esc(p.ages || '')}" placeholder="${['3 to 5', '6 to 12', '13 to 17', '18+'][i] || ''}"></label></div>`).join('')}${nav()}</form>`;
-  if (n === 3) body = progs.length ? `<form data-form="setup3" data-id="${sid}" class="stack"><p class="muted small">One rank per line, lowest first.</p>
-      ${progs.map((p, i) => `<label>${esc(p.name)}<textarea name="belts${i}" rows="5">${esc((p.belts || []).join('\n'))}</textarea></label>
-        <div><button class="link" type="button" data-act="setup-belts" data-i="${i}">Use a common set</button></div>`).join('')}${nav()}</form>`
-    : `<p>Add your programs first.</p><button class="btn pri" data-act="setup-go" data-n="2">Back to programs</button>`;
-  if (n === 4) body = `<div class="stack"><div class="list">${teamOf(sid).map(x => `<div class="item"><span class="grow"><span class="t">${esc(x.p.name)}</span><span class="s">${esc([x.p.email, x.p.mobile].filter(Boolean).join(' · '))}</span></span>${pill(SROLE[x.role])}
-        ${x.role !== 'owner' && x.p.id !== S.me.id ? `<button class="link" data-act="staff-remove" data-school="${sid}" data-person="${x.p.id}">Take off</button>` : ''}</div>`).join('')}</div>
-      <form data-form="staff" data-id="${sid}" class="stack card"><h3>Add someone</h3><div class="two"><label>Name<input name="name" required></label><label>Role<select name="role">${opts({ instructor: 'Instructor', desk: 'Front desk', admin: 'Admin (can change everything)' }, 'instructor')}</select></label></div>
-        <div class="two"><label>Email (they sign in with it)<input name="email" type="email" required></label><label>Mobile<input name="mobile" type="tel"></label></div>
-        <div><button class="btn" type="submit">Add to the team</button></div></form>
-      <div class="row"><button class="btn pri" data-act="setup-next" data-id="${sid}" data-n="5">Carry on to invites</button><button class="btn" data-act="setup-go" data-n="3">Back</button></div></div>`;
-  if (n === 5) { const staff = teamOf(sid).filter(x => x.p.id !== S.me.id);
-    body = `<div class="stack"><p class="muted small">Send each person their invite from your own phone or email. They sign in with the email you added.</p>
-      <div class="list">${staff.map(x => { const msg = inviteText(sid, x.p); return `<div class="item"><span class="grow"><span class="t">${esc(x.p.name)}</span><span class="s">${esc(SROLE[x.role])} · ${esc(x.p.email)}</span></span>
-        ${x.p.mobile ? `<a class="btn sm" href="sms:${esc(x.p.mobile.replace(/[^\d+]/g, ''))}?&body=${encodeURIComponent(msg)}">Text invite</a>` : ''}
-        <a class="btn sm" href="mailto:${esc(x.p.email)}?subject=${encodeURIComponent('You’re on the team at ' + brandOf(sid))}&body=${encodeURIComponent(msg)}">Email invite</a>
-        <button class="btn sm" data-act="copy" data-text="${esc(msg)}">Copy</button></div>`; }).join('') || '<div class="empty">Add your staff first.</div>'}</div>
-      <div class="row"><button class="btn pri" data-act="setup-next" data-id="${sid}" data-n="6">Carry on</button><button class="btn" data-act="setup-go" data-n="4">Back</button></div></div>`; }
-  if (n === 6) body = `<div class="stack">${plansList(sid)}<div class="row"><button class="btn pri" data-act="setup-finish" data-id="${sid}">Finish setup</button><button class="btn" data-act="setup-go" data-n="5">Back</button></div></div>`;
-  return head('Set up your school', esc(brandOf(sid)), helpBtn('setup'), ['hub', 'My Hub']) + `<div class="card stack">${dots}<h2>${n}. ${STEPS[n - 1]}</h2>${body}</div>`;
+  if (!s || !leads(sid)) return head('Get your school ready', '', '', ['hub', 'My Hub']) + '<div class="card"><p>Only the school’s owner can set it up.</p></div>';
+  const T = guideTasks(sid), n = T.filter(x => x.done).length, st = setupOf(sid) || {};
+  if (!T.some(x => x.k === S.guideOpen)) S.guideOpen = (T.find(x => !x.done) || {}).k || null;
+  const left = T.filter(x => !x.done).reduce((a, x) => a + x.mins, 0);
+  const top = n === T.length
+    ? `<div class="card gready"><h2>You’re ready</h2><p>Everything’s set up. Change any of it later in setup or the Admin Hub’s Settings.</p>
+        <div class="row">${hasSys(sid, 'admin_hub') ? `<a class="btn pri" href="#ahub/${sid}">Open the Admin Hub</a><button class="btn" data-act="copy" data-text="${esc(joinLink('', null, sid))}">Copy your joining form link</button>` : ''}<a class="btn" href="#hub/${sid}">My Hub</a></div></div>`
+    : `<div class="card gtop"><div class="row between"><b>${n} of ${T.length} done</b><span class="muted small">About ${left} minutes left. Everything saves as you go.</span></div>${bar(Math.round(n / T.length * 100))}</div>`;
+  return head('Get your school ready', esc(brandOf(sid)), helpBtn('setup'), ['hub', 'My Hub']) + top +
+    `<ol class="guide">${T.map((x, i) => { const open = x.k === S.guideOpen;
+      return `<li class="gstep${x.done ? ' done' : ''}${open ? ' open' : ''}"><button class="ghead" data-act="guide-open" data-k="${x.k}" aria-expanded="${open}">
+        <span class="gnum">${x.done ? '✓' : i + 1}</span><span class="grow"><b>${esc(x.t)}</b><span>${esc(x.done && !open ? 'Done' : x.why)}</span></span><span class="muted small">${x.done ? 'Change' : x.mins + ' min'}</span></button>
+        ${open ? `<div class="gbody">${guideBody(sid, x.k)}</div>` : ''}</li>`; }).join('')}</ol>`;
 }
+function guideBody(sid, k) {
+  const st = setupOf(sid) || {}, s = S._s[sid], c = cfgOf(sid), progs = st.programs || [];
+  const foot = (label = 'Save and carry on') => `<div class="row"><button class="btn pri" type="submit">${label}</button><button class="btn" type="button" data-act="guide-skip" data-k="${k}">Do this later</button></div>`;
+  const form = (body, label) => `<form class="stack" data-form="guide" data-step="${k}" data-id="${sid}" data-sec="${k}">${body}${foot(label)}</form>`;
+  const inp = (n, label, val, type = 'text', ph = '') => `<label>${esc(label)}<input name="${n}" type="${type}" value="${esc(val ?? '')}" placeholder="${esc(ph)}"></label>`;
+  if (k === 'school') { const col = st.colour || '#d4f53c';
+    return form(`${inp('brand_name', 'Your school’s name, as families see it', st.brand_name || s.name)}
+      <div class="glogo"><div class="gpic" data-logo-pic>${st.logo_url ? `<img src="${esc(st.logo_url)}" alt="">` : '<span>Logo</span>'}</div>
+        <div class="stack"><label class="btn">Upload your logo<input type="file" accept="image/png,image/jpeg,image/webp" data-logo hidden></label><input type="hidden" name="logo_url" value="${esc(st.logo_url || '')}">
+        <small class="muted">A PNG or JPG. Square works best.</small></div></div>
+      <div><p class="hf-q">Your colour</p><div class="gswatch">${SWATCH.map(x => `<label><input type="radio" name="colour" value="${x}"${x === col ? ' checked' : ''}><span style="background:${x}"></span></label>`).join('')}
+        <label class="gcustom" title="Any colour"><input type="color" name="colour_pick" value="${esc(col)}"></label></div></div>
+      <label>Your web address<div class="se-url"><span>${esc(siteRoot())}</span><input name="slug" value="${esc(slugOf(sid) || '')}" placeholder="yourschool" maxlength="40" autocapitalize="off" spellcheck="false"></div>
+        <small class="muted">Your member app and joining form live here. Lower-case letters, numbers and dashes.</small></label>
+      <div class="two">${inp('contact_phone', 'Phone families call', c.contact_phone, 'tel', '07 0000 0000')}${inp('contact_email', 'Email families write to', c.contact_email, 'email', 'hello@yourschool.com')}</div>`); }
+  if (k === 'programs') return form(`<p class="muted small">One row for each program you run. Put the belts in order, lowest first, one per line.</p>
+      ${seRows('programs', [['name', 'Program', 'text', 'e.g. Kids Karate', 'm'], ['ages', 'Ages', 'text', 'e.g. 6 to 12', 's'], ['belts', 'Belts, lowest first', 'long', 'White\nYellow\nOrange', 'w']],
+        progs.length ? progs.map(p => ({ ...p, belts: (p.belts || []).join('\n') })) : [{}], 'Add a program')}
+      <div><button type="button" class="link" data-act="guide-belts">Fill empty belt lists with a common set (${esc(BELTS.join(', '))})</button></div>`);
+  if (k === 'timetable') return form(`${seRows('classes', [['day', 'Day', 'day', '', 's'], ['time', 'Start', 'time', '', 's'], ['name', 'Class', 'text', 'e.g. Kids Karate 6-12', 'w'], ['cap', 'Places', 'number', '20', 's']],
+      (c.classes || []).length ? [...c.classes] : [{ day: 'Mon' }], 'Add a class')}
+      ${progs.length ? `<p class="muted small">Tip: put the program in the class name (${esc(progs.map(p => p.name).join(', '))}) so recommendations suggest the right classes.</p>` : ''}`);
+  if (k === 'prices') return form(`${seRows('memberships', [['name', 'Membership', 'text', 'e.g. Twice a week', 'w'], ['weekly', 'Weekly price ($)', 'number', '45', 's'], ['startup', 'Start-up cost ($)', 'number', '99', 's']],
+      (c.memberships || []).length ? c.memberships : [{}], 'Add a membership')}<p class="muted small">Prices include GST. Offers and the rest are in the Admin Hub’s Settings.</p>`);
+  if (k === 'terms') { const t = latestTerms(sid);
+    return form(`${t ? '' : '<p class="note small">MAM’s starter terms, filled in with your notice and hold rules. Read them and change anything that doesn’t match how your school works. They aren’t legal advice.</p>'}
+      <textarea name="body" rows="18">${esc(t ? t.body : STARTER_TERMS(c, brandOf(sid) || s.name))}</textarea><small class="muted">Saving makes a new version; anyone who signed keeps the version they signed.</small>`, t ? 'Save as a new version' : 'Use these terms'); }
+  if (k === 'payments') return form(`<p class="muted small">MAM Hub never takes card or bank details. After a family signs, they go to your billing provider’s own sign-up page.</p>
+      <div class="two">${inp('billing_name', 'Your billing provider', c.billing_name, 'text', 'e.g. the company that collects your direct debits')}${inp('billing_link', 'Their sign-up page for new families', c.billing_link, 'url', 'https://')}</div>`);
+  if (k === 'team') { const staff = teamOf(sid);
+    return `<div class="stack"><div class="list">${staff.map(x => { const msg = inviteText(sid, x.p), me = x.p.id === S.me.id; return `<div class="item"><span class="grow"><span class="t">${esc(x.p.name)}${me ? ' (you)' : ''}</span><span class="s">${esc(SROLE[x.role])} · ${esc(x.p.email)}${x.p.user_id || me ? '' : ' · not signed in yet'}</span></span>
+        ${me ? '' : `${x.p.mobile ? `<a class="btn sm" href="sms:${esc(x.p.mobile.replace(/[^\d+]/g, ''))}?&body=${encodeURIComponent(msg)}">Text invite</a>` : ''}<a class="btn sm" href="mailto:${esc(x.p.email)}?subject=${encodeURIComponent('You’re on the team at ' + brandOf(sid))}&body=${encodeURIComponent(msg)}">Email invite</a>
+        ${x.role !== 'owner' ? `<button class="link" data-act="staff-remove" data-school="${sid}" data-person="${x.p.id}">Take off</button>` : ''}`}</div>`; }).join('')}</div>
+      <form data-form="staff" data-id="${sid}" class="stack gadd"><b>Add someone</b><div class="two"><label>Name<input name="name" required></label><label>Role<select name="role">${opts({ instructor: 'Instructor', desk: 'Front desk', admin: 'Admin (can change everything)' }, 'instructor')}</select></label></div>
+        <div class="two"><label>Email (they sign in with it)<input name="email" type="email" required></label><label>Mobile (for a text invite)<input name="mobile" type="tel"></label></div><div><button class="btn" type="submit">Add to the team</button></div></form>
+      <div class="row"><button class="btn pri" data-act="guide-skip" data-k="team">${staff.length > 1 ? 'Done, carry on' : 'Do this later'}</button></div></div>`; }
+  if (k === 'hubs') return `<div class="stack">${Object.keys(QUICK).filter(x => hasSys(sid, x)).map(x => `<div class="item"><span class="grow"><span class="t">${esc(sysName(x))}</span><span class="s">${esc(QUICK[x].what.split('. ')[0])}.</span></span>
+      ${quickDone(sid, x) ? pill('Set up', 'ok') : `<button class="btn sm pri" data-act="quick-all" data-school="${sid}" data-k="${x}" data-guide="1">Use MAM’s defaults</button><a class="btn sm" href="#quick/${sid}/${x}">Choose myself</a>`}</div>`).join('')}
+      <div class="row"><button class="btn" data-act="guide-skip" data-k="hubs">Do this later</button></div></div>`;
+  if (k === 'plan') return `<div class="stack">${plansList(sid)}<div class="row"><button class="btn" data-act="guide-skip" data-k="plan">Carry on</button></div></div>`;
+  return '';
+}
+// Saving a job: the same rules as Settings, then on to the next job.
+async function saveGuide(f, d) {
+  const sid = f.dataset.id, k = f.dataset.step, st = setupOf(sid), base = st ? {} : { brand_name: (S._s[sid] || {}).name };
+  if (k === 'school') {
+    if (!d.brand_name) throw new Error('Add your school’s name.');
+    const slug = (d.slug || '').trim().toLowerCase();
+    if (!/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/.test(slug)) throw new Error('Your web address needs 2 to 40 lower-case letters, numbers or dashes.');
+    if (SLUG_NO.includes(slug)) throw new Error(`“${slug}” is kept for the app. Try another address.`);
+    if (!d.contact_phone && !d.contact_email) throw new Error('Add a phone or email families can reach you on.');
+    if (slugOf(sid) && slug !== slugOf(sid) && !confirm(`Change your address to ${siteRoot()}${slug}? The old address stops working.`)) return;
+    const colour = /^#[0-9a-f]{6}$/i.test(d.colour || '') ? d.colour : '#d4f53c';
+    try { await DB.upsert('school_setup', { school_id: sid, ...base, brand_name: d.brand_name.slice(0, 120), colour, logo_url: d.logo_url || null, slug }, 'school_id'); }
+    catch (e) { throw new Error(/duplicate|unique|23505/i.test(String(e.message || e)) ? 'Another school has that web address. Try another.' : (e.message || String(e))); }
+    const cur = ((S.hub_config || []).find(x => x.school_id === sid) || {}).cfg || {};
+    await DB.upsert('hub_config', { school_id: sid, cfg: { ...cur, contact_phone: d.contact_phone || '', contact_email: d.contact_email || '' } }, 'school_id');
+  } else if (k === 'programs') {
+    const old = (st || {}).programs || [], rows = seRead(f, 'programs').filter(r => r.name);
+    if (!rows.length) throw new Error('Add at least one program.');
+    if (rows.length > 20) throw new Error('Up to 20 programs.');
+    const programs = rows.map(r => ({ ...(old.find(o => o.name === r.name) || {}), name: r.name.slice(0, 80), ages: r.ages, belts: r.belts.split(/\n|,/).map(x => x.trim()).filter(Boolean).slice(0, 30) }));
+    await DB.upsert('school_setup', { school_id: sid, ...base, programs }, 'school_id');
+  } else if (k === 'terms') {
+    const t = latestTerms(sid), body = (d.body || '').trim();
+    if (body.length < 50) throw new Error('Add your terms.');
+    if (!t || t.body !== body) await DB.insert('fd_terms', { school_id: sid, version: t ? t.version + 1 : 1, body });
+  } else {
+    if (k === 'timetable' && !seRead(f, 'classes').some(r => r.time || r.name)) throw new Error('Add at least one class.');
+    if (k === 'prices' && !seRead(f, 'memberships').some(r => r.name)) throw new Error('Add at least one membership.');
+    if (k === 'payments' && !d.billing_link) throw new Error('Add the sign-up page link.');
+    await saveSetSec(f); // timetable, memberships and payments save exactly as in Settings
+  }
+  await refresh(); await guideOn(sid, k);
+}
+async function guideOn(sid, k) {
+  const T = guideTasks(sid), st = setupOf(sid);
+  if (T.every(x => x.done) && st && !st.done_at) { await DB.upsert('school_setup', { school_id: sid, done_at: new Date().toISOString() }, 'school_id'); await refresh(); }
+  S.guideOpen = guideNext(sid, k); if (location.hash !== '#setup/' + sid) go('setup/' + sid); else draw();
+  window.scrollTo(0, 0); toast(T.every(x => x.done) ? 'All done. Your school is ready.' : 'Saved');
+}
+// The logo: made at most 512 pixels across, then stored in the school's own folder.
+document.addEventListener('change', async e => {
+  const el = e.target; if (!el.matches || !el.matches('input[data-logo]')) return;
+  const file = el.files && el.files[0], f = el.closest('form'); if (!file || !f) return;
+  try {
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error('Use a PNG or JPG picture.');
+    const img = await createImageBitmap(file), k = Math.min(1, 512 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+    cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+    if (blob.size > 1048576) throw new Error('That picture is too big. Try a smaller one.');
+    const url = await DB.upload('logos', `${f.dataset.id}/logo-${Date.now()}.png`, blob);
+    f.elements.logo_url.value = url; f.querySelector('[data-logo-pic]').innerHTML = `<img src="${esc(url)}" alt="">`; toast('Logo added. Save to keep it.');
+  } catch (err) { toast(err.message || 'Couldn’t add the logo'); }
+});
+// Picking any colour selects it.
+document.addEventListener('input', e => { if (e.target.name === 'colour_pick') { const f = e.target.form, r = [...f.querySelectorAll('[name=colour]')]; r.forEach(x => { x.checked = false; });
+  let c = f.querySelector('[name=colour][data-custom]'); if (!c) { c = document.createElement('input'); c.type = 'radio'; c.name = 'colour'; c.hidden = true; c.dataset.custom = '1'; f.appendChild(c); } c.value = e.target.value; c.checked = true; } });
 const inviteText = (sid, p) => `Hi ${p.name.split(' ')[0]}, ${S.me.name.split(' ')[0]} has added you to ${brandOf(sid)} on MAM Hub. Sign in with ${p.email} at ${location.origin}${location.pathname}`;
 
 // ---------- plans ----------
@@ -1570,7 +1701,7 @@ function scoreTab(sid, hub) {
       ${hub === 'admin' ? `<p class="muted small">Industry benchmark: ${BENCH}% of leads book a trial, ${BENCH}% of trials come, ${BENCH}% of those join.</p>` : ''}` : '<div class="empty">No weeks yet.</div>'}</div>`;
 }
 function teamTab(sid) {
-  return trainedCard(sid) + `<div class="card stack gap-top"><div class="row between"><h2>Team</h2><button class="btn sm" data-act="setup-go" data-school="${sid}" data-n="4">Add or invite staff</button></div>
+  return trainedCard(sid) + `<div class="card stack gap-top"><div class="row between"><h2>Team</h2><button class="btn sm" data-act="guide-open" data-k="team" data-school="${sid}">Add or invite staff</button></div>
     <div class="list">${teamOf(sid).map(x => { const last = S.hkpis.filter(k => k.school_id === sid && k.person_id === x.p.id).map(k => k.week_start).sort().pop(); return `<div class="item"><span class="grow"><span class="t">${esc(x.p.name)}</span><span class="s">${esc(SROLE[x.role])}${last ? ' · last scorecard ' + esc(fmtShort(last)) : ''}</span></span></div>`; }).join('')}</div></div>`;
 }
 function itemForm(it) {
@@ -1616,7 +1747,7 @@ function vHubAdmin() {
 }
 function sysCard(sid) {
   const now = S.sysNow[sid] || {}, st = setupOf(sid), adm = isMamAdmin();
-  return `<div class="card stack"><div class="row between"><h2>Hub modules</h2><span class="muted small">${st ? (st.done_at ? 'Setup finished ' + esc(ago(st.done_at)) : 'Setup at step ' + st.step + ' of 6') : 'Setup not started'}</span></div>
+  return `<div class="card stack"><div class="row between"><h2>Hub modules</h2><span class="muted small">${st ? (st.done_at ? 'Setup finished ' + esc(ago(st.done_at)) : 'Getting started') : 'Setup not started'}</span></div>
     <div class="list">${S.hubSys.filter(h => h.active).map(h => { const x = now[h.key] || {}, asked = S.sysReq.find(r => r.school_id === sid && r.system_key === h.key && r.status === 'open');
       const notSet = x.has && QUICK[h.key] && !quickDone(sid, h.key);
       return `<div class="item"><span class="grow"><span class="t">${esc(h.name)}</span><span class="s">${esc(TIER[h.tier])}${x.why ? ' · ' + esc(x.why) : ''}${asked ? ' · asked about it' : ''}${notSet ? ' · not set up by the school yet' : ''}</span></span>${notSet ? pill('Not set up', 'warn') : ''}
@@ -1664,10 +1795,9 @@ const HUB_ACT = {
   }),
   targets: el => targetsForm(el.dataset.id, el.dataset.hub),
   copy: el => { navigator.clipboard.writeText(el.dataset.text).then(() => toast('Copied'), () => toast('Couldn’t copy')); },
-  'setup-go': el => { S.setupStep = Number(el.dataset.n); if (el.dataset.school) go('setup/' + el.dataset.school); else draw(); },
-  'setup-next': el => busy(el, async () => { await saveSetup(el.dataset.id, {}, Number(el.dataset.n)); }),
-  'setup-belts': el => { const t = document.querySelector(`[name=belts${el.dataset.i}]`); if (t) t.value = BELTS.join('\n'); },
-  'setup-finish': el => busy(el, async () => { await saveSetup(el.dataset.id, { done_at: new Date().toISOString() }, 6); S.setupStep = null; location.hash = 'hub/' + el.dataset.id; toast('Setup finished'); }),
+  'guide-open': el => { S.guideOpen = S.guideOpen === el.dataset.k && !el.dataset.school ? null : el.dataset.k; if (el.dataset.school) go('setup/' + el.dataset.school); else draw(); },
+  'guide-skip': el => { const sid = (location.hash.split('/')[1] || ''); S.guideOpen = guideNext(sid, el.dataset.k); draw(); window.scrollTo(0, 0); },
+  'guide-belts': () => { document.querySelectorAll('.se-rows[data-key=programs] [data-c=belts]').forEach(t => { if (!t.value.trim()) t.value = BELTS.join('\n'); }); },
   'staff-remove': el => busy(el, async () => { if (!confirm('Take them off the team? Their training record stays.')) return; await DB.rpc('hub_remove_staff', { p_school: el.dataset.school, p_person: el.dataset.person }); await refresh(); }),
   'starter-load': el => busy(el, async () => { await loadStarter(); await refresh(); toast('Starter drafts added. Check them, then publish.'); })
 };
@@ -1676,12 +1806,6 @@ const HUB_CHANGE = {
   'score-week': el => { S.scoreWeek = el.value; draw(); },
   'score-person': el => { S.scorePerson = el.value; draw(); }
 };
-async function saveSetup(sid, patch, nextStep) {
-  const st = setupOf(sid), step = Math.max(nextStep || 1, st ? st.step : 1);
-  const row = Object.assign({ school_id: sid }, st ? {} : { brand_name: (S._s[sid] || {}).name }, patch, { step: Math.min(6, step) });
-  await DB.upsert('school_setup', row, 'school_id');
-  S.setupStep = nextStep; await refresh();
-}
 function targetsForm(sid, hub) {
   modal('Targets and rewards', `<form data-form="targets" data-id="${sid}" data-hub="${hub}" class="stack"><p class="muted small">What each ${hub === 'admin' ? 'front desk person' : 'instructor'} needs to do each week, and what they get for it.</p>
     ${metricsOf(hub).map(([k, t]) => { const x = targetOf(sid, hub, k) || {}; return `<div class="two"><label>${esc(t)}<input type="number" min="0" name="t_${k}" value="${x.target ?? ''}"></label><label>They get<input name="r_${k}" maxlength="300" value="${esc(x.reward || '')}" placeholder="e.g. a coffee voucher"></label></div>`; }).join('')}
@@ -1700,17 +1824,7 @@ async function loadStarter() {
   }
 }
 const HUB_FORMS = {
-  async setup1(f, d) { await saveSetup(f.dataset.id, { brand_name: d.brand_name, logo_url: d.logo_url || null, colour: d.colour || '#d4f53c' }, 2); },
-  async setup2(f, d) {
-    const old = (setupOf(f.dataset.id) || {}).programs || [];
-    const programs = [...Array(8).keys()].map(i => ({ name: d['name' + i], ages: d['ages' + i] })).filter(p => p.name)
-      .map(p => ({ ...p, belts: (old.find(o => o.name === p.name) || {}).belts || [] }));
-    await saveSetup(f.dataset.id, { programs }, 3);
-  },
-  async setup3(f, d) {
-    const programs = ((setupOf(f.dataset.id) || {}).programs || []).map((p, i) => ({ ...p, belts: String(d['belts' + i] || '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 30) }));
-    await saveSetup(f.dataset.id, { programs }, 4);
-  },
+  guide: saveGuide,
   async staff(f, d) { await DB.rpc('hub_add_staff', { p_school: f.dataset.id, p_name: d.name, p_email: d.email, p_mobile: d.mobile || '', p_role: d.role }); await refresh(); toast(d.name + ' added'); },
   async item(f, d) {
     const k = f.dataset.k, fields = k === 'lesson' ? { week: Number(d.week) || null, focus: d.focus, warmup: d.warmup, drills: d.drills, game: d.game } : k === 'script' ? { channel: d.channel } : {};
@@ -1798,7 +1912,7 @@ function vQuick(sid, key) {
     <div class="row"><button class="btn pri" type="submit">Finish setting up</button><a class="btn" href="#hub/${sid}">Later</a></div>
   </form>`;
 }
-async function quickApply(sid, key, d) {
+async function quickApply(sid, key, d, guide) {
   const q = QUICK[key], said = [];
   for (const k of q.kinds) if (d['adopt_' + k] && newTemplates(sid, k).length) { const n = await DB.rpc('hub_adopt', { p_school: sid, p_kind: k }); said.push(`${n} ${KINDNAME[k]}`); }
   if (d.name && d.email) { await DB.rpc('hub_add_staff', { p_school: sid, p_name: d.name, p_email: d.email, p_mobile: d.mobile || '', p_role: d.role || q.role }); said.push(d.name + ' added'); }
@@ -1810,14 +1924,14 @@ async function quickApply(sid, key, d) {
   }
   const st = setupOf(sid);
   await DB.upsert('school_setup', { school_id: sid, ...(st ? {} : { brand_name: (S._s[sid] || {}).name }), modules: { ...((st || {}).modules || {}), [key]: new Date().toISOString() } }, 'school_id');
-  await refresh(); go(q.view + '/' + sid);
+  await refresh(); if (guide) return guideOn(sid, 'hubs'); go(q.view + '/' + sid);
   toast(`${sysName(key)} is set up${said.length ? ': ' + said.join(', ') : ''}`);
 }
 Object.assign(HUB_ACT, {
   'quick-all': el => busy(el, async () => {
     const q = QUICK[el.dataset.k], d = {}; q.kinds.forEach(k => { d['adopt_' + k] = true; });
     metricsOf(q.hub).forEach(([m]) => { const x = targetOf(el.dataset.school, q.hub, m); if (SUGGEST[q.hub][m] != null) d['t_' + m] = x && x.target != null ? x.target : SUGGEST[q.hub][m]; });
-    await quickApply(el.dataset.school, el.dataset.k, d);
+    await quickApply(el.dataset.school, el.dataset.k, d, !!el.dataset.guide);
   })
 });
 HUB_FORMS.quick = (f, d) => quickApply(f.dataset.id, f.dataset.k, d);
@@ -3148,7 +3262,6 @@ function draw() {
   if (isMam() && isSuper()) views.super = vSuper;
   views.tpl = () => vInstall(arg);
   S.view = views[want] && (want !== 'school' || !isMam() || arg) && (want !== 'week' || (arg && arg2)) && (!['course', 'lesson', 'quiz', 'cert', 'pcall', 'tpl', 'setup', 'plans', 'quick'].includes(want) || arg) && (want !== 'quick' || arg2) && (want !== 'fam' || arg2) ? want : Object.keys(views)[0];
-  if (S.view !== 'setup') S.setupStep = null;
   if (S.view !== 'quiz' || (S.quizShown && S.quizShown.module_id !== arg)) S.quizShown = null;
   if (S.view === 'lesson' && S._viewed !== location.hash) { S._viewed = location.hash; logView(arg); }
   if (S.view !== 'lesson') S._viewed = null;

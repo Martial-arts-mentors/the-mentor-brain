@@ -36,6 +36,8 @@
       async upsert(t, row, onConflict) { return ok(await sb.from(t).upsert(row, { onConflict }).select()); },
       async del(t, m) { return ok(await match(sb.from(t).delete(), m)); },
       async rpc(n, a) { return ok(await sb.rpc(n, a)); },
+      // A school's logo: stored in the public logos bucket, in the school's own folder. Returns its https address.
+      async upload(bucket, path, blob) { ok(await sb.storage.from(bucket).upload(path, blob, { contentType: blob.type })); return sb.storage.from(bucket).getPublicUrl(path).data.publicUrl; },
       async fn(name, body) {
         const { data, error } = await sb.functions.invoke(name, { body });
         if (error) { let msg = error.message; try { const j = await error.context.json(); msg = j.error || j.message || msg; } catch (_) {} throw new Error(msg); }
@@ -341,6 +343,7 @@
           return me; }
         throw new Error('unknown rpc ' + n);
       },
+      async upload(bucket, path, blob) { return await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); }); }, // the demo keeps the picture in the browser
       async fn(name, body) {
         if (name === 'mb-billing') return body.act === 'status' ? { ok: true, stripe: false, stripe_hook: false, ghl_hook: false, hook_url: null } : { ok: false, error: 'Stripe is only reached from the live MAM Hub, not the demo.' };
         if (name === 'mb-signup') return { ok: false, error: 'Sign-up only works on the live MAM Hub, not the demo.' };

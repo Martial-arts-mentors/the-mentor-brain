@@ -1,7 +1,9 @@
-# The Mentor Brain
+# MAM Hub (the repo is still called the-mentor-brain)
 
-The system Martial Arts Mentors runs its coaching business on: client schools, coaching calls, Business Mastery
-progress, courses, Sales Lab practice and a School OS for client schools. It is built from the same parts as AMA OS
+The system Martial Arts Mentors runs its coaching business on, and the hub its client schools sign in to: client schools,
+coaching calls, Business Mastery progress, courses, Sales Lab practice, and version 1 of the school's MAM Hub (Mark's brief:
+setup wizard, Instructor Hub, Admin Hub, self-checkout). The School OS for client schools is built but parked: it only shows
+for a school MAM has already set to "School OS". It is built from the same parts as AMA OS
 (`australian-martial-arts/ama-os`) and ADA Hub (`ADA-hub-better/hub`). The plan: [`docs/BUILD-PLAN.md`](docs/BUILD-PLAN.md).
 
 The site: https://the-mentor-brain.pages.dev/ (Cloudflare Pages, deploys from `main`).
@@ -9,11 +11,17 @@ The site: https://the-mentor-brain.pages.dev/ (Cloudflare Pages, deploys from `m
 **Try it without signing in:** open the site with `?demo=1` (sample schools and people, stored only in that browser,
 nothing is sent). Use "View as" in the demo bar to see it as a MAM owner or as a school owner.
 
-## What is built (Phases 0, 1, 3, 4, 5, 8, and the first parts of 6 and 7)
+## What is built (Phases 0, 1, 3, 4, 5, 8, the first parts of 6 and 7, and MAM Hub version 1)
 | Screen | Who | What it's for |
 |---|---|---|
-| Clients | MAM staff | Every client school, worst health first: plan, coach, Business Mastery week, last call, open and overdue actions, health and why |
-| School page | MAM staff | One school: health reasons, open actions, last 8 weeks of numbers, calls, team, its GHL contact; start a call |
+| My Hub | School people (where they land) | The brain: every MAM module around it. The ones the school has are lit and open; the rest can be started (Plans) or asked about; ones MAM hasn't built say so. A setup nudge until setup is finished, and who's trained across both hubs (owners/admins) |
+| Setup | A school's owner/admin | About 20 minutes: school name, logo and colour; programs and ages; belt ranks; staff (added straight onto the team); invites by text or email from the owner's own phone; choose a plan |
+| Instructor Hub | Owner, admins, instructors (school has the hub) | Lesson plans copied from MAM's and changed freely by the owner; the instructor training path (hub courses with levels); each instructor's weekly scorecard against the owner's targets and rewards; the team |
+| Admin Hub | Owner, admins, front desk (school has the hub) | Today's checklist (ticked by whoever did it); the script library with the school's name, staff name and program filled in; the front desk training path and Practice; the weekly front desk scorecard with booked, came and joined rates against the 80/80/80 industry benchmark |
+| Plans and billing | A school's owner/admin | Their subscriptions; plans to start (with a free trial where set, or a founding price for that school only) through Stripe Checkout; Manage billing or cancel through Stripe's portal |
+| Hub content | MAM staff (owners/admins write) | MAM's lesson plan, script and checklist templates (draft or published; "Load MAM's starter drafts" adds 41 to check); the module catalogue; schools' requests about a module |
+| Clients | MAM staff | Every client school, worst health first: plan, coach, Business Mastery week, last call, open and overdue actions, health and why; this month's new schools, free trials, cancellations and module requests |
+| School page | MAM staff | One school: health reasons, open actions, last 8 weeks of numbers, calls, team, its GHL contact, its hub modules (switch on or off) and setup progress; start a call |
 | Coaching call | MAM staff | Agenda from the school's open actions and last 4 weeks of numbers; notes (saved as you type); quick-add actions; Claude suggests a summary and actions that the coach ticks before anything is saved; finish sets the Business Mastery week |
 | Actions | MAM staff | Everything open across all schools, overdue first; mine, MAM's, done in the last 14 days |
 | Business Mastery | MAM staff (owners/admins write the weeks) | Where every school is up to, who is stuck (no progress for 14+ days), weeks implemented and waiting for a coach's note; the weeks themselves: lesson, video link, worksheet, to-do list, published or draft |
@@ -45,6 +53,10 @@ numbers, active students falling over 4 weeks, fewer than half of trials joining
 - `supabase/functions/mb-ai/`: Claude call summaries (`claude-opus-5-5`, falls back to another Claude model if a request is declined). Suggests only; the coach ticks what to keep. The key is the Supabase secret `ANTHROPIC_API_KEY`.
 - `supabase/functions/mb-billing/`: opens Stripe Checkout or the customer portal for a school (MAM, or that school's owner/admin). Key: Supabase secret `STRIPE_SECRET_KEY`. No card details pass through it.
 - `supabase/functions/mb-billing-hook/`: webhooks from Stripe (signature checked with `STRIPE_WEBHOOK_SECRET`) and GHL orders (`?source=ghl&key=` checked against `GHL_WEBHOOK_SECRET`). Deployed without sign-in, as webhooks have none; each event is handled once.
+  **Stripe is the access switch.** A sale made in a GHL funnel or order form charges through MAM's Stripe, so Stripe's events unlock, renew and lock a school's modules whichever way it was sold. A subscription Stripe can't tie to a school (one sold in GHL) is matched by the buyer's email to the school they own or run; a new buyer gets a new school with them as owner (plan "trial"; MAM checks the name), so they can sign in with that email and do setup.
+- `supabase/functions/mb-signup/`: "New school? Start a free trial" on the sign-in page. Makes the school, the owner and their setup, then the app emails a sign-in link. No sign-in needed; a hidden honeypot field, and no more than 30 new schools an hour.
+- Modules: `hub_systems` (the catalogue), `school_systems` (MAM switches one on or off for a school, which wins), `program_systems` (which paid programs give which modules). `has_system()` works it out: included, part of Platinum, paid for, or switched by MAM.
+- `site/manifest.webmanifest` and `site/sw.js`: MAM Hub installs to a phone's home screen. The service worker only keeps the app's own files; no school data is stored on the phone.
 - `supabase/functions/mb-practice/`: Sales Lab practice calls with Claude as the parent, and the score at the end. Scores are written only here, so nobody can change their own; 20 practice calls a day each. Same `ANTHROPIC_API_KEY`.
   - A school's people see only finished calls and their school's actions, and can only tick actions open or done.
 - `.github/workflows/`: `supabase.yml` deploys migrations and `mb-*` functions on a push to `main`; `secret-scan.yml` blocks keys.
@@ -56,7 +68,7 @@ numbers, active students falling over 4 weeks, fewer than half of trials joining
 
 ## Set-up checklist
 1. **Supabase:** done. Project "Martial Arts mentors" (`cicdhquuwkxwmkshtkzg`, Sydney); its URL and publishable key are in
-   `site/config.js`. Migrations 0001 to 0009 were applied on 16 Dec 2026, and `mb-ghl`, `mb-ai`, `mb-practice`, `mb-billing` and `mb-billing-hook` deployed, and recorded in `mb_admin.schema_migrations`.
+   `site/config.js`. Migrations 0001 to 0009 were applied on 16 Dec 2026 and 0010 to 0012 on 17 Dec 2026, and `mb-ghl`, `mb-ai`, `mb-practice`, `mb-billing`, `mb-billing-hook` and `mb-signup` deployed, and recorded in `mb_admin.schema_migrations`.
 2. **GitHub → Settings → Secrets and variables → Actions:** variable `SUPABASE_PROJECT_REF` = `cicdhquuwkxwmkshtkzg`; secrets `SUPABASE_DB_PASSWORD`
    and `SUPABASE_ACCESS_TOKEN`. Then merge to `main` (or run the "Supabase" workflow) to apply the migrations and deploy the `mb-*` functions.
 3. **First owner:** in the Supabase SQL editor run
@@ -70,7 +82,13 @@ numbers, active students falling over 4 weeks, fewer than half of trials joining
 8. **Stripe billing:** add the Stripe secret key as the Supabase secret `STRIPE_SECRET_KEY`. In Stripe → Developers → Webhooks add
    `https://cicdhquuwkxwmkshtkzg.supabase.co/functions/v1/mb-billing-hook?source=stripe` with the events `checkout.session.completed`,
    `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted` and `invoice.payment_failed`,
-   and save its signing secret as `STRIPE_WEBHOOK_SECRET`. Then Connections → Billing → add each Stripe price (its `price_...` ID) and the plan it is for.
+   and save its signing secret as `STRIPE_WEBHOOK_SECRET`. Then Connections → Billing → add each Stripe price (its `price_...` ID) and the plan it is for,
+   with a free trial and a short description if wanted. For products sold in GHL, add the Stripe price GHL made (Stripe → Product catalogue).
+   Programs for the hubs: `instructor_hub`, `admin_hub`, and `core_bundle` (both). Check it once with a real test purchase in GHL:
+   the event shows in Connections → Billing events with the school it went to.
+10. **Own address (optional):** to use e.g. `hub.martialartsmentors.com`, add it in Cloudflare Pages → Custom domains, add the CNAME
+   it asks for (pointing to `the-mentor-brain.pages.dev`) where the domain's DNS is kept (GHL), then add the new address to
+   Supabase → Authentication → URL configuration (Site URL and Redirect URLs). Link "Member login" on the GHL site to it.
 9. **GHL orders (optional):** make up a long random key, save it as the Supabase secret `GHL_WEBHOOK_SECRET`, and in a GHL workflow on
    "Order submitted" add a webhook to `https://cicdhquuwkxwmkshtkzg.supabase.co/functions/v1/mb-billing-hook?source=ghl&key=<that key>`.
    Then add each GHL product (its ID or exact name) in Connections → Billing with the course or plan it gives.

@@ -183,6 +183,14 @@ Each phase ends with something Mark can use. Screens are previewed on Mark's log
 - The coach view shows billing status next to each client (paid, past due, cancelled).
 - Moving existing MAM payments out of GHL is decision D4.
 
+### MAM Hub version 1 (Mark's brief) — built 17 Dec 2026
+- The school's view is now the hub: the brain with every module around it, lit when the school has it. MAM switches modules on as they are built; schools start them themselves (Stripe, with free trials and founding prices) or ask about them.
+- Setup wizard, Instructor Hub, Admin Hub, typed-in weekly scorecards with owner targets and rewards, the owner's view of who is trained, MAM's hub content and a monthly summary on Clients. No student data. Installable on a phone.
+- D4 answered: GHL keeps selling, but **Stripe is the access switch**: its events unlock and lock modules for sales made in GHL too, matched to a school by the buyer's email (a new buyer gets a new school).
+- One Supabase project and one app for MAM and every school (roles decide what each person sees). AMA OS and ADA Hub stay separate.
+- The School OS is parked: hidden unless MAM has set a school to it.
+- Next: content (MAM checks and publishes the starter drafts, adds the course videos), SMS sign-in, push notifications, the AI help assistant, then the next modules (Grading, Member Hub app).
+
 **Not built:** a replacement for the Skool community. Skool stays, and Mentor Brain links to it.
 
 ## 7. Decisions for Mark

@@ -1,7 +1,8 @@
 // The Mentor Brain: billing webhooks. No sign-in (Stripe and GHL call it), so every request is checked here instead:
 //   Stripe: POST /functions/v1/mb-billing-hook?source=stripe, signed with STRIPE_WEBHOOK_SECRET (the Stripe-Signature header).
 //   GHL:    POST /functions/v1/mb-billing-hook?source=ghl&key=<GHL_WEBHOOK_SECRET>, from a workflow on "Order submitted".
-// Stripe events keep `subscriptions` up to date. A GHL order for a product set up in Connections gives the buyer that course
+// Stripe events keep `subscriptions` up to date, and are what unlocks a school's products: also for sales made in GHL, which charge
+// through the same Stripe account. A buyer Stripe can't tie to a school is matched by email, or gets a new school as its owner. A GHL order for a product set up in Connections gives the buyer that course
 // (adding them as a person if they're new, so they can sign in with that email). Each event is handled once.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { sameText, stripeSigned } from "./sig.ts";
@@ -28,6 +29,40 @@ async function handle(req: Request) {
     return true;
   }
   const done = (provider: string, event_id: string, f: Row) => db.from("billing_events").update(f).eq("provider", provider).eq("event_id", event_id);
+  // Who paid, when Stripe didn't say which school (a sale made in a GHL funnel or order form, which charges through the same Stripe account).
+  // Finds the buyer by email: their school if they own or run one; otherwise a new school with them as owner, so they can sign in
+  // with that email and finish setup. Only for a live subscription to a price set up in Connections; nothing is made for a lapsed one.
+  async function buyerSchool(customer: string, email0: string, name0: string, live: boolean, made: string[]) {
+    let email = email0.trim().toLowerCase(), name = name0.trim();
+    const key = Deno.env.get("STRIPE_SECRET_KEY");
+    if ((!email || !name) && customer && key) {
+      const r = await fetch(`https://api.stripe.com/v1/customers/${encodeURIComponent(customer)}`, { headers: { Authorization: `Bearer ${key}` } });
+      if (r.ok) { const c = await r.json() as Row; email ||= s(c.email).trim().toLowerCase(); name ||= s(c.name).trim(); }
+    }
+    if (!email.includes("@")) return { school: null as string | null, person: null as string | null, email };
+    let { data: person } = await db.from("people").select("id").eq("email", email).maybeSingle();
+    if (person) {
+      const { data: mine } = await db.from("school_people").select("school_id, role, schools(status)").eq("person_id", person.id).in("role", ["owner", "admin"]);
+      const hit = (mine ?? []).find((x) => (x.schools as unknown as Row)?.status !== "ended") ?? (mine ?? [])[0];
+      if (hit) return { school: hit.school_id as string, person: person.id as string, email };
+    }
+    if (!live) return { school: null, person: person?.id ?? null, email };
+    if (!person) ({ data: person } = await db.from("people").insert({ email, name: name || email.split("@")[0] }).select("id").single());
+    const { data: sc, error } = await db.from("schools").insert({ name: name ? `${name}'s school` : "New school", plan: "trial", status: "active", notes: "Made from a Stripe payment. Check the name." }).select("id").single();
+    if (error) throw new Error(error.message);
+    await db.from("school_people").insert({ school_id: sc.id, person_id: person!.id, role: "owner" });
+    await db.from("school_setup").insert({ school_id: sc.id, brand_name: name ? `${name}'s school` : "New school" });
+    made.push(`new school for ${email}`);
+    return { school: sc.id as string, person: person!.id as string, email };
+  }
+  // A price that also gives a course gives it to the buyer.
+  async function giveCourse(price: string, person: string | null, made: string[]) {
+    if (!price || !person) return;
+    const { data: prod } = await db.from("billing_products").select("course_id, label").eq("provider", "stripe").eq("ref", price).maybeSingle();
+    if (!prod?.course_id) return;
+    await db.from("enrolments").upsert({ person_id: person, course_id: prod.course_id, source: "order", status: "active", ends: null }, { onConflict: "person_id,course_id" });
+    made.push(`gave ${prod.label}`);
+  }
 
   if (source === "stripe") {
     const secret = Deno.env.get("STRIPE_WEBHOOK_SECRET");
@@ -36,22 +71,33 @@ async function handle(req: Request) {
     if (!(await record("stripe", id, type, { id, type, object: { id: o.id, customer: o.customer, status: o.status, metadata: o.metadata } }))) return reply({ ok: true, repeat: true });
     try {
       let school: string | null = null, summary = "";
+      const made: string[] = [];
       if (type === "checkout.session.completed") {
         school = s((o.metadata as Row)?.school_id || o.client_reference_id) || null;
         const program = s((o.metadata as Row)?.program_key) || null;
+        if (!school && o.mode !== "subscription" && program) {
+          const cd = (o.customer_details ?? {}) as Row;
+          school = (await buyerSchool(s(o.customer), s(cd.email), s(cd.name), true, made)).school;
+        }
         if (o.mode === "subscription") {
           await db.from("subscriptions").upsert({ provider: "stripe", subscription_ref: s(o.subscription), customer_ref: s(o.customer), school_id: school, program_key: program, status: "active" }, { onConflict: "provider,subscription_ref" });
         } else {
           await db.from("subscriptions").upsert({ provider: "stripe", subscription_ref: s(o.id), customer_ref: s(o.customer) || null, school_id: school, program_key: program, status: "active",
             amount_cents: Number(o.amount_total) || null, currency: s(o.currency || "aud"), billing_interval: "once" }, { onConflict: "provider,subscription_ref" });
         }
-        summary = `Checkout paid${o.amount_total ? ` (${(Number(o.amount_total) / 100).toFixed(2)} ${s(o.currency).toUpperCase()})` : ""}`;
+        summary = `Checkout paid${o.amount_total ? ` (${(Number(o.amount_total) / 100).toFixed(2)} ${s(o.currency).toUpperCase()})` : ""}${made.length ? ": " + made.join(", ") : ""}`;
       } else if (type.startsWith("customer.subscription.")) {
         const item = (((o.items as Row)?.data as Row[]) ?? [])[0] ?? {}, price = (item.price ?? {}) as Row;
         const { data: prev } = await db.from("subscriptions").select("school_id, program_key").eq("provider", "stripe").eq("subscription_ref", s(o.id)).maybeSingle();
         const { data: sameCustomer } = await db.from("subscriptions").select("school_id").eq("provider", "stripe").eq("customer_ref", s(o.customer)).not("school_id", "is", null).limit(1);
         const { data: prod } = await db.from("billing_products").select("program_key").eq("provider", "stripe").eq("ref", s(price.id)).maybeSingle();
         school = s((o.metadata as Row)?.school_id) || prev?.school_id || sameCustomer?.[0]?.school_id || null;
+        const liveNow = ["active", "trialing"].includes(s(o.status)) && type !== "customer.subscription.deleted";
+        if (!school && prod) {
+          const b = await buyerSchool(s(o.customer), "", "", liveNow, made);
+          school = b.school;
+          if (liveNow) await giveCourse(s(price.id), b.person, made);
+        }
         const end = Number(o.current_period_end ?? item.current_period_end);
         const status = type === "customer.subscription.deleted" ? "cancelled" : STATUS[s(o.status)] ?? "incomplete";
         await db.from("subscriptions").upsert({
@@ -61,7 +107,7 @@ async function handle(req: Request) {
           billing_interval: s((price.recurring as Row)?.interval) || null, current_period_end: end ? new Date(end * 1000).toISOString() : null,
           cancel_at_period_end: !!o.cancel_at_period_end,
         }, { onConflict: "provider,subscription_ref" });
-        summary = `Subscription ${status.replace("_", " ")}`;
+        summary = `Subscription ${status.replace("_", " ")}${made.length ? ": " + made.join(", ") : ""}${!school ? " (no school found for this customer)" : ""}`;
       } else if (type === "invoice.payment_failed") {
         summary = "A payment failed (Stripe will retry; the subscription shows past due)";
       } else {

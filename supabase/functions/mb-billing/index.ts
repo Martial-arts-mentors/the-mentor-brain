@@ -42,8 +42,8 @@ Deno.serve(async (req) => {
 
     // Who may open Checkout or the portal for a school: MAM owners/admins, or that school's owner/admin.
     const school = s(b.school_id);
-    const { data: role } = await user.rpc("school_role", { p_school: school });
-    if (!mamAdmin && !["owner", "admin"].includes(s(role))) return json({ ok: false, error: "Only MAM or the school's owner can do this." }, 403);
+    const { data: canPay } = await user.rpc("has_perm", { p_school: school, p_perm: "payments" });
+    if (!mamAdmin && canPay !== true) return json({ ok: false, error: "Only MAM or someone at the school with Payments permission can do this." }, 403);
     if (!Deno.env.get("STRIPE_SECRET_KEY")) return json({ ok: false, error: "Stripe isn't connected yet. Add the STRIPE_SECRET_KEY secret in Supabase." });
     const { data: sc } = await db.from("schools").select("id, name").eq("id", school).maybeSingle();
     if (!sc) return json({ ok: false, error: "No such school." });

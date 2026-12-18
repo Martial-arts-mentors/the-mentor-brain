@@ -74,6 +74,7 @@ async function load() {
   [S.people, S.schools, S.sp, S.programs, S.calls, S.actions, S.kpis, S.bmWeeks, S.bmProg,
     S.courses, S.modules, S.lessons, S.questions, S.enrol, S.requests, S.lp, S.qr, S.certs, S.scen, S.pword, S.pcalls] = got;
   S._s = Object.fromEntries(S.schools.map(s => [s.id, s]));
+  S.roles = await DB.all('school_roles').catch(() => []);
   if (actAs()) S.sp = S.sp.filter(x => x.person_id !== S.me.id).concat({ school_id: S.actAs, person_id: S.me.id, role: 'owner', super: true });
   else if (S.actAs && S.me) { S.actAs = null; sessionStorage.removeItem('mam-act-as'); }
   S.superLog = isSuper() ? await DB.all('super_log', { order: 'at.desc', gte: { at: addDays(today(), -60) } }).catch(() => []) : [];
@@ -107,7 +108,7 @@ async function loadOS() {
   const own = r => mine.has(r.school_id);
   const [tp, ins] = await Promise.all([DB.all('tpl_templates'), DB.all('tpl_installs')]);
   S.templates = isMam() ? tp : tp.filter(t => t.published); S.installs = isMam() ? ins : ins.filter(own);
-  const lead = new Set(S.sp.filter(x => x.person_id === S.me.id && ['owner', 'admin'].includes(x.role)).map(x => x.school_id));
+  const lead = new Set(S.sp.filter(x => x.person_id === S.me.id && can(x.school_id, 'payments')).map(x => x.school_id));
   const subs = await DB.all('subscriptions');
   S.subs = subs.filter(x => isMam() || lead.has(x.school_id));
   S.subsAll = DB.demo ? subs : null; // the demo works out every team member's modules here; live, the database does (school_systems_now)
@@ -139,8 +140,31 @@ function bmInfo(sid) {
   const stuck = s.status === 'active' && !!(w && w.published) && status !== 'implemented' && (since === null || since > 14);
   return { week: s.bm_week, w, p, status, last, since, stuck };
 }
-const canWorkOn = sid => isMam() || ['owner', 'admin'].includes(schoolRole(sid));
+const canWorkOn = sid => isMam() || can(sid, 'numbers');
 const schoolRole = sid => (S.sp.find(x => x.school_id === sid && x.person_id === S.me.id) || {}).role;
+// ---------- permissions: what each person can do at a school. The owner has everything; the owner sets the rest. ----------
+// Areas match the hubs and add-ons; the database checks the same list (0031_permissions.sql).
+const PERMS = [
+  ['Areas', [['admin_hub', 'Admin Hub', 'Trials, enrolments, families, holds and cancellations'], ['instructor_hub', 'Instructor Hub', 'Curriculum, training, safety and incident reports'],
+    ['school_os', 'School OS', 'The roll and member list'], ['birthday_party', 'Birthday parties', ''], ['holiday_camp', 'Holiday camps', ''], ['private_lessons', 'Private lessons', ''],
+    ['grading', 'Gradings', ''], ['kids_curriculum', 'Kids curriculum', '']]],
+  ['Management', [['manage', 'Change the school', 'Settings, prices, terms, forms, timetable, scripts and content'], ['approve', 'Approve holds and cancellations', 'The ones outside your terms'],
+    ['fees', 'Adjust fees', 'Change prices on an enrolment'], ['records', 'See everyone’s records', 'All instructor records and incident reports, not just their own'],
+    ['numbers', 'Weekly numbers and coaching', 'Numbers, coaching calls and actions with MAM'], ['payments', 'Payments and billing', 'Card payments (Stripe) and the MAM plan']]]];
+const PERM_KEYS = PERMS.flatMap(([, xs]) => xs.map(x => x[0]));
+const PERM_NAME = Object.fromEntries(PERMS.flatMap(([, xs]) => xs.map(x => [x[0], x[1]])));
+const ROLE_DEF = { desk: ['admin_hub', 'school_os', 'birthday_party', 'holiday_camp', 'private_lessons', 'grading', 'kids_curriculum'],
+  instructor: ['instructor_hub', 'school_os', 'birthday_party', 'holiday_camp', 'private_lessons', 'grading', 'kids_curriculum'] };
+const rolesOf = sid => (S.roles || []).filter(r => r.school_id === sid && !r.archived).sort((a, b) => a.name.localeCompare(b.name));
+// null means everything
+function permsOfRow(x) {
+  if (!x || x.super || x.role === 'owner') return null;
+  if (x.role_id) { const r = (S.roles || []).find(r => r.id === x.role_id); return r ? r.perms || [] : []; }
+  if (x.perms) return x.perms;
+  return x.role === 'admin' ? null : ROLE_DEF[x.role] || ROLE_DEF.instructor;
+}
+const can = (sid, perm) => { if (isMam()) return true; const x = S.sp.find(x => x.school_id === sid && x.person_id === S.me.id); if (!x) return false; const p = permsOfRow(x); return !p || p.includes(perm); };
+const roleLabel = x => x.role === 'owner' ? 'Owner' : x.role_id ? ((S.roles || []).find(r => r.id === x.role_id) || {}).name || 'Custom' : x.perms ? 'Custom' : SROLE[x.role];
 
 // Health: plain rules, every reason shown. The worst reason sets the colour.
 function health(sid) {
@@ -208,7 +232,7 @@ const NAV_MAM = [['clients', 'Clients'], ['actions', 'Actions'], ['bm', 'Busines
 const PARENT = { setup: 'clients', school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice', tpl: 'clients' };
 // Each add-on a school has switched on gets its own place in the menu (built ones only), after "Add-ons".
 const ADDON_NAV = [['birthday_party', 'party', 'Birthday parties'], ['holiday_camp', 'camp', 'Holiday camps'], ['private_lessons', 'lessons', 'Private lessons'], ['grading', 'grading', 'Gradings'], ['kids_curriculum', 'kc', 'Kids curriculum']];
-const addonNav = () => ADDON_NAV.filter(([key]) => schoolsOf(S.me.id).some(x => x.s.status !== 'ended' && hasSys(x.s.id, key))).map(([, k, t]) => [k, t]);
+const addonNav = () => ADDON_NAV.filter(([key]) => schoolsOf(S.me.id).some(x => x.s.status !== 'ended' && hasSys(x.s.id, key) && can(x.s.id, key))).map(([, k, t]) => [k, t]);
 const PARENT_SCHOOL = { fam: 'ahub', setup: 'hub', plans: 'hub', quick: 'hub', tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
 function shell(inner) {
   const nav = isMam() ? NAV_MAM.concat(isSuper() ? [['super', 'Super admin']] : []) : [['hub', 'My Hub'], ...(hubSchools('instructor_hub').length ? [['ihub', 'Instructor Hub']] : []), ...(hubSchools('admin_hub').length ? [['ahub', 'Admin Hub']] : []),
@@ -770,7 +794,7 @@ function trainingCard(sid) {
 const LEVELS = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const scoreCls = n => (n >= 80 ? 'ok' : n >= 60 ? 'platinum' : 'warn');
-const leadsSchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => ['owner', 'admin'].includes(x.role)).map(x => x.s));
+const leadsSchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => can(x.s.id, 'manage')).map(x => x.s));
 const mySchoolIds = () => schoolsOf(S.me.id).map(x => x.s.id);
 function practiceStats(list) {
   const scored = list.filter(c => c.status === 'scored');
@@ -978,7 +1002,7 @@ const OSMOD = [['trials', 'Trials and close the sale', 'New leads, trial booking
   ['roll', 'Class roll', 'Tick who trained today. Absent follow-up and the numbers for MAM use it.']];
 const OSLATER = ['Holds and cancels with parent signing', 'Check-in kiosk', 'Progress and gradings', 'Messages and automations (from the template library, switched off until you approve the wording)', 'GHL and EFC Aquila connectors'];
 const OSEV = { lead: 'New lead', booked: 'Trial booked', came: 'Came to the trial', active: 'Joined', back: 'Back from hold', hold: 'Went on hold', ended: 'Cancelled', lost: 'Didn’t join' };
-const osSchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => x.s.connection === 'native' && x.s.status !== 'ended'));
+const osSchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => x.s.connection === 'native' && x.s.status !== 'ended' && can(x.s.id, 'school_os')));
 const osDefault = sid => ({ school_id: sid, brand_name: '', logo_url: '', colour: '#1f2937', programs: [], plans: [], start_style: 'rolling', modules: ['trials', 'absent', 'roll'], absent_days: 10 });
 const osSet = sid => S.osSettings.find(x => x.school_id === sid) || osDefault(sid);
 const osOn = (sid, m) => osSet(sid).modules.includes(m);
@@ -1015,7 +1039,7 @@ function osMamCard(sid) {
 function vOS(sid) {
   const mine = osSchools();
   if (!mine.length) return head('School OS') + '<div class="card"><p>Your school isn’t on the School OS yet. Ask your Martial Arts Mentors coach.</p></div>';
-  const s = (mine.find(x => x.s.id === sid) || mine[0]).s, set = osSet(s.id), lead = ['owner', 'admin'].includes(schoolRole(s.id));
+  const s = (mine.find(x => x.s.id === sid) || mine[0]).s, set = osSet(s.id), lead = can(s.id, 'manage');
   const tabs = [...OSMOD.filter(([k]) => osOn(s.id, k)).map(([k, t]) => [k, k === 'trials' ? 'Trials' : k === 'absent' ? 'Absent' : 'Roll']), ['members', 'Members'], ['numbers', 'Numbers'], ...(lead ? [['library', 'Templates'], ['settings', 'Settings']] : [])];
   if (!tabs.some(([k]) => k === S.osTab)) S.osTab = tabs[0][0];
   const absentN = osOn(s.id, 'absent') ? osAbsent(s.id).filter(x => !x.f).length : 0;
@@ -1268,7 +1292,7 @@ function vInstall(id) {
   const i = S.installs.find(x => x.id === id);
   if (!i) return head('Not found', '', '', ['os', 'School OS']);
   S.tplCur = i;
-  const sid = i.school_id, lead = isMam() ? false : ['owner', 'admin'].includes(schoolRole(sid)), t = S.templates.find(x => x.id === i.template_id), [st, k] = tplStatus(i);
+  const sid = i.school_id, lead = isMam() ? false : can(sid, 'manage'), t = S.templates.find(x => x.id === i.template_id), [st, k] = tplStatus(i);
   const ev = i.kind === 'event', tasks = (i.tasks || []).slice().sort((a, b) => b.days_before - a.days_before);
   const back = isMam() ? ['school/' + sid, (S._s[sid] || {}).name] : ['os/' + sid, 'School OS'];
   return head(i.title, `${esc(TKIND[i.kind])} for ${esc(osName(sid))} · ${pill(st, k)}`, '', back) +
@@ -1301,7 +1325,7 @@ function vMySchool() {
   return head(mine.length > 1 ? 'My schools' : 'My school', 'Your coaching calls, what you agreed to do, and your weekly numbers.') +
     mine.map(({ s, role }) => {
       const c = S._p[s.coach_id], acts = actionsOf(s.id).filter(a => a.side === 'school'), mamActs = actionsOf(s.id).filter(a => a.side === 'mam');
-      const calls = callsOf(s.id).filter(x => x.status === 'done').slice(0, 3), canNums = ['owner', 'admin'].includes(role);
+      const calls = callsOf(s.id).filter(x => x.status === 'done').slice(0, 3), canNums = can(s.id, 'numbers');
       const k = kpisOf(s.id), lastWk = monday(addDays(today(), -7)), haveLast = k.some(x => x.week_start === lastWk), native = s.connection === 'native';
       return `<div class="schoolblock"><div class="row between"><h2 class="big">${esc(s.name)}</h2>${pill(SROLE[role])}</div>
         <dl class="facts"><div><dt>Plan</dt><dd>${esc(PLAN[s.plan])}</dd></div><div><dt>Your coach</dt><dd>${esc(c ? c.name : 'Not set yet')}</dd></div>
@@ -1349,7 +1373,7 @@ async function loadHub() {
     DB.all('hub_kpis', { gte: { week_start: addDays(monday(), -7 * 12) } }), DB.all('hub_targets'), isMam() ? Promise.resolve([]) : DB.all('billing_products')]);
   S.hubSys = sys.filter(h => h.active || isMam()).sort((a, b) => a.sort - b.sort); S.schoolSys = ss.filter(own); S.sysReq = rq.filter(own); S.progSys = ps;
   S.setup = setup.filter(own); S.ticks = ticks.filter(own); S.targets = targets.filter(own);
-  const lead = sid => isMam() || ['owner', 'admin'].includes(schoolRole(sid));
+  const lead = sid => isMam() || can(sid, 'records');
   S.hkpis = kpis.filter(k => own(k) && (lead(k.school_id) || k.person_id === S.me.id || k.person_id === null));
   S.items = items.filter(i => (i.school_id ? own(i) : isMam() || i.published));
   S.plans = isMam() ? [] : prods.filter(p => p.active && p.provider === 'stripe' && p.program_key && (!p.school_id || mine.has(p.school_id)));
@@ -1375,12 +1399,11 @@ const brandOf = sid => ((setupOf(sid) || {}).brand_name) || (S._s[sid] || {}).na
 const itemsOf = (sid, kind) => (S.items || []).filter(i => i.school_id === sid && i.kind === kind && !i.archived).sort((a, b) => a.section.localeCompare(b.section) || a.sort - b.sort || a.title.localeCompare(b.title));
 const templatesOf = kind => (S.items || []).filter(i => !i.school_id && i.kind === kind && !i.archived).sort((a, b) => a.section.localeCompare(b.section) || a.sort - b.sort);
 const newTemplates = (sid, kind) => templatesOf(kind).filter(t => t.published && !(S.items || []).some(i => i.school_id === sid && i.source_id === t.id));
-const leads = sid => isMam() || ['owner', 'admin'].includes(schoolRole(sid));
+const leads = sid => can(sid, 'manage');
 const hubCourses = hub => S.courses.filter(c => c.hub === hub && (c.published || isMam())).sort((a, b) => (a.level || 0) - (b.level || 0) || a.sort - b.sort);
 const groupBy = (list, f) => list.reduce((m, x) => { (m[f(x)] = m[f(x)] || []).push(x); return m; }, {});
 // Schools this person can open a hub at (owners/admins: both hubs; instructors: the Instructor Hub; front desk: the Admin Hub).
-const HUBROLE = { instructor_hub: ['owner', 'admin', 'instructor'], admin_hub: ['owner', 'admin', 'desk'] };
-const hubSchools = key => (isMam() ? [] : schoolsOf(S.me.id).filter(x => x.s.status !== 'ended' && hasSys(x.s.id, key) && HUBROLE[key].includes(x.role)).map(x => x.s));
+const hubSchools = key => (isMam() ? [] : schoolsOf(S.me.id).filter(x => x.s.status !== 'ended' && hasSys(x.s.id, key) && can(x.s.id, key)).map(x => x.s));
 const pickSchool = (list, sid) => list.find(s => s.id === sid) || list[0];
 const schoolSwitch = (list, sid, view) => list.length > 1 ? `<div class="seg">${list.map(s => `<a class="${s.id === sid ? 'on' : ''}" href="#${view}/${s.id}">${esc(brandOf(s.id))}</a>`).join('')}</div>` : '';
 
@@ -1536,10 +1559,10 @@ function guideBody(sid, k) {
   if (k === 'payments') return stripeCard(sid) + form(`<h3>Memberships</h3><p class="muted small">Weekly memberships are set up with your billing provider. After a family signs, they go to its own sign-up page.</p>
       <div class="two">${inp('billing_name', 'Your billing provider', c.billing_name, 'text', 'e.g. the company that collects your direct debits')}${inp('billing_link', 'Their sign-up page for new families', c.billing_link, 'url', 'https://')}</div>`);
   if (k === 'team') { const staff = teamOf(sid);
-    return `<div class="stack"><div class="list">${staff.map(x => { const msg = inviteText(sid, x.p), me = x.p.id === S.me.id; return `<div class="item"><span class="grow"><span class="t">${esc(x.p.name)}${me ? ' (you)' : ''}</span><span class="s">${esc(SROLE[x.role])} · ${esc(x.p.email)}${x.p.user_id || me ? '' : ' · not signed in yet'}</span></span>
+    return `<div class="stack"><div class="list">${staff.map(x => { const msg = inviteText(sid, x.p), me = x.p.id === S.me.id; return `<div class="item"><span class="grow"><span class="t">${esc(x.p.name)}${me ? ' (you)' : ''}</span><span class="s">${esc(roleLabel(x))} · ${esc(x.p.email)}${x.p.user_id || me ? '' : ' · not signed in yet'}</span></span>
         ${me ? '' : `${x.p.mobile ? `<a class="btn sm" href="sms:${esc(x.p.mobile.replace(/[^\d+]/g, ''))}?&body=${encodeURIComponent(msg)}">Text invite</a>` : ''}<a class="btn sm" href="mailto:${esc(x.p.email)}?subject=${encodeURIComponent('You’re on the team at ' + brandOf(sid))}&body=${encodeURIComponent(msg)}">Email invite</a>
-        ${x.role !== 'owner' ? `<button class="link" data-act="staff-remove" data-school="${sid}" data-person="${x.p.id}">Take off</button>` : ''}`}</div>`; }).join('')}</div>
-      <form data-form="staff" data-id="${sid}" class="stack gadd"><b>Add someone</b><div class="two"><label>Name<input name="name" required></label><label>Role<select name="role">${opts({ instructor: 'Instructor', desk: 'Front desk', admin: 'Admin (can change everything)' }, 'instructor')}</select></label></div>
+        ${x.role !== 'owner' && permBoss(sid) ? `<button class="btn sm" data-act="access-edit" data-school="${sid}" data-person="${x.p.id}">Change access</button>` : ''}${x.role !== 'owner' ? `<button class="link" data-act="staff-remove" data-school="${sid}" data-person="${x.p.id}">Take off</button>` : ''}`}</div>`; }).join('')}</div>
+      <form data-form="staff" data-id="${sid}" class="stack gadd"><b>Add someone</b><div class="two"><label>Name<input name="name" required></label><label>Role<select name="role">${opts({ instructor: 'Instructor', desk: 'Front desk', admin: 'Admin (can change everything)', ...(permBoss(sid) ? Object.fromEntries(rolesOf(sid).map(r => ['role:' + r.id, r.name])) : {}) }, 'instructor')}</select></label></div>
         <div class="two"><label>Email (they sign in with it)<input name="email" type="email" required></label><label>Mobile (for a text invite)<input name="mobile" type="tel"></label></div><div><button class="btn" type="submit">Add to the team</button></div></form>
       <div class="row"><button class="btn pri" data-act="guide-skip" data-k="team">${staff.length > 1 ? 'Done, carry on' : 'Do this later'}</button></div></div>`; }
   if (k === 'hubs') return `<div class="stack">${Object.keys(QUICK).filter(x => hasSys(sid, x)).map(x => `<div class="item"><span class="grow"><span class="t">${esc(sysName(x))}</span><span class="s">${esc(QUICK[x].what.split('. ')[0])}.</span></span>
@@ -1620,7 +1643,7 @@ function plansList(sid) {
 }
 function vPlans(sid) {
   const s = S._s[sid];
-  if (!s || !leads(sid)) return head('Plans and billing', '', '', ['hub', 'My Hub']) + '<div class="card"><p>Only the school’s owner can see billing.</p></div>';
+  if (!s || !can(sid, 'payments')) return head('Plans and billing', '', '', ['hub', 'My Hub']) + '<div class="card"><p>Only someone with Payments permission can see billing.</p></div>';
   return head('Plans and billing', esc(brandOf(sid)), helpBtn('plans'), ['hub', 'My Hub']) + `<div class="card stack">${plansList(sid)}
     <p class="muted small">Payment happens on Stripe’s own page. No card details come to MAM Hub.</p></div>`;
 }
@@ -1713,8 +1736,43 @@ function scoreTab(sid, hub) {
       ${hub === 'admin' ? `<p class="muted small">Industry benchmark: ${BENCH}% of leads book a trial, ${BENCH}% of trials come, ${BENCH}% of those join.</p>` : ''}` : '<div class="empty">No weeks yet.</div>'}</div>`;
 }
 function teamTab(sid) {
+  const boss = permBoss(sid), roles = rolesOf(sid);
   return trainedCard(sid) + `<div class="card stack gap-top"><div class="row between"><h2>Team</h2><button class="btn sm" data-act="guide-open" data-k="team" data-school="${sid}">Add or invite staff</button></div>
-    <div class="list">${teamOf(sid).map(x => { const last = S.hkpis.filter(k => k.school_id === sid && k.person_id === x.p.id).map(k => k.week_start).sort().pop(); return `<div class="item"><span class="grow"><span class="t">${esc(x.p.name)}</span><span class="s">${esc(SROLE[x.role])}${last ? ' · last scorecard ' + esc(fmtShort(last)) : ''}</span></span></div>`; }).join('')}</div></div>`;
+    <div class="list">${teamOf(sid).map(x => { const last = S.hkpis.filter(k => k.school_id === sid && k.person_id === x.p.id).map(k => k.week_start).sort().pop(); return `<div class="item"><span class="grow"><span class="t">${esc(x.p.name)}</span><span class="s">${esc(roleLabel(x))} · ${esc(permSum(x))}${last ? ' · last scorecard ' + esc(fmtShort(last)) : ''}</span></span>
+      ${boss && x.role !== 'owner' ? `<button class="btn sm" data-act="access-edit" data-school="${sid}" data-person="${x.p.id}">Change access</button>` : ''}</div>`; }).join('')}</div>
+    ${boss ? '' : '<p class="muted small">Only the owner can change what people can do.</p>'}</div>
+  <div class="card stack gap-top"><div class="row between"><h2>Roles</h2>${boss ? `<button class="btn sm" data-act="role-edit" data-school="${sid}">Add a role</button>` : ''}</div>
+    <p class="muted small">Name a role, tick what it can do, then give it to people. Changing a role changes it for everyone who has it. The owner always has everything.</p>
+    <div class="list">${['admin', 'desk', 'instructor'].map(k => `<div class="item"><span class="grow"><span class="t">${esc(SROLE[k])}</span><span class="s">Built in · ${esc(permSum({ role: k }))}</span></span></div>`).join('')}
+    ${roles.map(r => `<div class="item"><span class="grow"><span class="t">${esc(r.name)}</span><span class="s">${esc(permSum({ role_id: r.id }))} · ${plural(teamOf(sid).filter(x => x.role_id === r.id).length, 'person', 'people')}</span></span>
+      ${boss ? `<button class="btn sm" data-act="role-edit" data-school="${sid}" data-id="${r.id}">Edit</button>` : ''}</div>`).join('')}</div></div>`;
+}
+// Who may change permissions: the school's owner, or MAM's owners and admins. The database checks the same (perm_owner).
+const permBoss = sid => isMamAdmin() || schoolRole(sid) === 'owner';
+function permSum(x) {
+  const p = permsOfRow(x); if (!p) return 'Everything';
+  const areas = PERMS[0][1].filter(([k]) => p.includes(k)).length, mg = PERMS[1][1].filter(([k]) => p.includes(k)).map(x => x[1]);
+  return `${plural(areas, 'area')}${mg.length ? ' · ' + mg.join(', ') : ''}`;
+}
+const permTicks = (on, off) => PERMS.map(([g, xs]) => `<fieldset class="perm-g"${off ? ' disabled' : ''}><legend>${esc(g)}</legend>${xs.map(([k, t, why]) => `<label class="ckline"><input type="checkbox" name="perm" value="${k}"${(on || PERM_KEYS).includes(k) ? ' checked' : ''}><span><b>${esc(t)}</b>${why ? `<br><span class="muted small">${esc(why)}</span>` : ''}</span></label>`).join('')}</fieldset>`).join('');
+const permRead = f => [...f.querySelectorAll('input[name=perm]:checked')].map(x => x.value);
+function accessForm(sid, pid) {
+  const x = teamOf(sid).find(y => y.p.id === pid); if (!x) return;
+  const cur = x.role_id ? 'role:' + x.role_id : x.perms ? 'custom' : x.role, ch = { admin: 'Admin: everything', desk: 'Front desk', instructor: 'Instructor' };
+  rolesOf(sid).forEach(r => { ch['role:' + r.id] = r.name; }); ch.custom = 'Just for this person';
+  modal('What ' + x.p.name + ' can do', `<form data-form="access" data-live="access" data-school="${sid}" data-person="${pid}" class="stack">
+    <div class="perm-pick">${Object.entries(ch).map(([k, t]) => `<label class="ckline"><input type="radio" name="pick" value="${esc(k)}"${k === cur ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>
+    <div data-ticks>${permTicks(permsOfRow(x), cur !== 'custom')}</div>
+    <p class="muted small" data-note></p>
+    <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`, true);
+  LIVE.access($('#modal form'));
+}
+function roleForm(sid, id) {
+  const r = id ? (S.roles || []).find(x => x.id === id) : null;
+  modal(r ? 'Edit ' + r.name : 'Add a role', `<form data-form="role" data-school="${sid}" data-id="${r ? r.id : ''}" class="stack">
+    <label>Name<input name="name" required maxlength="60" value="${esc(r ? r.name : '')}" placeholder="e.g. Head instructor"></label>
+    ${permTicks(r ? r.perms || [] : ROLE_DEF.instructor, false)}
+    <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button>${r ? `<button class="btn" type="button" data-act="role-archive" data-id="${r.id}">Remove this role</button>` : ''}</div></form>`, true);
 }
 function itemForm(it) {
   const f = it.fields || {}, sid = it.school_id, tpl = !sid, progs = sid ? ((setupOf(sid) || {}).programs || []).map(p => p.name) : [];
@@ -1839,7 +1897,10 @@ async function loadStarter() {
 }
 const HUB_FORMS = {
   guide: saveGuide,
-  async staff(f, d) { await DB.rpc('hub_add_staff', { p_school: f.dataset.id, p_name: d.name, p_email: d.email, p_mobile: d.mobile || '', p_role: d.role }); await refresh(); toast(d.name + ' added'); },
+  async staff(f, d) { const rid = String(d.role || '').startsWith('role:') ? d.role.slice(5) : null;
+    const pid = await DB.rpc('hub_add_staff', { p_school: f.dataset.id, p_name: d.name, p_email: d.email, p_mobile: d.mobile || '', p_role: rid ? 'instructor' : d.role });
+    if (rid && pid) await DB.rpc('hub_set_access', { p_school: f.dataset.id, p_person: pid, p_role: null, p_role_id: rid, p_perms: null });
+    await refresh(); toast(d.name + ' added'); },
   async item(f, d) {
     const k = f.dataset.k, fields = k === 'lesson' ? { week: Number(d.week) || null, focus: d.focus, warmup: d.warmup, drills: d.drills, game: d.game } : k === 'script' ? { channel: d.channel } : {};
     const row = { section: d.section || '', title: d.title, body: d.body || '', fields, sort: Number(d.sort) || 0 };
@@ -1997,8 +2058,8 @@ async function loadDesk() {
   S.kc_library = [...mine].some(sid => hasSys(sid, 'kids_curriculum')) ? (await DB.all('kc_library').catch(() => [])).filter(x => x.published) : [];
   // what the database's policies do, for the demo: staff see their own records and the incidents they reported; leads see all
   if (DB.demo) {
-    S.ih_staff = S.ih_staff.filter(r => leads(r.school_id) || r.person_id === S.me.id); S.ih_audits = S.ih_audits.filter(r => leads(r.school_id) || r.person_id === S.me.id);
-    S.ih_incidents = S.ih_incidents.filter(r => leads(r.school_id) || r.created_by === S.me.id); S.ih_curriculum = S.ih_curriculum.filter(r => r.published || leads(r.school_id));
+    S.ih_staff = S.ih_staff.filter(r => can(r.school_id, 'records') || r.person_id === S.me.id); S.ih_audits = S.ih_audits.filter(r => can(r.school_id, 'records') || r.person_id === S.me.id);
+    S.ih_incidents = S.ih_incidents.filter(r => can(r.school_id, 'records') || r.created_by === S.me.id); S.ih_curriculum = S.ih_curriculum.filter(r => r.published || leads(r.school_id));
   }
 }
 const cfgOf = sid => { const c = ((S.hub_config || []).find(x => x.school_id === sid) || {}).cfg || {}, out = { ...DESK_DEFAULTS };
@@ -2116,9 +2177,9 @@ function nextBelt(sid, k) {
 const kidChecks = (fid, pick = ['active', 'hold']) => famKids(fid).filter(k => pick.includes(k.status)).map(k => `<label class="check"><input type="checkbox" name="kid_${k.id}" checked> ${esc(k.name)}</label>`).join('');
 // Inside the school's terms: sick or injured, up to the school's number of weeks. Anything else needs the owner's OK.
 function holdOpen(id) {
-  const h = S.fd_holds.find(x => x.id === id), fam = famOf(h.family_id), lead = leads(h.school_id), [st] = HOLDST[h.status], by = x => (S._p[x] || {}).name;
+  const h = S.fd_holds.find(x => x.id === id), fam = famOf(h.family_id), lead = can(h.school_id, 'approve'), [st] = HOLDST[h.status], by = x => (S._p[x] || {}).name;
   const btn = (act, t, pri) => `<button class="btn${pri ? ' pri' : ''}" data-act="${act}" data-id="${h.id}">${t}</button>`;
-  const acts = { pending: lead ? btn('hold-approve', 'Approve', 1) + btn('hold-decline', 'Decline') : '<span class="muted small">Waiting for the owner or an admin to approve.</span>', approved: btn('hold-send', 'Send for signing', 1),
+  const acts = { pending: lead ? btn('hold-approve', 'Approve', 1) + btn('hold-decline', 'Decline') : '<span class="muted small">Waiting for someone who can approve.</span>', approved: btn('hold-send', 'Send for signing', 1),
     signed: btn('hold-paused', 'Billing paused', 1), paused: btn('hold-start', 'Start the hold now', 1), on_hold: btn('hold-back', 'Back from hold', 1) }[h.status] || '';
   modal('Hold: ' + famName(fam), `<div class="stack"><dl class="facts">${[['Status', st], ['Who', h.student_ids.map(kidName).join(', ')], ['Why', holdWhy(h.reason) + (h.reason_note ? ': ' + h.reason_note : '')],
     ['Certificate', { received: 'Received', to_follow: 'To follow' }[h.certificate]], ['Dates', `${fmtD(h.start_on)} to ${fmtD(h.back_on)}`], ['Inside the terms', h.within_terms ? 'Yes' : 'No'], ['Offered', h.offered], ['In their words', h.their_words], ['Staff notes', h.staff_notes],
@@ -2127,10 +2188,10 @@ function holdOpen(id) {
     ${h.status === 'signed' ? '<p class="muted small">Pause their payments in your billing system, then tap Billing paused. MAM Hub doesn’t change billing.</p>' : ''}</div>`, true);
 }
 function cancelOpen(id) {
-  const c = S.fd_cancels.find(x => x.id === id), fam = famOf(c.family_id), lead = leads(c.school_id), by = x => (S._p[x] || {}).name;
+  const c = S.fd_cancels.find(x => x.id === id), fam = famOf(c.family_id), lead = can(c.school_id, 'approve'), by = x => (S._p[x] || {}).name;
   const btn = (act, t, pri) => `<button class="btn${pri ? ' pri' : ''}" data-act="${act}" data-id="${c.id}">${t}</button>`;
   const acts = { to_sign: btn('cancel-send', 'Send for signing', 1) + btn('cancel-withdraw', 'They’re staying after all') + btn('cancel-dup', 'Duplicate'),
-    pending: (lead ? btn('cancel-approve', 'Approve the early stop', 1) + btn('cancel-notice', 'Full notice applies') : '<span class="muted small">Waiting for the owner or an admin.</span>') + btn('cancel-withdraw', 'They’re staying after all'),
+    pending: (lead ? btn('cancel-approve', 'Approve the early stop', 1) + btn('cancel-notice', 'Full notice applies') : '<span class="muted small">Waiting for someone who can approve.</span>') + btn('cancel-withdraw', 'They’re staying after all'),
     notice: btn('cancel-stopped', 'Billing stopped', 1) + btn('cancel-withdraw', 'They’re staying after all'), approved_early: btn('cancel-stopped', 'Billing stopped', 1) }[c.status] || '';
   modal('Cancellation: ' + famName(fam), `<div class="stack"><dl class="facts">${[['Status', CANST[c.status][0]], ['Who', c.student_ids.map(kidName).join(', ')], ['Why', c.reason], ['In their words', c.their_words], ['Offered', c.offered], ['What kept them', c.saved_with],
     ['Notice', c.outcome === 'cancelling' ? `${c.notice_days} days from ${fmtD(c.notice_on)}` : ''], ['Last class', fmtD(c.last_class_on)], ['Last payment', fmtD(c.last_payment_on)], ['Uniform balance', dollars(c.uniform_balance)], ['Early stop', c.early_stop ? 'Asked for' : ''],
@@ -2469,7 +2530,7 @@ function enSuggest(ms, imp) {
 }
 function enrolPage(D) {
   const sid = D.sid, c = cfgOf(sid), ms = c.memberships || [], t = latestTerms(sid), f = D.fid && famOf(D.fid), R = MHForms.rec(c), cls = c.classes || [];
-  const ff = (f && f.factfind) || {}, lead = leads(sid), team = recTeam(sid), me = (S.me || {}).id, locs = locsOf(sid);
+  const ff = (f && f.factfind) || {}, lead = can(sid, 'fees'), team = recTeam(sid), me = (S.me || {}).id, locs = locsOf(sid);
   const kids = f ? famKids(f.id).filter(k => (D.kids ? D.kids.includes(k.id) : k.status !== 'active')) : [], members = f ? famKids(f.id).filter(k => k.status === 'active') : [];
   const n0 = Math.max(1, Math.min(EN_MAX, D.kids ? D.kids.length : kids.length || 1)), sug = enSuggest(ms, ff.importance);
   const val = (n, v, type = 'text', ph = '', extra = '') => `<input name="${n}" type="${type}" value="${esc(v ?? '')}" placeholder="${esc(ph)}"${extra}>`;
@@ -2729,6 +2790,10 @@ async function saveCancel(f, d) {
 
 // What each form shows as you go: the next question, the terms check and the summary at the bottom.
 const LIVE = {
+  access: f => { const pick = (f.querySelector('input[name=pick]:checked') || {}).value || '', box = f.querySelector('[data-ticks]'), custom = pick === 'custom';
+    if (!custom) { const p = pick.startsWith('role:') ? permsOfRow({ role_id: pick.slice(5) }) : permsOfRow({ role: pick }); box.innerHTML = permTicks(p, true); }
+    else box.querySelectorAll('fieldset').forEach(x => { x.disabled = false; });
+    f.querySelector('[data-note]').textContent = custom ? 'Tick what they can do.' : 'To pick exactly what they can do, choose “Just for this person”.'; },
   setsec: f => { const sl = f.elements.slug, u = f.querySelector('[data-urls]'); if (sl && u) u.innerHTML = seUrls(sl.value.trim().toLowerCase());
     const ex = { parent: 'Sam', students: 'Ella and Jack', school: brandOf(f.dataset.id), link: 'https://…' };
     f.querySelectorAll('[data-prev]').forEach(x => { const t = f.elements[x.dataset.prev]; x.textContent = t.value.replace(/\{(\w+)\}/g, (m, w) => ex[w] ?? m); }); },
@@ -3388,7 +3453,7 @@ const PARTY_DEFAULTS = {
 const PARTY_LISTS = ['packages', 'slots', 'blackouts', 'checklist'];
 const partyCfg = sid => { const p = cfgOf(sid).party || {}, out = { ...PARTY_DEFAULTS };
   Object.entries(p).forEach(([k, v]) => { if (v !== '' && v != null && !(PARTY_LISTS.includes(k) && Array.isArray(v) && !v.length && k !== 'blackouts')) out[k] = v; }); return out; };
-const partySchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => x.s.status !== 'ended' && hasSys(x.s.id, 'birthday_party')).map(x => x.s));
+const partySchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => x.s.status !== 'ended' && hasSys(x.s.id, 'birthday_party') && can(x.s.id, 'birthday_party')).map(x => x.s));
 const partyLink = (sid, token) => `${siteRoot()}${slugOf(sid) ? slugOf(sid) + '/party' + (token ? '/' + token : '') : 'party.html?s=' + sid + (token ? '&t=' + token : '')}${DB.demo ? (slugOf(sid) ? '?' : '&') + 'demo=1' : ''}`;
 const partiesOf = sid => (S.bp_bookings || []).filter(b => b.school_id === sid && !b.archived);
 const PARTYST = { requested: ['New request', 'warn'], confirmed: ['Booked', 'ok'], done: ['Done', ''], cancelled: ['Cancelled', 'err'] };
@@ -3578,7 +3643,7 @@ const CAMP_DEFAULTS = {
 const STARTER_CAMP = { name: 'Holiday Ninja Camp', about: 'Martial arts, games, team challenges and crafts, run by our instructors. An active, fun day where kids build confidence and make friends.',
   start_time: '09:00', end_time: '15:00', ages: '5 to 12', places: 30, price_day: 69, price_all: 299 };
 const campCfg = sid => { const c = cfgOf(sid).camp || {}, out = { ...CAMP_DEFAULTS }; Object.entries(c).forEach(([k, v]) => { if (v !== '' && v != null) out[k] = v; }); return out; };
-const campSchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => x.s.status !== 'ended' && hasSys(x.s.id, 'holiday_camp')).map(x => x.s));
+const campSchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => x.s.status !== 'ended' && hasSys(x.s.id, 'holiday_camp') && can(x.s.id, 'holiday_camp')).map(x => x.s));
 const campsOf = sid => (S.hc_camps || []).filter(c => c.school_id === sid && !c.archived).sort((a, b) => String(a.days[0]).localeCompare(String(b.days[0])));
 const campBookings = cid => (S.hc_bookings || []).filter(b => b.camp_id === cid && b.status === 'booked' && !b.archived);
 const campLink = (sid, token) => `${siteRoot()}${slugOf(sid) ? slugOf(sid) + '/camp' + (token ? '/' + token : '') : 'camp.html?s=' + sid + (token ? '&t=' + token : '')}${DB.demo ? (slugOf(sid) ? '?' : '&') + 'demo=1' : ''}`;
@@ -3774,7 +3839,7 @@ const PL_DEFAULTS = {
   msg_after: 'Hi {parent}, thanks for bringing {student} in today. We worked on: {worked}. Keep practising and we will see you soon.'
 };
 const plCfg = sid => { const p = cfgOf(sid).privates || {}, out = { ...PL_DEFAULTS }; Object.entries(p).forEach(([k, v]) => { if (v !== '' && v != null && !(k === 'types' && Array.isArray(v) && !v.length)) out[k] = v; }); return out; };
-const plSchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => x.s.status !== 'ended' && hasSys(x.s.id, 'private_lessons')).map(x => x.s));
+const plSchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => x.s.status !== 'ended' && hasSys(x.s.id, 'private_lessons') && can(x.s.id, 'private_lessons')).map(x => x.s));
 const plTeachers = sid => (S.pl_teachers || []).filter(t => t.school_id === sid && t.active && S._p[t.person_id]);
 const plLessons = sid => (S.pl_lessons || []).filter(l => l.school_id === sid && !l.archived);
 const plLink = (sid, token) => `${siteRoot()}${slugOf(sid) ? slugOf(sid) + '/lessons' + (token ? '/' + token : '') : 'lessons.html?s=' + sid + (token ? '&t=' + token : '')}${DB.demo ? (slugOf(sid) ? '?' : '&') + 'demo=1' : ''}`;
@@ -3953,7 +4018,7 @@ const GR_DEFAULTS = {
   msg_not_yet: 'Hi {parent}, thanks for bringing {student} to the grading. They are not quite ready for {belt} yet, and we will help them get there for the next one. {note} Their result is here: {link}'
 };
 const grCfg = sid => { const g = cfgOf(sid).grading || {}, out = { ...GR_DEFAULTS }; Object.entries(g).forEach(([k, v]) => { if (v !== '' && v != null) out[k] = v; }); return out; };
-const grSchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => x.s.status !== 'ended' && hasSys(x.s.id, 'grading')).map(x => x.s));
+const grSchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => x.s.status !== 'ended' && hasSys(x.s.id, 'grading') && can(x.s.id, 'grading')).map(x => x.s));
 const grEvents = sid => (S.gr_events || []).filter(e => e.school_id === sid && !e.archived).sort((a, b) => (a.on_date + a.start_time).localeCompare(b.on_date + b.start_time));
 const grEntries = eid => (S.gr_entries || []).filter(x => x.event_id === eid && !x.archived).sort((a, b) => String(a.program).localeCompare(String(b.program)) || String(a.from_belt).localeCompare(String(b.from_belt)) || a.student_name.localeCompare(b.student_name));
 const grLink = (sid, token) => `${siteRoot()}${slugOf(sid) ? slugOf(sid) + '/grading/' + token : 'grading.html?s=' + sid + '&t=' + token}${DB.demo ? (slugOf(sid) ? '?' : '&') + 'demo=1' : ''}`;
@@ -4237,7 +4302,7 @@ Object.assign(HUB_FORMS, {
 const KC_AGES = [['little', 'Ages 3 to 5'], ['kids', 'Ages 6 to 9'], ['juniors', 'Ages 10 to 13']];
 const KC_PARTS = [['warmup', 'Warm-up'], ['drills', 'Skill and drills'], ['game', 'Game'], ['chat', 'Mat chat'], ['cooldown', 'Cool-down'], ['gear', 'Gear']];
 const kcAge = a => (KC_AGES.find(x => x[0] === a) || [, a])[1];
-const kcSchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => x.s.status !== 'ended' && hasSys(x.s.id, 'kids_curriculum')).map(x => x.s));
+const kcSchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => x.s.status !== 'ended' && hasSys(x.s.id, 'kids_curriculum') && can(x.s.id, 'kids_curriculum')).map(x => x.s));
 const kcSetup = sid => (S.kc_setup || []).find(x => x.school_id === sid);
 const kcPlans = (sid, prog) => (S.kc_plans || []).filter(p => p.school_id === sid && !p.archived && (!prog || p.program === prog));
 const kcProgs = sid => { const st = kcSetup(sid); return st && st.loaded_at ? Object.entries(st.map || {}).filter(([, a]) => KC_AGES.some(x => x[0] === a)).map(([name, age]) => ({ name, age })) : []; };
@@ -4483,22 +4548,50 @@ Object.assign(HUB_CHANGE, {
     const r = new FileReader(); r.onload = () => { S.imp.text = String(r.result || '').replace(/^\uFEFF/, ''); S.imp.map = null; impDraw(); }; r.readAsText(fl); },
 });
 
+// ---------- permissions: the owner changes who can do what (Team tab). ----------
+Object.assign(HUB_ACT, {
+  'access-edit': el => accessForm(el.dataset.school, el.dataset.person),
+  'role-edit': el => roleForm(el.dataset.school, el.dataset.id),
+  'role-archive': el => busy(el, async () => { const r = (S.roles || []).find(x => x.id === el.dataset.id), n = S.sp.filter(x => x.role_id === el.dataset.id).length;
+    if (n) throw new Error(`${plural(n, 'person has', 'people have')} this role. Give them another first.`);
+    if (!confirm(`Remove the role “${r.name}”?`)) return; await DB.update('school_roles', { id: r.id }, { archived: true }); close(); await refresh(); toast('Role removed'); }),
+});
+Object.assign(HUB_FORMS, {
+  async access(f) {
+    const pick = (f.querySelector('input[name=pick]:checked') || {}).value, a = { p_school: f.dataset.school, p_person: f.dataset.person, p_role: null, p_role_id: null, p_perms: null };
+    if (!pick) throw new Error('Pick one.');
+    if (pick === 'custom') { a.p_perms = permRead(f); if (!a.p_perms.length) throw new Error('Tick at least one thing.'); }
+    else if (pick.startsWith('role:')) a.p_role_id = pick.slice(5); else a.p_role = pick;
+    await DB.rpc('hub_set_access', a); close(); await refresh(); toast('Saved');
+  },
+  async role(f, d) {
+    const sid = f.dataset.school, name = (d.name || '').trim().slice(0, 60), perms = permRead(f);
+    if (!name) throw new Error('Name the role.');
+    if (!perms.length) throw new Error('Tick at least one thing.');
+    if (['owner', ...Object.values(SROLE)].some(x => x.toLowerCase() === name.toLowerCase())) throw new Error('That name is built in. Try another.');
+    if (rolesOf(sid).some(r => r.id !== f.dataset.id && r.name.toLowerCase() === name.toLowerCase())) throw new Error('There’s already a role with that name.');
+    if (f.dataset.id) await DB.update('school_roles', { id: f.dataset.id }, { name, perms });
+    else await DB.insert('school_roles', { school_id: sid, name, perms });
+    close(); await refresh(); toast('Role saved');
+  },
+});
+
 // ---------- card payments: each school's own Stripe (Stripe Connect). MAM Hub never sees card details. ----------
 const payAcct = sid => (S.pay_accounts || []).find(a => a.school_id === sid);
 const payOn = sid => { const a = payAcct(sid); return !!(a && a.charges_enabled && a.card_on); };
 const payNote = sid => payOn(sid) ? 'Card payments through your Stripe are on, so families pay by card there. This page is only used if you turn card payments off.' : 'Or link Stripe (Admin Hub > Settings > Payments) and families pay by card with no link needed.';
 function stripeCard(sid) {
-  const a = payAcct(sid), can = leads(sid) || isMamAdmin();
+  const a = payAcct(sid), canPay = can(sid, 'payments') || isMamAdmin();
   const what = 'gradings, holiday camps, private lessons and party deposits';
   let body;
   if (!a) body = `<p>Link your own Stripe account and families can pay by card for ${what}, straight from their booking. The money goes to your Stripe account and Stripe pays it into your bank. MAM Hub never sees card details.</p>
-    ${can ? `<div class="row"><button class="btn pri" data-act="pay-connect" data-school="${sid}">Connect Stripe</button></div><p class="muted small">About 5 minutes on Stripe’s own page. Already use Stripe? Sign in there and pick your account.</p>` : '<p class="muted small">Your school’s owner or admin can link it.</p>'}`;
+    ${canPay ? `<div class="row"><button class="btn pri" data-act="pay-connect" data-school="${sid}">Connect Stripe</button></div><p class="muted small">About 5 minutes on Stripe’s own page. Already use Stripe? Sign in there and pick your account.</p>` : '<p class="muted small">Someone with Payments permission can link it.</p>'}`;
   else if (!a.charges_enabled) body = `<p>Stripe still needs a few details from you before you can take payments.</p>
-    ${can ? `<div class="row"><button class="btn pri" data-act="pay-connect" data-school="${sid}">Finish on Stripe</button><button class="btn" data-act="pay-status" data-school="${sid}">Check again</button></div>` : ''}`;
+    ${canPay ? `<div class="row"><button class="btn pri" data-act="pay-connect" data-school="${sid}">Finish on Stripe</button><button class="btn" data-act="pay-status" data-school="${sid}">Check again</button></div>` : ''}`;
   else body = `<dl class="facts"><div><dt>Stripe account</dt><dd>Ending ${esc(String(a.stripe_account).slice(-4))}</dd></div><div><dt>Mode</dt><dd>${a.mode === 'live' ? 'Live' : 'Test (no real money)'}</dd></div>
       <div><dt>Card payments</dt><dd>${a.card_on ? 'On' : 'Off'}</dd></div><div><dt>Linked</dt><dd>${esc(fmtD(String(a.connected_at || '').slice(0, 10)) || '–')}</dd></div></dl>
     <p class="muted small">${a.card_on ? `Families see a “Pay by card” button on their ${what}. Paid bookings are marked paid here by themselves.` : 'Card payments are off: families use the payment pages you set in each add-on instead.'}</p>
-    ${can ? `<div class="row"><button class="btn${a.card_on ? '' : ' pri'}" data-act="pay-card" data-school="${sid}" data-on="${a.card_on ? '' : '1'}">${a.card_on ? 'Turn card payments off' : 'Turn card payments on'}</button><a class="btn" href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Open Stripe</a><button class="btn" data-act="pay-status" data-school="${sid}">Check again</button></div>` : ''}`;
+    ${canPay ? `<div class="row"><button class="btn${a.card_on ? '' : ' pri'}" data-act="pay-card" data-school="${sid}" data-on="${a.card_on ? '' : '1'}">${a.card_on ? 'Turn card payments off' : 'Turn card payments on'}</button><a class="btn" href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Open Stripe</a><button class="btn" data-act="pay-status" data-school="${sid}">Check again</button></div>` : ''}`;
   return `<div class="card stack"><div class="row between"><h2>Card payments (Stripe)</h2>${a ? pill(a.charges_enabled ? (a.card_on ? 'Taking payments' : 'Linked') : 'Not finished', a.charges_enabled && a.card_on ? 'ok' : '') : pill('Not linked')}</div>${body}</div>`;
 }
 async function payReload() { S.pay_accounts = (await DB.all('pay_accounts').catch(() => [])).filter(a => isMam() || mySchoolIds().includes(a.school_id)); draw(); }
@@ -4517,7 +4610,7 @@ async function payAfterLoad() {
     if (saved.school) { try { await DB.fn('mb-stripe', { act: 'status', school: saved.school }); } catch (_) {}
       await payReload(); const a = payAcct(saved.school); toast(a && a.charges_enabled ? 'Stripe is linked. Turn card payments on when you’re ready.' : back === 'again' ? 'That link ran out. Tap “Finish on Stripe” to carry on.' : 'Stripe still needs a few details. Tap “Finish on Stripe” to carry on.'); } }
   let paid = 0;
-  for (const a of (S.pay_accounts || []).filter(a => a.charges_enabled && leads(a.school_id))) { try { const r = await DB.fn('mb-stripe', { act: 'sync', school: a.school_id }); paid += (r && r.paid) || 0; } catch (_) {} }
+  for (const a of (S.pay_accounts || []).filter(a => a.charges_enabled && can(a.school_id, 'payments'))) { try { const r = await DB.fn('mb-stripe', { act: 'sync', school: a.school_id }); paid += (r && r.paid) || 0; } catch (_) {} }
   if (paid) await refresh();
 }
 

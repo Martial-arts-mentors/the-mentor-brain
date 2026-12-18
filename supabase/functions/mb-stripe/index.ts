@@ -1,6 +1,6 @@
 // MAM Hub: card payments through each school's own Stripe (Stripe Connect, Standard accounts: the school owns its account).
 // Money goes straight to the school. MAM Hub never sees card or bank details: Stripe's own pages take them.
-// Staff (signed in; the school's owner or admin, or MAM's owners and admins):
+// Staff (signed in; someone with Payments permission at the school, or MAM's owners and admins):
 //   {act: 'status', school}                 the school's Stripe link, refreshed from Stripe
 //   {act: 'connect', school, back}           {url}: Stripe's onboarding, to link (or finish linking) the school's account
 //   {act: 'card', school, on}                turn card payments on or off without unlinking
@@ -88,10 +88,10 @@ Deno.serve(async (req) => {
     if (!UUID.test(sid)) return json({ ok: false, error: "No school." }, 400);
     const user = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
     const [{ data: lead }, { data: mamAdmin }, { data: member }, { data: me }] = await Promise.all([
-      user.rpc("hub_lead", { p_school: sid }), user.rpc("is_mam_admin"), user.rpc("fd_member", { p_school: sid }), user.rpc("my_person_id")]);
+      user.rpc("has_perm", { p_school: sid, p_perm: "payments" }), user.rpc("is_mam_admin"), user.rpc("fd_member", { p_school: sid }), user.rpc("my_person_id")]);
     const canChange = lead === true || mamAdmin === true;
-    if (!canChange && !(act === "status" || act === "sync") || (act === "status" || act === "sync") && !canChange && member !== true) return json({ ok: false, error: "Only the school’s owner or admin can do this." }, 403);
-    if (!KEY()) return json({ ok: false, nokey: true, error: "Card payments aren’t switched on in MAM Hub yet. MAM needs to add its Stripe key." }, 503);
+    if (!canChange && !(act === "status" || act === "sync") || (act === "status" || act === "sync") && !canChange && member !== true) return json({ ok: false, error: "Only someone with Payments permission can do this." }, 403);
+    if (!KEY()) return json({ ok: false, nokey: true, error: "Card payments aren't switched on in MAM Hub yet. MAM needs to add its Stripe key." }, 503);
     let a = await acctOf(sid);
     try {
       if (act === "status" || act === "connect") {

@@ -333,6 +333,16 @@
           if (!p) { p = defaults('people', { name: a.p_name, email, mobile: a.p_mobile || null, mam_role: null, user_id: null }); D.people.push(p); }
           D.school_people.push({ school_id: a.p_school, person_id: p.id, role: a.p_role, created_at: now }); save(); return p.id;
         }
+        if (n === 'hub_set_access') {
+          const x = D.school_people.find(y => y.school_id === a.p_school && y.person_id === a.p_person);
+          if (!x) throw new Error('They’re not on this team.');
+          if (x.role === 'owner') throw new Error('The owner always has everything.');
+          const base = ps => ps.includes('manage') ? 'admin' : ps.includes('admin_hub') ? 'desk' : 'instructor';
+          if (a.p_role_id) { const r = (D.school_roles || []).find(r => r.id === a.p_role_id && r.school_id === a.p_school && !r.archived); if (!r) throw new Error('That role isn’t at this school.'); Object.assign(x, { role_id: r.id, perms: null, role: base(r.perms || []) }); }
+          else if (a.p_perms) Object.assign(x, { role_id: null, perms: a.p_perms, role: base(a.p_perms) });
+          else { if (!['admin', 'instructor', 'desk'].includes(a.p_role)) throw new Error('Pick a role.'); Object.assign(x, { role_id: null, perms: null, role: a.p_role }); }
+          save(); return null;
+        }
         if (n === 'hub_remove_staff') {
           if (a.p_person === me) throw new Error('You can’t take yourself off.');
           const x = D.school_people.find(y => y.school_id === a.p_school && y.person_id === a.p_person);

@@ -1187,6 +1187,7 @@ function osImportForm(sid) {
     <div class="row"><button class="btn pri" type="submit">Import</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`, true);
 }
 
+
 // ---------- template library (Phase 7): MAM's message flows and event kits; a school installs, edits and approves its copy ----------
 const MERGE = { parent_first_name: 'Sarah', student_first_name: 'Leo', school_name: '', trial_time: 'Thursday 4:30pm', event_date: '', booking_link: 'https://…', staff_name: '' };
 const TKIND = { flow: 'Message flow', event: 'Event kit' };
@@ -2581,7 +2582,7 @@ async function saveEnrol(f, d) {
 function familiesTab(sid) {
   const q = S.famQ || '', list = famHits(sid, q, null, 80);
   const unlinked = S.osStudents.filter(k => k.school_id === sid && !k.family_id && ['active', 'hold'].includes(k.status)).length;
-  return `<div class="ls-bar"><input type="search" data-act="fam-q" placeholder="Search by student, parent, mobile or email" value="${esc(q)}" aria-label="Search families"><button class="btn" data-act="fam-new" data-school="${sid}">Add a family</button></div>
+  return `<div class="ls-bar"><input type="search" data-act="fam-q" placeholder="Search by student, parent, mobile or email" value="${esc(q)}" aria-label="Search families"><button class="btn" data-act="fam-new" data-school="${sid}">Add a family</button><button class="btn" data-act="imp-open" data-school="${sid}">Import families</button></div>
     ${unlinked ? `<p class="muted small">${plural(unlinked, 'member')} from the School OS aren’t in a family yet. Add the family here.</p>` : ''}
     <div class="fr-list">${list.map(f => famRow(f, `href="#fam/${sid}/${f.id}"`, 'a')).join('') || `<div class="tcard"><p class="muted">${q ? 'No family matches.' : 'No families yet. They’re added when you book a trial.'}</p></div>`}</div>`;
 }
@@ -4390,6 +4391,98 @@ Object.assign(HUB_FORMS, {
     close(); await refresh(); toast('Saved'); }
 });
 
+// ---------- quick family import: a CSV or rows pasted from a spreadsheet, one student a row. Students who share a mobile or
+// email (or a parent name, when there's neither) become one family. Anyone already here is flagged before anything is added. ----------
+const IMPF = [['parent', 'Parent full name', ['parent', 'parent name', 'guardian', 'contact', 'contact name', 'account name', 'parent/guardian', 'payer']],
+  ['parent_first', 'Parent first name', ['parent first name', 'parent first', 'guardian first name', 'contact first name']], ['parent_last', 'Parent last name', ['parent last name', 'parent last', 'guardian last name', 'contact last name', 'surname']],
+  ['mobile', 'Mobile', ['mobile', 'phone', 'mobile number', 'phone number', 'cell', 'contact number', 'parent mobile', 'parent phone']], ['email', 'Email', ['email', 'email address', 'parent email', 'e-mail']],
+  ['student', 'Student full name', ['student', 'student name', 'name', 'full name', 'member', 'member name', 'child', 'child name']],
+  ['student_first', 'Student first name', ['first name', 'student first name', 'given name', 'firstname']], ['student_last', 'Student last name', ['last name', 'student last name', 'family name', 'lastname']],
+  ['dob', 'Date of birth', ['dob', 'date of birth', 'birthday', 'birth date']], ['age', 'Age', ['age']], ['program', 'Program', ['program', 'programme', 'class', 'group', 'rank group']],
+  ['membership', 'Membership', ['membership', 'plan', 'package', 'membership type']], ['status', 'Status', ['status', 'member status', 'active']], ['joined', 'Joined', ['joined', 'start date', 'joined on', 'start', 'join date', 'date joined']]];
+function impParse(text, map) {
+  const rows = csvRows(text || ''); if (rows.length < 2) return { hd: rows[0] || [], rows: [], map: map || {} };
+  const hd = rows[0].map(h => h.trim()), low = hd.map(h => h.toLowerCase());
+  const m = map || Object.fromEntries(IMPF.map(([k, , syn]) => [k, low.findIndex(h => syn.includes(h))]));
+  if (!map && m.student >= 0 && m.student_first >= 0 && m.student === m.student_first) m.student = -1;
+  return { hd, rows: rows.slice(1), map: m };
+}
+function impPlan(sid, P, skip) {
+  const g = (r, k) => (P.map[k] >= 0 ? String(r[P.map[k]] || '').trim() : ''), digits = v => String(v || '').replace(/\D/g, '');
+  const st = v => { v = String(v || '').toLowerCase(); return /hold|pause|suspend|freeze/.test(v) ? 'hold' : /cancel|ended|inactive|former|left|expired|no$|false/.test(v) ? 'ended' : 'active'; };
+  const fams = new Map(), bad = [];
+  P.rows.forEach((r, n) => {
+    const name = g(r, 'student') || [g(r, 'student_first'), g(r, 'student_last')].filter(Boolean).join(' ');
+    let pf = g(r, 'parent_first'), pl = g(r, 'parent_last'); const pfull = g(r, 'parent');
+    if (!pf && pfull) { if (pfull.includes(',')) { const [last, first] = pfull.split(',').map(x => x.trim()); pf = first || last; pl = pl || (first ? last : ''); } else { const parts = pfull.split(/\s+/); pf = parts[0]; pl = pl || parts.slice(1).join(' '); } }
+    const mob = g(r, 'mobile'), em = g(r, 'email').toLowerCase();
+    if (!name) return bad.push(`Row ${n + 2}: no student name`);
+    if (!pf) pf = name.split(' ')[0] + '’s parent';
+    const key = digits(mob).length >= 8 ? 'm' + digits(mob).slice(-9) : em ? 'e' + em : 'n' + (pf + ' ' + pl).toLowerCase();
+    if (!fams.has(key)) fams.set(key, { first_name: pf, last_name: pl || null, mobile: mob || null, email: em || null, kids: [] });
+    const dob = anyDate(g(r, 'dob')), age = dob ? ageOf(dob) : Number(g(r, 'age')) || null;
+    fams.get(key).kids.push({ name, dob, age: age != null && age > 0 ? age : null, program: g(r, 'program') || null, plan: g(r, 'membership') || null, status: st(g(r, 'status')), joined_on: anyDate(g(r, 'joined')) });
+  });
+  const out = [...fams.values()].map(f => {
+    const dm = digits(f.mobile), here = (S.fd_families || []).find(x => x.school_id === sid && !x.archived && ((dm.length >= 8 && digits(x.mobile).slice(-9) === dm.slice(-9)) || (f.email && x.email === f.email)));
+    const have = here ? famKids(here.id).map(k => k.name.toLowerCase()) : [];
+    const fresh = f.kids.filter(k => !have.includes(k.name.toLowerCase()));
+    return { ...f, here, fresh, tag: !here ? 'new' : skip ? 'skip' : fresh.length ? 'add' : 'same' };
+  });
+  return { fams: out, bad };
+}
+function impForm(sid) {
+  S.imp = { sid, text: '', map: null, skip: false };
+  modal('Import families', `<div class="stack"><p>Export your members from your billing or membership system as a CSV file, or copy the rows straight out of a spreadsheet. One student a row, with a header row first.
+    Students who share a mobile or email become one family.</p>
+    <div class="row"><label class="btn">Choose a CSV file<input type="file" accept=".csv,.tsv,.txt,text/csv" data-act="imp-file" hidden></label><span class="muted small">Excel or Google Sheets: File, then Download or Save as, then CSV.</span></div>
+    <details class="hf-more"${''}><summary>Or paste rows</summary><textarea rows="8" data-act="imp-text" placeholder="Parent,Mobile,Email,Student,Date of birth,Program,Status&#10;Sarah Smith,0400 000 000,sarah@example.com,Leo Smith,3/2/2018,Little Dragons,Active"></textarea></details>
+    <div id="impBody"></div></div>`, true);
+}
+function impDraw() {
+  const I = S.imp, el = $('#impBody'); if (!I || !el) return;
+  const P = impParse(I.text, I.map); I.map = P.map;
+  if (!P.rows.length) { el.innerHTML = I.text ? '<p class="hf-warn">Nothing found yet. The first line needs the column names, then one student a row.</p>' : ''; return; }
+  const { fams, bad } = impPlan(I.sid, P, I.skip), n = t => fams.filter(f => f.tag === t);
+  const kidsIn = fams.reduce((a, f) => a + (f.tag === 'new' ? f.kids.length : f.tag === 'add' ? f.fresh.length : 0), 0), noName = P.map.student < 0 && P.map.student_first < 0;
+  const tag = { new: ['New', 'ok'], add: ['Already here: adding students', 'warn'], same: ['Already here: nothing new', ''], skip: ['Already here: skipped', ''] };
+  el.innerHTML = `<h3>Match your columns</h3><p class="muted small">We’ve guessed from your column names. Change any that are wrong; leave out what you don’t have.</p>
+    <div class="imp-map">${IMPF.map(([k, l]) => `<label>${esc(l)}<select data-act="imp-map" data-k="${k}"><option value="-1">Not in my file</option>${P.hd.map((h, i) => `<option value="${i}"${P.map[k] === i ? ' selected' : ''}>${esc(h || 'Column ' + (i + 1))}</option>`).join('')}</select></label>`).join('')}</div>
+    ${noName ? '<p class="hf-warn">Choose the column with the student’s name (full name, or first and last).</p>' : `
+    <h3>Check before importing</h3>
+    <dl class="facts"><div><dt>New families</dt><dd>${n('new').length}</dd></div><div><dt>Already here</dt><dd>${fams.length - n('new').length}</dd></div><div><dt>Students to add</dt><dd>${kidsIn}</dd></div><div><dt>Rows skipped</dt><dd>${bad.length}</dd></div></dl>
+    ${fams.length - n('new').length ? `<label class="ckline"><input type="checkbox" data-act="imp-skip"${I.skip ? ' checked' : ''}> Skip families already here (otherwise new students are added to their card, and anyone with the same name is left alone)</label>` : ''}
+    ${bad.length ? `<details class="hf-more"><summary>${plural(bad.length, 'row')} skipped</summary><p class="muted small">${esc(bad.slice(0, 30).join('. '))}</p></details>` : ''}
+    <div class="imp-list">${[...n('add'), ...n('same'), ...n('skip'), ...n('new')].slice(0, 60).map(f => `<div class="item"><span class="grow"><span class="t">${esc([f.first_name, f.last_name].filter(Boolean).join(' '))}</span>
+      <span class="s">${esc([f.mobile, f.email].filter(Boolean).join(' · ') || 'No mobile or email')} · ${esc(f.kids.map(k => k.name + (k.status !== 'active' ? ` (${k.status === 'hold' ? 'on hold' : 'left'})` : '')).join(', '))}</span></span><span class="fr-tag ${tag[f.tag][1]}">${tag[f.tag][0]}</span></div>`).join('')}
+      ${fams.length > 60 ? `<p class="muted small">And ${fams.length - 60} more.</p>` : ''}</div>
+    <p class="muted small">Imported students aren’t counted as new joins. Nothing is sent to anyone.</p>
+    <div class="row"><button class="btn pri" data-act="imp-go"${kidsIn ? '' : ' disabled'}>Import ${plural(kidsIn, 'student')}</button><button class="btn" data-act="close">Cancel</button></div>`}`;
+}
+Object.assign(HUB_ACT, {
+  'imp-open': el => impForm(el.dataset.school),
+  'imp-go': el => busy(el, async () => {
+    const I = S.imp, P = impParse(I.text, I.map), { fams } = impPlan(I.sid, P, I.skip), sid = I.sid;
+    const todo = fams.filter(f => f.tag === 'new' || f.tag === 'add'), total = todo.reduce((a, f) => a + (f.tag === 'new' ? f.kids.length : f.fresh.length), 0);
+    if (!total || !confirm(`Import ${plural(total, 'student')} in ${plural(todo.length, 'family', 'families')}?`)) return;
+    let done = 0;
+    for (const f of todo) {
+      const fam = f.here || await DB.insert('fd_families', { school_id: sid, first_name: f.first_name, last_name: f.last_name, mobile: f.mobile, email: f.email, factfind: {}, heard: 'Import' });
+      const kids = (f.here ? f.fresh : f.kids).map(k => ({ school_id: sid, family_id: fam.id, ...k, parent_name: [f.first_name, f.last_name].filter(Boolean).join(' '), phone: f.mobile, email: f.email, imported: true, source: 'Import' }));
+      await DB.insertMany('os_students', kids); done += kids.length;
+      el.textContent = `Importing… ${done} of ${total}`;
+    }
+    close(); S.imp = null; S.ahubTab = 'families'; await refresh(); toast(`${plural(done, 'student')} imported`);
+  }),
+});
+Object.assign(HUB_CHANGE, {
+  'imp-map': el => { S.imp.map = { ...S.imp.map, [el.dataset.k]: Number(el.value) }; impDraw(); },
+  'imp-skip': el => { S.imp.skip = el.checked; impDraw(); },
+  'imp-file': el => { const fl = el.files && el.files[0]; if (!fl) return; if (fl.size > 5e6) return toast('That file is too big. Split it into smaller files.');
+    if (/\.xlsx?$/i.test(fl.name)) return toast('That’s an Excel file. Save it as CSV first (File, then Save as).');
+    const r = new FileReader(); r.onload = () => { S.imp.text = String(r.result || '').replace(/^\uFEFF/, ''); S.imp.map = null; impDraw(); }; r.readAsText(fl); },
+});
+
 // ---------- card payments: each school's own Stripe (Stripe Connect). MAM Hub never sees card details. ----------
 const payAcct = sid => (S.pay_accounts || []).find(a => a.school_id === sid);
 const payOn = sid => { const a = payAcct(sid); return !!(a && a.charges_enabled && a.card_on); };
@@ -4974,6 +5067,7 @@ document.addEventListener('input', e => {
     if (pv) pv.textContent = txt;
     if (c) c.textContent = `${el.value.length} characters, ${smsParts(txt)} text${smsParts(txt) === 1 ? '' : 's'}${hasEmoji(el.value) ? '. Take out the emoji: they can’t be saved.' : ''}`;
   }
+  if (el.dataset.act === 'imp-text' && S.imp) { S.imp.text = el.value; S.imp.map = null; impDraw(); }
   if (el.dataset.act === 'os-csv') {
     const r = osParse(el.dataset.id, el.value), pv = $('#osPreview');
     if (pv) pv.textContent = r.miss.length ? 'The first line needs a “name” column.' : r.list.length ? `${r.list.length} student${r.list.length === 1 ? '' : 's'} found, using: ${r.used.join(', ')}. First: ${r.list[0].name}.` : 'Nothing found yet: paste a header row and at least one student.';

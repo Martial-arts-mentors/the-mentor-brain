@@ -508,3 +508,6 @@ label.en-m{display:block;cursor:pointer;position:relative;font-weight:inherit;co
 @media (max-width:1100px){.en-grid{grid-template-columns:1fr 1fr}.en-offer{grid-column:1/-1;position:static}.en-from{position:static}.en-grid2{max-width:none}}
 @media (max-width:700px){.en-grid,.en-pair{grid-template-columns:1fr}.en-card{padding:16px}}
 .en [hidden]{display:none!important}
+.imp-map{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}.imp-map label{font-size:13px}
+.imp-list{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px 10px}
+label.ckline{display:flex;flex-direction:row;gap:10px;align-items:flex-start;font-weight:400}label.ckline input{width:auto;margin-top:3px}

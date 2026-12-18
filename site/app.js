@@ -1407,33 +1407,57 @@ const hubSchools = key => (isMam() ? [] : schoolsOf(S.me.id).filter(x => x.s.sta
 const pickSchool = (list, sid) => list.find(s => s.id === sid) || list[0];
 const schoolSwitch = (list, sid, view) => list.length > 1 ? `<div class="seg">${list.map(s => `<a class="${s.id === sid ? 'on' : ''}" href="#${view}/${s.id}">${esc(brandOf(s.id))}</a>`).join('')}</div>` : '';
 
-// ---------- the hub map ----------
+// ---------- the hub map: the brain in the middle, every module around it ----------
+// Positions (centre of each tile) on a 1100 x 880 board, clockwise from the top. Slot 7 (bottom) is the school's own CRM.
+const RING14 = [[550, 62], [800, 128], [962, 238], [1002, 376], [1002, 512], [962, 650], [790, 770], [550, 818], [310, 770], [138, 650], [98, 512], [98, 376], [138, 238], [300, 128]];
+const ringXY = n => n === 14 ? RING14 : Array.from({ length: n }, (_, i) => { const a = (i / n) * 2 * Math.PI - Math.PI / 2; return [550 + 452 * Math.cos(a), 440 + 378 * Math.sin(a)]; });
+const PLUS = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M12 7v10M7 12h10"/></svg>';
+const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="M7 12.5l3.2 3.2L17 9"/></svg>';
+const LIVE_KICK = { mentoring: 'For the owner' };
 function vHub(arg) {
   const list = schoolsOf(S.me.id).map(x => x.s).filter(s => s.status !== 'ended');
   if (!list.length) return head('My Hub') + '<div class="card"><p>You’re not linked to a school yet. Your school’s owner adds you from their hub.</p></div>';
-  const s = pickSchool(list, arg), sid = s.id, st = setupOf(sid), owner = leads(sid);
-  const node = h => {
+  const s = pickSchool(list, arg), sid = s.id, owner = leads(sid);
+  const tile = (h, extra = '') => {
     const on = hasSys(sid, h.key), link = on && BUILT[h.key] ? BUILT[h.key](sid) : '';
     const asked = S.sysReq.some(r => r.school_id === sid && r.system_key === h.key && r.status === 'open');
     const fresh = on && QUICK[h.key] && !quickDone(sid, h.key) && owner;
-    const state = fresh ? 'New: set up in 2 minutes' : on ? (link ? 'Open' : 'Switched on: MAM is setting it up') : asked ? 'You asked about this' : sysPrice(h) || TIER[h.tier];
-    if (fresh) return `<a class="hnode on new ${h.tier}" href="#quick/${sid}/${h.key}"><b>${esc(h.name)}</b><span>${esc(h.blurb)}</span><em>${esc(state)}</em></a>`;
-    return link ? `<a class="hnode on ${h.tier}" href="${link}"><b>${esc(h.name)}</b><span>${esc(h.blurb)}</span><em>${esc(state)}</em></a>`
-      : `<button class="hnode ${on ? 'on' : 'off'} ${h.tier}" data-act="sys-info" data-school="${sid}" data-k="${h.key}"><b>${esc(h.name)}</b><span>${esc(h.blurb)}</span><em>${esc(state)}</em></button>`;
+    const state = fresh ? 'New: set up in 2 minutes' : on ? (link ? 'Open' : 'Switched on: MAM is setting it up') : asked ? 'You asked about this' : sysPrice(h) || '';
+    const kick = h.tier === 'core' ? 'Core upgrade' : h.tier === 'addon' ? 'Ready to switch on' : h.tier === 'live' ? (LIVE_KICK[h.key] || 'For your team') : '';
+    const inner = `<i class="hico">${on ? TICK : PLUS}</i><span class="htxt">${kick && !(on && h.tier === 'addon') ? `<small>${esc(kick)}</small>` : ''}<b>${esc(h.name)}</b><span>${esc(h.blurb)}</span>${state ? `<em>${esc(state)}</em>` : ''}</span>`;
+    const cls = `hnode ${on ? 'on' : 'off'}${fresh ? ' new' : ''} ${h.tier}`, title = `${h.name}: ${state || TIER[h.tier]}`;
+    const href = fresh ? `#quick/${sid}/${h.key}` : link;
+    return href ? `<a class="${cls}" href="${href}" ${extra} title="${esc(title)}">${inner}</a>`
+      : `<button class="${cls}" data-act="sys-info" data-school="${sid}" data-k="${h.key}" ${extra} title="${esc(title)}">${inner}</button>`;
   };
   const by = t => S.hubSys.filter(h => h.active && h.tier === t);
-  const brain = S.hubSys.find(h => h.key === 'hub');
-  return head('My Hub', esc(brandOf(sid)), `${schoolSwitch(list, sid, 'hub')}${owner ? `<a class="btn" href="#plans/${sid}">Plans and billing</a>` : ''}${helpBtn('hub')}`) +
+  const brain = S.hubSys.find(h => h.key === 'hub'), core = by('core');
+  const mods = S.hubSys.filter(h => h.active && h.key !== 'hub' && ['addon', 'dfy', 'included'].includes(h.tier)).sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0));
+  // The ring, clockwise from the top: the first module at the top, the core upgrades either side of it,
+  // the rest of the modules down both sides (in catalogue order), and the school's own CRM at the bottom.
+  const half = Math.ceil(core.length / 2), rest = mods.slice(1), mid = Math.ceil(rest.length / 2);
+  const ring = [...mods.slice(0, 1), ...core.slice(half), ...rest.slice(0, mid), 'crm', ...rest.slice(mid), ...core.slice(0, half).reverse()];
+  const xy = ringXY(ring.length), pos = i => `style="--x:${(xy[i][0] / 11).toFixed(2)}%;--y:${(xy[i][1] / 8.8).toFixed(2)}%"`;
+  const lines = ring.map((h, i) => `<line x1="550" y1="440" x2="${xy[i][0]}" y2="${xy[i][1]}" class="${h === 'crm' ? 'crm' : hasSys(sid, h.key) ? 'on' : ''}"/>`).join('');
+  const nodes = ring.map((h, i) => h === 'crm'
+    ? `<div class="hnode hcrm" ${pos(i)}><span class="htxt"><b>Your CRM</b><span>Plugs in. Not built or run by MAM.</span></span></div>`
+    : tile(h, pos(i))).join('');
+  const right = `${schoolSwitch(list, sid, 'hub')}${owner ? `<a class="btn" href="#plans/${sid}">Plans and billing</a>` : ''}${helpBtn('hub')}`;
+  return `<div class="hhero"><div><p class="hkick">Business Mastery · The MAM Hub</p><h1>One brain. Every system your school runs.</h1>
+      <p class="hsub">Business Mastery gives you the brain to build it yourself. Want it done for you? Plug in our systems.</p>
+      <div class="row gap-top"><span class="pill">${esc(brandOf(sid))}</span>${right}</div></div>
+      <img class="hlogo" src="img/mam-logo.png" alt="Martial Arts Mentors"></div>` +
     (owner ? guideNudge(sid) : '') + quickBanner(sid) +
-    `<div class="hubmap">
-      <div class="hrow core">${[...by('core'), ...by('included').filter(h => h.key !== 'hub')].map(node).join('')}</div>
-      <div class="hbrain"><a class="brain" href="#school"><img src="img/icon.svg" alt=""><b>MAM Hub</b><span>${esc(brain ? brain.blurb : '')}</span><em>Included with Business Mastery</em></a>
-        <div class="hcrm"><b>Your CRM</b><span>Plugs in. Not built or run by MAM.</span></div></div>
-      <div class="hgrid">${[...by('addon'), ...by('dfy')].map(node).join('')}</div>
-      <h3 class="hlabel">The people side: live training by MAM</h3>
-      <div class="hrow live">${by('live').map(node).join('')}</div>
-    </div>
-    <p class="muted small">Systems run the school. Trained people run the systems.</p>
+    `<section class="hframe"><p class="hframe-l">Systems + people = your complete business</p>
+      <div class="hwrap"><div class="hring">
+        <svg class="hlines" viewBox="0 0 1100 880" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>
+        <a class="brain" href="#school" style="--x:50%;--y:50%"><img src="img/brain.svg" alt=""><b>MAM Hub</b><em>Included with<br>Business Mastery</em><span>${esc(brain ? brain.blurb : '')}</span></a>
+        ${nodes}
+      </div></div>
+      <div class="hpeople"><div class="row between"><h3>The people side · <span>Live training upgrades by MAM</span></h3><p class="muted small">Systems run the school. Trained people run the systems.</p></div>
+        <div class="hlive">${by('live').map(h => tile(h)).join('')}</div></div>
+    </section>
+    <div class="hlegend"><span><i class="hico dfy">${PLUS}</i>Done-for-you upgrade or add-on</span><span><i class="hico core">${PLUS}</i>Core upgrade</span><span><i class="hico on">${TICK}</i>In your school</span><span><i class="ring"></i>Included with Business Mastery</span><span><i class="dash"></i>Outside MAM</span></div>
     ${owner ? `<div class="gap-top">${trainedCard(sid)}</div>` : ''}`;
 }
 function sysInfo(sid, key) {

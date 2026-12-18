@@ -68,7 +68,7 @@
         ${belts.length > 1 ? `<div class="rv-belts"><small>The journey ahead</small><ol>${belts.map(b => `<li><i style="background:${beltCol(b)}"></i>${esc(b)}</li>`).join('')}</ol></div>` : ''}</div>`; };
     const offer = p.promo ? `<div class="rv-offer"><b>${esc(p.promo)}</b>${p.offer_until ? `<span>Offer ends ${esc(fmtD(p.offer_until))}</span>` : ''}</div>` : '';
     return `<div class="rv"><h1>${esc(fill(R.headline, v))}</h1><p class="rv-intro">${esc(fill(R.intro, v))}</p>${kids.map(kid).join('')}
-      <table class="rv-sum"><tbody>${tot ? `<tr><td>Total each week</td><td><b>${money(tot)}</b></td></tr>` : ''}${p.startup ? `<tr><td>Start-up cost</td><td>${money(p.startup)}</td></tr>` : ''}${p.start_on ? `<tr><td>First class</td><td>${esc(fmtD(p.start_on))}</td></tr>` : ''}</tbody></table>
+      <table class="rv-sum"><tbody>${tot ? `<tr><td>Total each week</td><td><b>${money(tot)}</b></td></tr>` : ''}${p.startup ? `<tr><td>Start-up cost</td><td>${money(p.startup)}</td></tr>` : ''}${p.start_on ? `<tr><td>First class</td><td>${esc(fmtD(p.start_on))}</td></tr>` : ''}${p.location ? `<tr><td>Where</td><td>${esc(p.location)}${p.location_address ? `<br><span style="font-weight:400;opacity:.75">${esc(p.location_address)}</span>` : ''}</td></tr>` : ''}</tbody></table>
       ${offer}${R.included.length ? `<div class="rv-inc"><small>Included</small><ul>${R.included.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
       ${p.note ? `<p>${esc(p.note)}</p>` : ''}${R.by && p.by_name ? `<p class="rv-by">Recommended by <b>${esc(p.by_name)}</b></p>` : ''}<p class="rv-close">${esc(fill(R.closing, v))}</p></div>`;
   }

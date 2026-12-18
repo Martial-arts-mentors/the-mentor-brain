@@ -7498,49 +7498,57 @@
       "day": "Mon",
       "time": "16:00",
       "name": "Little Dragons",
-      "cap": 12
+      "cap": 12,
+      "loc": "Northside dojo"
      },
      {
       "day": "Mon",
       "time": "17:00",
       "name": "Kids Karate",
-      "cap": 20
+      "cap": 20,
+      "loc": "Northside dojo"
      },
      {
       "day": "Tue",
       "time": "18:30",
       "name": "Adults",
-      "cap": 20
+      "cap": 20,
+      "loc": "Eastwood hall"
      },
      {
       "day": "Wed",
       "time": "16:00",
       "name": "Little Dragons",
-      "cap": 12
+      "cap": 12,
+      "loc": "Northside dojo"
      },
      {
       "day": "Wed",
       "time": "17:00",
       "name": "Kids Karate",
-      "cap": 20
+      "cap": 20,
+      "loc": "Northside dojo"
      },
      {
       "day": "Thu",
       "time": "17:00",
       "name": "Kids Karate",
-      "cap": 20
+      "cap": 20,
+      "loc": "Eastwood hall"
      },
      {
       "day": "Thu",
       "time": "18:30",
       "name": "Adults",
-      "cap": 20
+      "cap": 20,
+      "loc": "Northside dojo"
      },
      {
       "day": "Sat",
       "time": "09:00",
       "name": "Kids Karate",
-      "cap": 20
+      "cap": 20,
+      "loc": "Eastwood hall"
      }
     ],
     "memberships": [
@@ -7584,7 +7592,17 @@
      "fee": 45,
      "pay_link": "https://example.com/pay/grading"
     },
-    "referral_reward": "Each referred student gets their first week free, and the member who referred them gets a free private lesson."
+    "referral_reward": "Each referred student gets their first week free, and the member who referred them gets a free private lesson.",
+    "locations": [
+     {
+      "name": "Northside dojo",
+      "address": "12 Main St, Northside"
+     },
+     {
+      "name": "Eastwood hall",
+      "address": "Eastwood Community Hall, 4 Park Rd"
+     }
+    ]
    }
   }
  ],

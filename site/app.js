@@ -2458,7 +2458,12 @@ async function saveEnquiry(f, d) {
 // ---------- enrolment: membership, start and offer, then a link to fill in and sign ----------
 function enrolPage(D) {
   const sid = D.sid, c = cfgOf(sid), ms = c.memberships || [], t = latestTerms(sid), f = D.fid && famOf(D.fid), R = MHForms.rec(c), cls = c.classes || [];
-  let h = famStep(1, D, { title: f ? 'The family' : 'Find the family', kids: ['lead', 'booked', 'came', 'lost', 'ended', 'hold'], kidLabel: 'Who’s it for?', noKids: 'Everyone in this family is already a member.', help: 'Families with someone who isn’t a member yet.' });
+  let h = famStep(1, D, { title: f ? 'The family' : 'Find the family', kids: ['lead', 'booked', 'came', 'lost', 'ended', 'hold'], kidLabel: 'Who’s it for?', noKids: 'Everyone in this family is already a member.', help: 'Families with someone who isn’t a member yet. Someone new, like a walk-in? Add them below.',
+    newFam: `<details class="hf-new"${D.newOpen ? ' open' : ''}><summary class="hf-q">New family</summary><div class="stack gap-top"><div class="two"><label>Parent first name<input name="first_name"></label><label>Last name<input name="last_name"></label></div>
+      <div class="two"><label>Mobile<input name="mobile" type="tel"></label><label>Email<input name="email" type="email"></label></div>
+      <div class="three"><label>Student’s name<input name="k0_name"></label><label>Date of birth<input type="date" name="k0_dob"></label><label>Program${progPick(sid, 'k0_program')}</label></div>
+      <label>Another student (optional)<input name="k1_name"></label>
+      <div><button type="button" class="btn pri" data-act="en-newfam" data-school="${sid}">Add them and carry on</button></div></div></details>` });
   if (!f) return `<form class="hf" data-form="fenrol">${h}</form>`;
   const ks = famKids(f.id).filter(k => k.status !== 'active');
   const clsFor = k => { const p = String(k.program || '').toLowerCase(), m = cls.filter(x => p && x.name && (x.name.toLowerCase().includes(p) || p.includes(x.name.toLowerCase()))); return m.length ? m : cls; };
@@ -3236,6 +3241,19 @@ Object.assign(HUB_ACT, {
   'hub-tab': el => { S.desk = null; S.chk = null; S[el.dataset.tk] = el.dataset.v; draw(); },
   'desk-new': el => deskOpen(el.dataset.k, el.dataset.school, el.dataset.fam || null),
   'desk-close': () => { S.desk = null; draw(); },
+  'en-newfam': el => busy(el, async () => {
+    const f = el.closest('form'), d = formData(f), sid = el.dataset.school, em = String(d.email || '').trim().toLowerCase(), mob = String(d.mobile || '').replace(/\D/g, '');
+    if (!String(d.first_name || '').trim()) throw new Error('Add the parent’s first name.');
+    if (mob.length < 8 && !em) throw new Error('Add a mobile or email so you can send them the link.');
+    if (!String(d.k0_name || '').trim()) throw new Error('Add the student’s name.');
+    const dup = (S.fd_families || []).find(x => x.school_id === sid && !x.archived && ((mob.length >= 8 && String(x.mobile || '').replace(/\D/g, '') === mob) || (em && x.email === em)));
+    if (dup) { S.desk.fid = dup.id; S.desk.kids = null; draw(); toast(`${famName(dup)} is already here, so we’ve used their card.`); return; }
+    const fam = await DB.insert('fd_families', { school_id: sid, first_name: d.first_name.trim(), last_name: (d.last_name || '').trim() || null, mobile: (d.mobile || '').trim() || null, email: em || null, factfind: {}, heard: 'Walk-in' });
+    for (const i of [0, 1]) { const n = String(d['k' + i + '_name'] || '').trim(); if (!n) continue;
+      const dob = (i === 0 && d.k0_dob) || null, age = ageOf(dob);
+      await DB.insert('os_students', { school_id: sid, family_id: fam.id, name: n, dob, age: age != null && age > 0 ? age : null, program: (i === 0 && d.k0_program) || null, parent_name: famName(fam), phone: fam.mobile || null, email: fam.email || null, source: 'Walk-in', status: 'lead' }); }
+    S.desk.fid = fam.id; S.desk.kids = null; await refresh(); toast('Family added. Now choose their membership.');
+  }),
   'desk-fam': el => { S.desk.fid = el.dataset.id || null; S.desk.q = ''; S.desk.kids = null; draw(); },
   'desk-go': el => { S.desk = null; S.ahubTab = el.dataset.v; if (el.dataset.v === 'trials') S.trF = el.dataset.f; else S.hcF = el.dataset.f; draw(); },
   'tr-mode': el => { S.trMode = el.dataset.v; draw(); },

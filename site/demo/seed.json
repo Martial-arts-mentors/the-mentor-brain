@@ -7546,18 +7546,28 @@
     "memberships": [
      {
       "name": "Once a week",
+      "about": "1 class a week",
       "weekly": 30,
-      "startup": 99
+      "startup": 99,
+      "low": true
      },
      {
       "name": "Twice a week",
+      "about": "2 classes a week",
       "weekly": 42,
       "startup": 99
      },
      {
-      "name": "Unlimited",
+      "name": "Gold",
+      "about": "3 classes a week, uniform included",
       "weekly": 52,
       "startup": 99
+     },
+     {
+      "name": "Unlimited",
+      "about": "Any class, any day",
+      "weekly": 65,
+      "startup": 0
      }
     ],
     "promos": [
@@ -7573,7 +7583,8 @@
     "grading": {
      "fee": 45,
      "pay_link": "https://example.com/pay/grading"
-    }
+    },
+    "referral_reward": "Each referred student gets their first week free, and the member who referred them gets a free private lesson."
    }
   }
  ],

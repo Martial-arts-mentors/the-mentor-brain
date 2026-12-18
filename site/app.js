@@ -2242,8 +2242,8 @@ function famStep(n, D, o) {
 }
 function deskResults() {
   const D = S.desk; if (!D || D.fid) return '';
-  const only = D.kind === 'book' ? null : D.kind === 'enrol' ? f => famKids(f.id).some(k => k.status !== 'active') : f => memberKids(f.id).length;
-  const q = String(D.q || '').trim(), hits = q.length >= 2 || D.kind !== 'book' ? famHits(D.sid, q, only, D.kind === 'book' ? 6 : 8) : [];
+  const only = D.kind === 'book' || D.kind === 'enrol' ? null : f => memberKids(f.id).length;
+  const q = String(D.q || '').trim(), hits = q.length >= 2 || !['book', 'enrol'].includes(D.kind) ? famHits(D.sid, q, only, D.kind === 'book' ? 6 : 8) : [];
   return hits.map(f => famRow(f, `data-act="desk-fam" data-id="${f.id}"`)).join('') + (q.length >= 2 && !hits.length ? `<p class="muted small">No family matches${D.kind === 'book' ? '. Fill in a new family below.' : '.'}</p>` : '');
 }
 // The preview before anything is saved: what the family will be sent and will sign, and what only staff see.
@@ -2455,61 +2455,124 @@ async function saveEnquiry(f, d) {
   S.desk = null; await refresh(); toast(slot ? `Trial booked: ${dayLabel(localDay(slot.at))} ${timeLabel(slot.at)}` : 'Enquiry saved');
 }
 
-// ---------- enrolment: membership, start and offer, then a link to fill in and sign ----------
+// ---------- enrolment: one screen, laid out like the front desk works it. What you learned on the left, the family and
+// their fact-find in the middle, the offer adding itself up on the right; then the recommendation for each student. ----------
+const EN_MAX = 6;
+// Which membership to suggest: from how important it is to them, among the ones staff normally recommend.
+function enSuggest(ms, imp) {
+  const main = ms.map((m, i) => ({ m, i })).filter(x => !x.m.low).sort((a, b) => (Number(a.m.weekly) || 0) - (Number(b.m.weekly) || 0));
+  if (!main.length) return { i: -1, why: '' };
+  const n = Number(imp) || 0, x = n >= 9 ? main[main.length - 1] : n && n <= 6 ? main[0] : main[Math.floor((main.length - 1) / 2)];
+  return { i: x.i, why: n ? `importance ${n} out of 10, so ${x.m.name}` : `no fact finding yet, so ${x.m.name}` };
+}
 function enrolPage(D) {
   const sid = D.sid, c = cfgOf(sid), ms = c.memberships || [], t = latestTerms(sid), f = D.fid && famOf(D.fid), R = MHForms.rec(c), cls = c.classes || [];
-  let h = famStep(1, D, { title: f ? 'The family' : 'Find the family', kids: ['lead', 'booked', 'came', 'lost', 'ended', 'hold'], kidLabel: 'Who’s it for?', noKids: 'Everyone in this family is already a member.', help: 'Families with someone who isn’t a member yet. Someone new, like a walk-in? Add them below.',
-    newFam: `<details class="hf-new"${D.newOpen ? ' open' : ''}><summary class="hf-q">New family</summary><div class="stack gap-top"><div class="two"><label>Parent first name<input name="first_name"></label><label>Last name<input name="last_name"></label></div>
-      <div class="two"><label>Mobile<input name="mobile" type="tel"></label><label>Email<input name="email" type="email"></label></div>
-      <div class="three"><label>Student’s name<input name="k0_name"></label><label>Date of birth<input type="date" name="k0_dob"></label><label>Program${progPick(sid, 'k0_program')}</label></div>
-      <label>Another student (optional)<input name="k1_name"></label>
-      <div><button type="button" class="btn pri" data-act="en-newfam" data-school="${sid}">Add them and carry on</button></div></div></details>` });
-  if (!f) return `<form class="hf" data-form="fenrol">${h}</form>`;
-  const ks = famKids(f.id).filter(k => k.status !== 'active');
-  const clsFor = k => { const p = String(k.program || '').toLowerCase(), m = cls.filter(x => p && x.name && (x.name.toLowerCase().includes(p) || p.includes(x.name.toLowerCase()))); return m.length ? m : cls; };
-  h += hstep(2, 'What you recommend', (t ? '' : '<p class="hf-warn">Your terms aren’t set up yet. The owner adds them in Settings; the family can still sign without them.</p>') + ks.map(k => `<div class="kidm" data-kid="${k.id}"><p class="hf-q">${esc(k.name)}${k.program ? ` <span class="muted">· ${esc(k.program)}</span>` : ''}</p>
-      ${ms.length ? `<div class="hf-pick">${ms.map(m => pk('m_' + k.id, m.name, esc(m.name), [m.weekly != null && dollars(m.weekly) + ' a week', m.startup && 'start-up ' + dollars(m.startup)].filter(Boolean).join(' · '))).join('')}</div>`
-        : `<div class="two"><label>Membership<input name="m_${k.id}"></label><label>Weekly price<input type="number" step="0.01" min="0" name="w_${k.id}"></label></div>`}
-      ${k.program ? '' : `<label>Program${progPick(sid, 'p_' + k.id, '')}</label>`}
-      <p class="hf-q">Classes a week</p><div class="cks">${['1 a week', '2 a week', '3 a week', 'Unlimited'].map((x, i) => ck('pw_' + k.id, x, esc(x), i === 1)).join('')}</div>
-      ${cls.length ? `<p class="hf-q">Best classes for them</p><div class="cks">${clsFor(k).map((x, i) => ck(`d_${k.id}_${i}`, `${x.day} ${x.time}${x.name ? ' ' + x.name : ''}`, esc(`${x.day} ${timeLabel('2000-01-01T' + x.time)}${x.name ? ' · ' + x.name : ''}`), false, 'checkbox')).join('')}</div>` : ''}
-      <p class="hf-q">${seeTag('fam')}Why it suits them</p><div class="cks">${R.reasons.map((x, i) => ck(`r_${k.id}_${i}`, x, esc(x), false, 'checkbox')).join('')}</div>
-      <label>${seeTag('fam')}What we saw in class<textarea name="saw_${k.id}" rows="2" placeholder="e.g. Great listening, first to try the new kick, loved breaking the board."></textarea></label></div>`).join('') + (ms.length ? '' : '<p class="muted small">Add your memberships and prices in Settings to pick them here.</p>'));
-  const team = recTeam(sid), me = (S.me || {}).id;
-  h += hstep(3, 'Start and offer', `<div class="two"><div><label>First class<input type="date" name="start_on" value="${addDays(today(), 1)}"></label>${dateChips('start_on', [['Tomorrow', addDays(today(), 1)], ['Next Monday', nextMon()]])}</div>
-      <label>Start-up cost<input type="number" step="0.01" min="0" name="startup"></label></div>
-    ${(c.promos || []).length ? `<p class="hf-q">Offer</p><div class="cks">${ck('promo', '', 'None', true)}${c.promos.map(p => ck('promo', p, esc(p))).join('')}</div>` : '<label>Offer<input name="promo"></label>'}
-    <div class="two"><label>Offer ends<input type="date" name="offer_until" value="${R.offer_days ? addDays(today(), R.offer_days) : ''}"></label>
-      ${team.length ? `<label>Recommended by<select name="by">${team.map(x => `<option value="${x.id}"${x.id === me ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}</div>
-    <label>${seeTag('fam')}Note for the family<input name="note" placeholder="Optional"></label>
-    <p class="muted small">How the page looks is set in the Forms tab.</p>`);
-  return `<form class="hf" data-form="fenrol" data-live="enrol" data-id="${f.id}">${h}${deskFoot('Preview', 'Choose a membership for each student.')}</form>`;
+  const ff = (f && f.factfind) || {}, lead = leads(sid), team = recTeam(sid), me = (S.me || {}).id;
+  const kids = f ? famKids(f.id).filter(k => (D.kids ? D.kids.includes(k.id) : k.status !== 'active')) : [], members = f ? famKids(f.id).filter(k => k.status === 'active') : [];
+  const n0 = Math.max(1, Math.min(EN_MAX, D.kids ? D.kids.length : kids.length || 1)), sug = enSuggest(ms, ff.importance);
+  const val = (n, v, type = 'text', ph = '', extra = '') => `<input name="${n}" type="${type}" value="${esc(v ?? '')}" placeholder="${esc(ph)}"${extra}>`;
+  const sel = (n, list, v, first) => `<select name="${n}">${first != null ? `<option value="">${esc(first)}</option>` : ''}${list.map(x => { const [k, l] = Array.isArray(x) ? x : [x, x]; return `<option value="${esc(k)}"${String(v ?? '') === String(k) ? ' selected' : ''}>${esc(l)}</option>`; }).join('')}</select>`;
+  const clsFor = p => { p = String(p || '').toLowerCase(); const m = cls.filter(x => p && x.name && (x.name.toLowerCase().includes(p) || p.includes(x.name.toLowerCase()))); return m.length ? m : cls; };
+  const card = (title, body, cls2 = '') => `<section class="card en-card ${cls2}">${title ? `<h2>${title}</h2>` : ''}${body}</section>`;
+
+  const famCard = card('Family', `${f ? `<div class="en-found">${avatar(famName(f))}<div class="grow"><b>${esc(famName(f))}</b><span class="fr-tag ${famTag(f.id)[1]}">${famTag(f.id)[0]}</span></div>${D.from ? '' : '<button type="button" class="link" data-act="desk-fam" data-id="">Not them</button>'}</div>`
+      : `<label>Been in before? Find them<input type="search" data-act="desk-q" placeholder="Parent or student name, mobile or email" value="${esc(D.q || '')}" autocomplete="off"></label><div id="hfRes" class="fr-list">${deskResults()}</div><p class="muted small">New family? Fill in their details.</p>`}
+    <div class="two"><label>Parent / guardian first name${val('first_name', f && f.first_name)}</label><label>Last name${val('last_name', f && f.last_name)}</label></div>
+    <div class="two"><label>Mobile${val('mobile', f && f.mobile, 'tel', '04…')}</label><label>Email${val('email', f && f.email, 'email')}</label></div><div data-dup></div>`);
+  const ffCard = card('Fact finding', `<label>Why<textarea name="ff_why" rows="2" placeholder="In their words. What isn’t working right now?">${esc(ff.why || '')}</textarea></label>
+    ${(c.reasons || []).length ? `<div class="cks">${c.reasons.map(r => ck('ff_reason', r, esc(r), ff.reason === r)).join('')}</div>` : ''}
+    <label>Why now<textarea name="ff_why_now" rows="2" placeholder="The trigger. What made them come in this week rather than last year?">${esc(ff.why_now || '')}</textarea></label>
+    <div class="two"><label>How important is solving this? (out of 10)${sel('ff_importance', [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], ff.importance, 'Select…')}</label><label>Timeframe they want results in${sel('ff_when', c.timeframes || [], ff.when, 'Select…')}</label></div>
+    <div class="two"><label>Decision maker${val('ff_decides', ff.decides, 'text', 'Who signs off?')}</label><span></span></div>`);
+  const fromCard = `<aside class="card en-card en-from"><p class="en-eyebrow">From the trial and fact finding</p><div class="en-chips" data-chips></div>
+    <p class="muted small">Family and fact finding are below. ${t ? '' : '<br><span class="err">Your terms aren’t set up yet (Settings). The family can still sign without them.</span>'}</p></aside>`;
+  const offerCard = `<aside class="card en-card en-offer"><p class="en-eyebrow">The offer</p><div data-offer></div></aside>`;
+
+  const student = i => { const k = kids[i] || {}, prog = k.program || '';
+    return `<div class="en-stu" data-stu="${i}"${i < n0 ? '' : ' hidden'}><p class="en-eyebrow">Student ${i + 1}</p><input type="hidden" name="s${i}_id" value="${esc(k.id || '')}">
+      <div class="three"><label>Name${val(`s${i}_name`, k.name)}</label><label>Date of birth${val(`s${i}_dob`, k.dob, 'date')}</label><label>Program${progPick(sid, `s${i}_program`, prog)}</label></div>
+      <p class="hf-q">Membership</p>
+      ${ms.filter(m => !m.low).length ? `<div class="en-ms">${ms.map((m, j) => m.low ? '' : `<label class="en-m"><input type="radio" name="m${i}" value="${esc(m.name)}"${j === sug.i ? ' checked' : ''}><span><em data-sug="${j}"${j === sug.i ? '' : ' hidden'}>Suggested</em><b>${esc(m.name)}</b>${m.about ? `<small>${esc(m.about)}</small>` : ''}<strong>${m.weekly != null ? dollars(m.weekly) + '<i>/wk</i>' : ''}</strong>${m.startup ? `<small>Start-up ${dollars(m.startup)}</small>` : ''}</span></label>`).join('')}</div>
+        <p class="muted small" data-sugwhy>${sug.why ? 'Suggested from: ' + esc(sug.why) : ''}</p>
+        ${ms.some(m => m.low) ? `<div class="en-other"><span class="muted">Other option:</span>${ms.map(m => m.low ? `<label class="en-lo"><input type="radio" name="m${i}" value="${esc(m.name)}"><span>${esc(m.name)}</span></label>` : '').join('')}<span class="muted small">(not recommended, needs a reason)</span></div>
+          <label data-lowwhy hidden>Why this one?${val(`s${i}_low_why`, '', 'text', 'e.g. Only free one day a week')}</label>` : ''}`
+        : `<div class="two"><label>Membership${val(`m${i}`, '')}</label><label>Weekly price${val(`w${i}`, '', 'number', '', ' step="0.01" min="0"')}</label></div><p class="muted small">Add your memberships and prices in Settings to pick them here.</p>`}
+      <details class="hf-more"><summary>For their recommendation page ${seeTag('fam')}</summary><div class="stack gap-top">
+        ${cls.length ? `<p class="hf-q">Best classes for them</p><div class="cks">${clsFor(prog).map((x, j) => ck(`d${i}_${j}`, `${x.day} ${x.time}${x.name ? ' ' + x.name : ''}`, esc(`${x.day} ${timeLabel('2000-01-01T' + x.time)}${x.name ? ' · ' + x.name : ''}`), false, 'checkbox')).join('')}</div>` : ''}
+        <p class="hf-q">Why it suits them</p><div class="cks">${R.reasons.map((x, j) => ck(`r${i}_${j}`, x, esc(x), false, 'checkbox')).join('')}</div>
+        <label>What we saw in class<textarea name="saw${i}" rows="2" placeholder="e.g. Great listening, first to try the new kick, loved breaking the board."></textarea></label></div></details>
+      ${lead ? `<label class="en-fee">Weekly price for ${esc(k.name || 'this student')} (management only)${val(`w${i}`, '', 'number', 'Leave blank for the normal price', ' step="0.01" min="0"')}</label>` : ''}</div>`; };
+  const recCard = card('Recommendation', `<div class="two"><label>How many are joining?${sel('count', Array.from({ length: EN_MAX }, (_, i) => i + 1), n0)}</label>
+      <div><label>First class${val('start_on', addDays(today(), 1), 'date')}</label>${dateChips('start_on', [['Tomorrow', addDays(today(), 1)], ['Next Monday', nextMon()]])}</div></div>
+    <div class="en-promo"><label><span><b>Promotion running</b> <span class="muted">(read the offer out before they sign)</span></span>${sel('promo', c.promos || [], '', 'No promotion - normal pricing')}</label>
+      <label data-offerend hidden>Offer ends${val('offer_until', R.offer_days ? addDays(today(), R.offer_days) : '', 'date')}</label></div>
+    ${Array.from({ length: EN_MAX }, (_, i) => student(i)).join('')}`, 'en-wide');
+  const exCard = card('Existing family', `<label>Does anyone in this family already train here?${sel('existing', [['no', 'No'], ['yes', 'Yes']], members.length ? 'yes' : 'no')}</label>
+    <label data-exname${members.length ? '' : ' hidden'}>Who?${val('existing_who', members.map(k => k.name).join(', '))}</label>`);
+  const refCard = card('Referral', `<p class="muted small">Was a student referred by a current member? Type the member’s name next to that student. Leave it blank if not.${c.referral_reward ? `<br>${esc(c.referral_reward)}` : ''}</p>
+    ${Array.from({ length: EN_MAX }, (_, i) => `<label data-refrow="${i}"${i < n0 ? '' : ' hidden'}>Student ${i + 1} referred by${val(`s${i}_ref`, '', 'text', 'Member’s first and last name (or leave blank)', ' list="enMembers"')}</label>`).join('')}
+    <datalist id="enMembers">${S.osStudents.filter(k => k.school_id === sid && k.status === 'active').slice(0, 400).map(k => `<option value="${esc(k.name)}">`).join('')}</datalist>`);
+  const byCard = card('Recommended by', `${team.length ? `<label>Staff member${sel('by', team.map(x => [x.id, x.name]), me)}</label>` : ''}
+    <label>${seeTag('staff')} Notes for the office <span class="muted">(optional)</span><textarea name="office_note" rows="2"></textarea></label>
+    <label>${seeTag('fam')} Note for the family <span class="muted">(optional)</span>${val('note', '')}</label>
+    ${lead ? `<details class="en-mgmt"><summary>Adjust fees (management only)</summary><div class="stack gap-top"><label>Start-up cost${val('startup', '', 'number', '', ' step="0.01" min="0"')}</label>
+      <p class="muted small">Change a weekly price on each student above. Only owners and admins see this.</p></div></details>` : ''}
+    <p class="muted small">How the recommendation page looks is set in the Forms tab.</p>`, 'en-wide');
+  return `<form class="hf en" data-form="fenrol" data-live="enrol" data-id="${f ? f.id : ''}" data-school="${sid}">
+    <div class="en-grid">${fromCard}<div class="en-mid">${famCard}${ffCard}</div>${offerCard}</div>
+    <div class="en-grid2">${recCard}<div class="two en-pair">${exCard}${refCard}</div>${byCard}</div>
+    ${deskFoot('Preview', 'Fill in the family and choose a membership.')}</form>`;
 }
+// What the screen adds up to: each student and their price, the start-up, and what still needs filling in.
 function enrolPlan(f, d) {
-  const fam = famOf(f.dataset.id), sid = fam.school_id, ms = cfgOf(sid).memberships || [], pick = pre => Object.keys(d).filter(k => k.startsWith(pre)).map(k => d[k]).filter(Boolean);
-  return famKids(fam.id).filter(k => d['kid_' + k.id]).map(k => { const m = ms.find(x => x.name === d['m_' + k.id]) || {};
-    return { id: k.id, name: k.name, membership: d['m_' + k.id] || '', weekly: d['w_' + k.id] ? Number(d['w_' + k.id]) : m.weekly ?? null, startup: m.startup ?? null, program: d['p_' + k.id] || k.program || '',
-      per_week: d['pw_' + k.id] || '', days: pick(`d_${k.id}_`), reasons: pick(`r_${k.id}_`), saw: d['saw_' + k.id] || '' }; });
+  const sid = f.dataset.school, c = cfgOf(sid), ms = c.memberships || [], n = Math.max(1, Math.min(EN_MAX, Number(d.count) || 1)), pick = pre => Object.keys(d).filter(k => k.startsWith(pre)).map(k => d[k]).filter(Boolean);
+  return Array.from({ length: n }, (_, i) => { const m = ms.find(x => x.name === d['m' + i]) || {};
+    return { i, id: d[`s${i}_id`] || null, name: (d[`s${i}_name`] || '').trim(), dob: d[`s${i}_dob`] || null, program: d[`s${i}_program`] || '', membership: d['m' + i] || '', low: !!m.low, low_why: d[`s${i}_low_why`] || '',
+      weekly: d['w' + i] !== '' && d['w' + i] != null ? Number(d['w' + i]) : m.weekly ?? null, list: m.weekly ?? null, startup: m.startup ?? null, per_week: m.about || '',
+      days: pick(`d${i}_`), reasons: pick(`r${i}_`), saw: d['saw' + i] || '', referred_by: (d[`s${i}_ref`] || '').trim() }; });
+}
+function enrolMissing(d, plan) {
+  const hard = [!String(d.first_name || '').trim() && 'first name', String(d.mobile || '').replace(/\D/g, '').length < 8 && !String(d.email || '').trim() && 'mobile or email',
+    plan.some(s => !s.name) && 'student name', plan.some(s => !s.membership) && 'membership', plan.some(s => s.low && !s.low_why) && 'reason for the other option'].filter(Boolean);
+  const soft = [!d.ff_why && 'why', !d.ff_why_now && 'why now', !d.ff_importance && 'importance score', !d.ff_when && 'timeframe'].filter(Boolean);
+  return { hard, soft };
 }
 async function saveEnrol(f, d) {
-  const fam = famOf(f.dataset.id), sid = fam.school_id, students = enrolPlan(f, d);
-  if (!students.length) throw new Error('Tick who it’s for.');
-  if (students.some(s => !s.membership)) throw new Error('Choose a membership for each student.');
-  students.forEach(s => noEmoji(s.saw, 'what you saw'));
-  const t = latestTerms(sid), startup = d.startup === '' || d.startup == null ? (students.find(s => s.startup != null) || {}).startup ?? null : Number(d.startup);
+  const sid = f.dataset.school, c = cfgOf(sid), plan0 = enrolPlan(f, d), { hard } = enrolMissing(d, plan0);
+  if (hard.length) throw new Error('Still to fill in: ' + hard.join(', ') + '.');
+  plan0.forEach(s => { noEmoji(s.saw, 'what you saw'); noEmoji(s.low_why, 'the reason'); });
+  let fam = f.dataset.id && famOf(f.dataset.id); const seen = previewed(f);
+  const em = String(d.email || '').trim().toLowerCase(), mob = String(d.mobile || '').replace(/\D/g, '');
+  if (!fam && !seen) { const dup = (S.fd_families || []).find(x => x.school_id === sid && !x.archived && ((mob.length >= 8 && String(x.mobile || '').replace(/\D/g, '') === mob) || (em && x.email === em)));
+    if (dup) { S.desk.fid = dup.id; S.desk.kids = null; draw(); throw new Error(`${famName(dup)} is already here with that ${em && dup.email === em ? 'email' : 'mobile'}, so we’ve opened their card. Check the details and preview again.`); } }
+  const ff = Object.fromEntries(['why', 'reason', 'why_now', 'importance', 'when', 'decides'].filter(k => d['ff_' + k]).map(k => [k, d['ff_' + k]]));
+  const famShow = fam || { first_name: d.first_name, last_name: d.last_name, mobile: d.mobile, email: em };
+  const t = latestTerms(sid), startup = d.startup === '' || d.startup == null ? Math.max(0, ...plan0.map(s => Number(s.startup) || 0)) || null : Number(d.startup);
   const by = d.by || (S.me || {}).id || null, byName = (S._p[by] || {}).name || (S.me || {}).name || '';
-  const plan = { students: students.map(({ startup: _, ...s }) => s), startup, start_on: d.start_on || null, promo: d.promo || '', offer_until: d.promo && d.offer_until ? d.offer_until : null, note: noEmoji(d.note || '', 'the note'), by, by_name: byName };
-  if (!previewed(f)) { const col = (setupOf(sid) || {}).colour;
+  const mk = ids => ({ students: plan0.map((s, i) => ({ id: ids[i] || s.id, name: s.name, membership: s.membership, weekly: s.weekly, program: s.program, per_week: s.per_week, days: s.days, reasons: s.reasons, saw: s.saw, referred_by: s.referred_by || null, ...(s.low ? { low_why: s.low_why } : {}), ...(s.weekly !== s.list ? { list_weekly: s.list } : {}) })),
+    startup, start_on: d.start_on || null, promo: d.promo || '', offer_until: d.promo && d.offer_until ? d.offer_until : null, note: noEmoji(d.note || '', 'the note'), office_note: d.office_note || null,
+    existing: d.existing === 'yes' ? (d.existing_who || 'yes') : null, by, by_name: byName });
+  if (!seen) { const col = (setupOf(sid) || {}).colour, plan = mk([]);
     return preview(f, { next: 'After saving, send the family the link. They see this page, then fill in the joining form and sign. Then you set up the payment and enrol them.',
-      msg: { to: fam.mobile, text: msgText(sid, 'enrol', fam, students.map(s => s.name), '[link]') },
-      html: MHForms.recHtml({ rec: MHForms.rec(cfgOf(sid)), plan, brand: { name: brandOf(sid) }, family: fam, journey: Object.fromEntries(((setupOf(sid) || {}).programs || []).filter(p => p.name).map(p => [p.name, (p.belts || []).filter(Boolean)])) }),
-      css: /^#[0-9a-f]{6}$/i.test(col || '') ? `--brand:${col}` : '', fam: [['Terms', t ? 'Version ' + t.version : 'None yet']] }); }
-  const e = await DB.insert('fd_enrolments', { school_id: sid, family_id: fam.id, terms_id: t ? t.id : null, plan });
+      msg: { to: famShow.mobile, text: msgText(sid, 'enrol', famShow, plan0.map(s => s.name), '[link]') },
+      html: MHForms.recHtml({ rec: MHForms.rec(c), plan, brand: { name: brandOf(sid) }, family: famShow, journey: Object.fromEntries(((setupOf(sid) || {}).programs || []).filter(p => p.name).map(p => [p.name, (p.belts || []).filter(Boolean)])) }),
+      css: /^#[0-9a-f]{6}$/i.test(col || '') ? `--brand:${col}` : '', fam: [['Terms', t ? 'Version ' + t.version : 'None yet']],
+      staff: [['Notes for the office', d.office_note], ['Already training here', plan.existing], ['Referred by', plan0.filter(s => s.referred_by).map(s => `${s.name}: ${s.referred_by}`).join('; ')], ['Price changed', plan0.filter(s => s.weekly !== s.list).map(s => `${s.name}: ${dollars(s.weekly)} (normally ${dollars(s.list)})`).join('; ')], ['Other option', plan0.filter(s => s.low).map(s => `${s.name}: ${s.membership}, ${s.low_why}`).join('; ')]] }); }
+  const famRow = { first_name: d.first_name.trim(), last_name: (d.last_name || '').trim() || null, mobile: (d.mobile || '').trim() || null, email: em || null };
+  if (!fam) fam = await DB.insert('fd_families', { school_id: sid, ...famRow, factfind: ff, heard: 'Walk-in' });
+  else await DB.update('fd_families', { id: fam.id }, { ...famRow, factfind: { ...(fam.factfind || {}), ...ff } });
+  const ids = [];
+  for (const s of plan0) {
+    const age = ageOf(s.dob), row = { name: s.name, dob: s.dob, age: age != null && age > 0 ? age : null, program: s.program || null };
+    if (s.id && famKids(fam.id).some(k => k.id === s.id)) { await DB.update('os_students', { id: s.id }, row); ids.push(s.id); }
+    else ids.push((await DB.insert('os_students', { school_id: sid, family_id: fam.id, ...row, parent_name: famName(fam), phone: fam.mobile || null, email: fam.email || null, source: s.referred_by ? 'Referral' : 'Walk-in', status: 'lead' })).id);
+  }
+  const plan = mk(ids), e = await DB.insert('fd_enrolments', { school_id: sid, family_id: fam.id, terms_id: t ? t.id : null, plan });
   // The trial follow-up stops here: the family is now chased as a recommendation not yet joined.
   const next = addDays(today(), 2);
-  for (const tr of (S.fd_trials || []).filter(x => x.family_id === fam.id && ['attended', 'absent'].includes(x.status) && liveLead(x) && students.some(s => s.id === x.student_id))) await DB.update('fd_trials', { id: tr.id }, { outcome: 'rec_sent', next_on: next });
-  await DB.insert('fd_contacts', { school_id: sid, family_id: fam.id, outcome: 'rec_sent', note: students.map(s => `${s.name}: ${s.membership}`).join('; '), next_on: next });
-  S.desk = null; await refresh(); sendLink(sid, 'enrol', e.token, fam, students.map(s => s.id));
+  for (const tr of (S.fd_trials || []).filter(x => x.family_id === fam.id && ['attended', 'absent'].includes(x.status) && liveLead(x) && ids.includes(x.student_id))) await DB.update('fd_trials', { id: tr.id }, { outcome: 'rec_sent', next_on: next });
+  await DB.insert('fd_contacts', { school_id: sid, family_id: fam.id, outcome: 'rec_sent', note: plan0.map(s => `${s.name}: ${s.membership}`).join('; ') + (d.office_note ? ` (${d.office_note})` : ''), next_on: next });
+  S.desk = null; await refresh(); sendLink(sid, 'enrol', e.token, famOf(fam.id) || fam, ids);
 }
 
 // ---------- families ----------
@@ -2678,11 +2741,30 @@ const LIVE = {
       const x = (S.fd_families || []).find(y => y.school_id === D.sid && !y.archived && ((mob.length >= 8 && String(y.mobile || '').replace(/\D/g, '') === mob) || (em && y.email === em)));
       const key = x ? x.id : ''; if (dup.dataset.k !== key) { dup.dataset.k = key; dup.innerHTML = x ? `<div class="hf-warn">${esc(famName(x))} is already here with that ${em && x.email === em ? 'email' : 'mobile'} (${esc(famKids(x.id).map(k => k.name).join(', ') || 'no students')}).
         <div class="row gap-top"><button type="button" class="chip pri" data-act="desk-fam" data-id="${x.id}">Use this family</button><label class="check"><input type="checkbox" name="force"> It’s a different family</label></div></div>` : ''; } } },
-  enrol: f => { const d = formData(f), plan = enrolPlan(f, d), sum = f.querySelector('[data-sum]'), st = f.elements.startup;
-    if (st && !st.dataset.touched) { const s = Math.max(0, ...plan.map(p => Number(p.startup) || 0)); st.value = s ? s : ''; }
-    const wk = plan.reduce((a, p) => a + (Number(p.weekly) || 0), 0), ok = plan.length && plan.every(p => p.membership);
-    sum.className = 'hf-terms' + (ok ? ' in' : '');
-    sum.innerHTML = !plan.length ? 'Tick who’s joining.' : ok ? `${plan.map(p => `<b>${esc(p.name)}</b>: ${esc(p.membership)}${p.weekly != null ? ' ' + dollars(p.weekly) + ' a week' : ''}`).join('<br>')}<br>${wk ? `Total ${dollars(wk)} a week. ` : ''}${d.startup ? `Start-up ${dollars(d.startup)}. ` : ''}${d.start_on ? 'First class ' + esc(dayLabel(d.start_on)) + '.' : ''}` : 'Choose a membership for each student.'; },
+  enrol: f => { const d = formData(f), sid = f.dataset.school, c = cfgOf(sid), ms = c.memberships || [], n = Math.max(1, Math.min(EN_MAX, Number(d.count) || 1)), plan = enrolPlan(f, d), M = enrolMissing(d, plan);
+    f.querySelectorAll('[data-stu]').forEach(x => { x.hidden = Number(x.dataset.stu) >= n; });
+    f.querySelectorAll('[data-refrow]').forEach(x => { x.hidden = Number(x.dataset.refrow) >= n; });
+    const ex = f.querySelector('[data-exname]'); if (ex) ex.hidden = d.existing !== 'yes';
+    const oe = f.querySelector('[data-offerend]'); if (oe) oe.hidden = !d.promo;
+    // the suggestion follows the importance score until staff pick a membership themselves
+    const sug = enSuggest(ms, d.ff_importance);
+    f.querySelectorAll('[data-stu]').forEach(x => { const i = x.dataset.stu;
+      x.querySelectorAll('[data-sug]').forEach(b => { b.hidden = Number(b.dataset.sug) !== sug.i; });
+      const w = x.querySelector('[data-sugwhy]'); if (w) w.textContent = sug.why ? 'Suggested from: ' + sug.why : '';
+      if (!f.dataset['mt' + i] && sug.i >= 0) { const r = [...x.querySelectorAll(`input[name="m${i}"]`)].find(r => r.value === ms[sug.i].name); if (r) r.checked = true; }
+      const s = plan[i], lw = x.querySelector('[data-lowwhy]'); if (lw) lw.hidden = !(s && s.low); });
+    const p2 = enrolPlan(f, formData(f)), wk = p2.reduce((a, s) => a + (Number(s.weekly) || 0), 0);
+    const st = f.elements.startup, startup = st && st.value !== '' ? Number(st.value) : Math.max(0, ...p2.map(s => Number(s.startup) || 0));
+    const chip = (ok, t) => `<span class="en-chip ${ok ? 'ok' : 'no'}">${esc(t)}</span>`;
+    f.querySelector('[data-chips]').innerHTML = chip(true, plural(n, 'student')) + chip(!!d.ff_why, d.ff_why ? 'Why: filled in' : 'Why: not filled in') + chip(!!d.ff_why_now, d.ff_why_now ? 'Why now: filled in' : 'Why now: not filled in')
+      + chip(!!d.ff_importance, d.ff_importance ? `Importance: ${d.ff_importance}/10` : 'Importance: not set') + chip(!!d.ff_when, d.ff_when ? `Timeframe: ${d.ff_when}` : 'Timeframe: not set') + (d.ff_decides ? chip(true, 'Decides: ' + d.ff_decides) : '');
+    f.querySelector('[data-offer]').innerHTML = `${p2.map((s, i) => `<div class="en-line"><span>${esc(s.name || 'Student ' + (i + 1))}${s.membership ? ' · ' + esc(s.membership) : ''}</span><span>${s.weekly != null ? dollars(s.weekly) : '–'}</span></div>`).join('')}
+      ${d.promo ? `<div class="en-line muted"><span>Offer: ${esc(d.promo)}</span><span></span></div>` : ''}
+      <div class="en-total"><b>Each week</b><b>${dollars(wk) || '$0'}</b></div><p class="muted small">Paid weekly through ${esc(c.billing_name || 'your billing provider')}, set up after they sign.</p>
+      ${startup ? `<div class="en-line"><span>Start-up</span><span>${dollars(startup)}</span></div>` : ''}${d.start_on ? `<div class="en-line"><span>First class</span><span>${esc(dayLabel(d.start_on))}</span></div>` : ''}
+      ${M.hard.length ? `<div class="en-need"><b>To preview and send:</b> ${esc(M.hard.join(', '))}.</div>` : ''}${M.soft.length ? `<div class="en-need soft"><b>Still to ask:</b> ${esc(M.soft.join(', '))}.</div>` : ''}`;
+    const sum = f.querySelector('[data-sum]'); sum.className = 'hf-terms' + (M.hard.length ? '' : ' in');
+    sum.innerHTML = M.hard.length ? 'Still to fill in: ' + esc(M.hard.join(', ')) + '.' : `${plural(n, 'student')}, ${dollars(wk)} a week. Ready to preview.`; },
   hold: f => { const d = formData(f), H = holdFacts(f, d), sum = f.querySelector('[data-sum]');
     f.querySelector('[data-ifcert]').hidden = !(H.r && H.r.cert); f.querySelector('[data-dates]').hidden = !!d.makeups;
     f.querySelector('[data-len]').innerHTML = d.start_on && d.back_on ? (H.wks > 0 ? `<b>${H.wks} week${H.wks === 1 ? '' : 's'}</b>: paused from ${esc(dayLabel(d.start_on))}, back and billing restarts ${esc(dayLabel(d.back_on))}.` : '<span class="err">The hold must end after it starts.</span>') : '';
@@ -2710,7 +2792,7 @@ const LIVE = {
 let seMsg = null; document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches('[data-msg]')) seMsg = e.target; });
 const deskLive = f => { if (f && LIVE[f.dataset.live]) LIVE[f.dataset.live](f); };
 document.addEventListener('change', e => { const f = e.target.closest && e.target.closest('form[data-live]'); if (!f) return;
-  if (e.target.name === 'startup') e.target.dataset.touched = '1'; if (e.target.name === 'last_payment_on') delete e.target.dataset.auto; deskLive(f); });
+  if (e.target.name === 'startup') e.target.dataset.touched = '1'; if (/^m\d$/.test(e.target.name)) f.dataset['mt' + e.target.name.slice(1)] = '1'; if (e.target.name === 'last_payment_on') delete e.target.dataset.auto; deskLive(f); });
 document.addEventListener('input', e => { const f = e.target.closest && e.target.closest('form[data-live]'); if (f && e.target.matches('input:not([type=radio]):not([type=checkbox]),textarea')) deskLive(f);
   if (e.target.dataset.act === 'desk-q' && S.desk) { S.desk.q = e.target.value; const r = $('#hfRes'); if (r) r.innerHTML = deskResults(); } });
 
@@ -2918,6 +3000,7 @@ const SE_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 function seCell([k, label, type, extra], v) {
   const val = v == null ? '' : v, a = `data-c="${k}" aria-label="${esc(label)}"`;
   if (type === 'day') return `<select ${a}>${SE_DAYS.map(d => `<option${d === val ? ' selected' : ''}>${d}</option>`).join('')}</select>`;
+  if (type === 'yn') return `<select ${a}><option value="no">No</option><option value="yes"${val === 'yes' ? ' selected' : ''}>Yes</option></select>`;
   if (type === 'yesno') return `<select ${a}><option value="no">Don’t ask</option><option value="yes"${val === 'yes' ? ' selected' : ''}>Ask for one</option></select>`;
   if (type === 'long') return `<textarea ${a} rows="3" placeholder="${esc(extra || '')}">${esc(val)}</textarea>`;
   return `<input ${a} type="${type || 'text'}" value="${esc(val)}" placeholder="${esc(extra || '')}"${type === 'number' ? ' min="0" step="0.01"' : ''}>`;
@@ -2952,7 +3035,9 @@ function adminSettings(sid) {
         [...(c.classes || [])].sort((a, b) => SE_DAYS.indexOf(a.day) - SE_DAYS.indexOf(b.day) || a.time.localeCompare(b.time)), 'Add a class')
       + (programsOf(sid).length ? `<p class="muted small">Tip: put the program name in the class name (${esc(programsOf(sid).join(', '))}) so the recommendation suggests the right classes.</p>` : '')),
     memberships: () => wrap('Memberships and offers', 'What staff pick on a recommendation and families see on the joining form. Prices include GST.',
-      `<h3>Memberships</h3>${seRows('memberships', [['name', 'Name', 'text', 'e.g. Twice a week', 'w'], ['weekly', 'Weekly price ($)', 'number', '45', 's'], ['startup', 'Start-up cost ($)', 'number', '99', 's']], c.memberships || [], 'Add a membership')}
+      `<h3>Memberships</h3>${seRows('memberships', [['name', 'Name', 'text', 'e.g. Gold', 'm'], ['about', 'What it includes', 'text', 'e.g. 3 classes a week, uniform included', 'm'], ['weekly', 'Weekly price ($)', 'number', '45', 's'], ['startup', 'Start-up cost ($)', 'number', '99', 's'], ['low', 'Only if they ask', 'yn', '', 's']], (c.memberships || []).map(m => ({ ...m, low: m.low ? 'yes' : 'no' })), 'Add a membership')}
+      <p class="muted small">“Only if they ask” memberships show as another option on the enrolment screen, and staff give a reason when they use one.</p>
+      <label>Referral reward <span class="muted">(staff see this on the enrolment screen)</span><input name="referral_reward" value="${esc(c.referral_reward || '')}" placeholder="e.g. Each referred student gets their first week free."></label>
       <h3>Offers</h3><p class="muted small">Staff pick one on a recommendation. The Forms tab sets how many days it runs.</p>${seList('promos', 'Offer', c.promos, 'Add an offer', 'e.g. First week free')}`),
     trials: () => wrap('Trials and the fact-find', 'The choices on the booking call.',
       `<div class="se-cols"><div><h3>Main reasons for coming</h3>${seList('reasons', 'Reason', c.reasons, 'Add a reason')}</div>
@@ -2986,7 +3071,7 @@ async function saveSetSec(f) {
   for (const k of ['promos', 'reasons', 'timeframes', 'heard', 'hold_offers']) if (has(k)) next[k] = [...new Set(seRead(f, k).map(r => r.v).filter(Boolean))];
   if (has('classes')) next.classes = seRead(f, 'classes').filter(r => r.time || r.name).map(r => { if (!/^\d{1,2}:\d{2}$/.test(r.time)) throw new Error(`Add a start time for ${r.day} ${r.name || 'class'}.`);
     return { day: r.day, time: r.time.padStart(5, '0'), name: r.name, cap: r.cap === '' ? null : Math.round(num(r.cap)) }; }).sort((a, b) => SE_DAYS.indexOf(a.day) - SE_DAYS.indexOf(b.day) || a.time.localeCompare(b.time));
-  if (has('memberships')) next.memberships = seRead(f, 'memberships').filter(r => r.name || r.weekly).map(r => { if (!r.name) throw new Error('Every membership needs a name.'); return { name: r.name, weekly: num(r.weekly), startup: num(r.startup) }; });
+  if (has('memberships')) next.memberships = seRead(f, 'memberships').filter(r => r.name || r.weekly).map(r => { if (!r.name) throw new Error('Every membership needs a name.'); return { name: r.name, about: r.about || '', weekly: num(r.weekly), startup: num(r.startup), low: r.low === 'yes' }; });
   if (has('hold_reasons')) {
     next.hold_reasons = seRead(f, 'hold_reasons').filter(r => r.label).map(r => { if (r.label.length > 60) throw new Error('Keep each hold reason under 60 characters.');
       const w = num(r.weeks); return { label: r.label, weeks: w ? Math.round(w) : null, cert: r.cert === 'yes' }; });
@@ -3241,19 +3326,6 @@ Object.assign(HUB_ACT, {
   'hub-tab': el => { S.desk = null; S.chk = null; S[el.dataset.tk] = el.dataset.v; draw(); },
   'desk-new': el => deskOpen(el.dataset.k, el.dataset.school, el.dataset.fam || null),
   'desk-close': () => { S.desk = null; draw(); },
-  'en-newfam': el => busy(el, async () => {
-    const f = el.closest('form'), d = formData(f), sid = el.dataset.school, em = String(d.email || '').trim().toLowerCase(), mob = String(d.mobile || '').replace(/\D/g, '');
-    if (!String(d.first_name || '').trim()) throw new Error('Add the parent’s first name.');
-    if (mob.length < 8 && !em) throw new Error('Add a mobile or email so you can send them the link.');
-    if (!String(d.k0_name || '').trim()) throw new Error('Add the student’s name.');
-    const dup = (S.fd_families || []).find(x => x.school_id === sid && !x.archived && ((mob.length >= 8 && String(x.mobile || '').replace(/\D/g, '') === mob) || (em && x.email === em)));
-    if (dup) { S.desk.fid = dup.id; S.desk.kids = null; draw(); toast(`${famName(dup)} is already here, so we’ve used their card.`); return; }
-    const fam = await DB.insert('fd_families', { school_id: sid, first_name: d.first_name.trim(), last_name: (d.last_name || '').trim() || null, mobile: (d.mobile || '').trim() || null, email: em || null, factfind: {}, heard: 'Walk-in' });
-    for (const i of [0, 1]) { const n = String(d['k' + i + '_name'] || '').trim(); if (!n) continue;
-      const dob = (i === 0 && d.k0_dob) || null, age = ageOf(dob);
-      await DB.insert('os_students', { school_id: sid, family_id: fam.id, name: n, dob, age: age != null && age > 0 ? age : null, program: (i === 0 && d.k0_program) || null, parent_name: famName(fam), phone: fam.mobile || null, email: fam.email || null, source: 'Walk-in', status: 'lead' }); }
-    S.desk.fid = fam.id; S.desk.kids = null; await refresh(); toast('Family added. Now choose their membership.');
-  }),
   'desk-fam': el => { S.desk.fid = el.dataset.id || null; S.desk.q = ''; S.desk.kids = null; draw(); },
   'desk-go': el => { S.desk = null; S.ahubTab = el.dataset.v; if (el.dataset.v === 'trials') S.trF = el.dataset.f; else S.hcF = el.dataset.f; draw(); },
   'tr-mode': el => { S.trMode = el.dataset.v; draw(); },

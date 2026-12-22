@@ -32,6 +32,7 @@ const HEALTH = { good: 'On track', watch: 'Keep an eye on', risk: 'Needs attenti
 const NUMS = [['active_students', 'Active students'], ['joined', 'Starts (joined)'], ['cancels', 'Stops (cancelled)'], ['holds', 'Holds'],
   ['trials_booked', 'Trials booked'], ['trials_shown', 'Trials that came'], ['absent_2w', 'Absent 2+ weeks']];
 const ICON = {
+  mat: '<path d="M4 5h16v10H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
   dash: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   nums: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   clients: '<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/>',
@@ -77,6 +78,7 @@ async function load() {
     S.courses, S.modules, S.lessons, S.questions, S.enrol, S.requests, S.lp, S.qr, S.certs, S.scen, S.pword, S.pcalls] = got;
   S._s = Object.fromEntries(S.schools.map(s => [s.id, s]));
   S.snum = await DB.all('school_numbers').catch(() => []);
+  [S.cm, S.cmr] = await Promise.all([DB.all('cm_posts').catch(() => []), DB.all('cm_replies').catch(() => [])]);
   S.bench = isMam() || DB.demo ? null : await DB.rpc('kpi_benchmarks').then(r => Object.fromEntries((r || []).map(x => [x.metric, { median: Number(x.median), top: Number(x.top), schools: x.schools }]))).catch(() => null);
   S.roles = await DB.all('school_roles').catch(() => []);
   if (actAs()) S.sp = S.sp.filter(x => x.person_id !== S.me.id).concat({ school_id: S.actAs, person_id: S.me.id, role: 'owner', super: true });
@@ -119,6 +121,7 @@ async function loadOS() {
   [S.billProducts, S.billEvents] = isMam() ? await Promise.all([DB.all('billing_products'), DB.all('billing_events', { order: 'received_at.desc', gte: { received_at: addDays(today(), -90) } })]) : [[], []];
   S.osStudents = st.filter(own); S.osSettings = set.filter(r => own(r) || isMam()); S.osEvents = ev.filter(own); S.osCheck = ck.filter(own); S.osFollow = fu.filter(own);
 }
+async function cmReload() { [S.cm, S.cmr] = await Promise.all([DB.all('cm_posts'), DB.all('cm_replies')]); draw(); }
 async function refreshOS() { await Promise.all([loadOS(), DB.all('kpi_weekly').then(k => { S.kpis = k.sort((a, b) => b.week_start.localeCompare(a.week_start)); })]); draw(); }
 const teamOf = sid => S.sp.filter(x => x.school_id === sid).map(x => ({ ...x, p: S._p[x.person_id] })).filter(x => x.p)
   .sort((a, b) => Object.keys(SROLE).indexOf(a.role) - Object.keys(SROLE).indexOf(b.role) || a.p.name.localeCompare(b.p.name));
@@ -232,15 +235,15 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = 
 addEventListener('appinstalled', () => { installEvt = null; if (S.me) { draw(); toast('MAM Hub is on your home screen'); } });
 
 // ---------- shell ----------
-const NAV_MAM = [['clients', 'Clients'], ['dash', 'Numbers'], ['actions', 'Actions'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['addons', 'Add-ons'], ['hubadmin', 'Hub content'], ['practice', 'Practice'], ['templates', 'Templates'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
-const PARENT = { setup: 'clients', school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice', tpl: 'clients' };
+const NAV_MAM = [['clients', 'Clients'], ['dash', 'Numbers'], ['actions', 'Actions'], ['mat', 'Community'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['addons', 'Add-ons'], ['hubadmin', 'Hub content'], ['practice', 'Practice'], ['templates', 'Templates'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
+const PARENT = { cpost: 'mat', setup: 'clients', school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice', tpl: 'clients' };
 // Each add-on a school has switched on gets its own place in the menu (built ones only), after "Add-ons".
 const ADDON_NAV = [['birthday_party', 'party', 'Birthday parties'], ['holiday_camp', 'camp', 'Holiday camps'], ['private_lessons', 'lessons', 'Private lessons'], ['grading', 'grading', 'Gradings'], ['kids_curriculum', 'kc', 'Kids curriculum']];
 const addonNav = () => ADDON_NAV.filter(([key]) => schoolsOf(S.me.id).some(x => x.s.status !== 'ended' && hasSys(x.s.id, key) && can(x.s.id, key))).map(([, k, t]) => [k, t]);
-const PARENT_SCHOOL = { fam: 'ahub', setup: 'hub', plans: 'hub', quick: 'hub', tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
+const PARENT_SCHOOL = { cpost: 'mat', fam: 'ahub', setup: 'hub', plans: 'hub', quick: 'hub', tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
 function shell(inner) {
   const nav = isMam() ? NAV_MAM.concat(isSuper() ? [['super', 'Super admin']] : []) : [['hub', 'My Hub'], ...(hubSchools('instructor_hub').length ? [['ihub', 'Instructor Hub']] : []), ...(hubSchools('admin_hub').length ? [['ahub', 'Admin Hub']] : []),
-    ...addonNav(), ['addons', 'Add-ons'], ['school', 'My school'], ...(schoolsOf(S.me.id).some(x => x.s.status !== 'ended' && can(x.s.id, 'numbers')) ? [['nums', 'My numbers']] : []), ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
+    ...addonNav(), ['addons', 'Add-ons'], ['school', 'My school'], ['mat', 'Community'], ...(schoolsOf(S.me.id).some(x => x.s.status !== 'ended' && can(x.s.id, 'numbers')) ? [['nums', 'My numbers']] : []), ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
   const on = isMam() ? (PARENT[S.view] || S.view) : (PARENT_SCHOOL[S.view] || S.view);
   const overdue = isMam() ? S.actions.filter(isOverdue).length : 0, asking = isMam() ? S.requests.filter(r => r.status === 'pending').length : 0;
   const demoBar = DB.demo ? `<div class="demo">Demo: sample schools and people, stored in this browser only. Nothing is sent.
@@ -595,6 +598,99 @@ function vDash() {
       <td>${rev == null ? '<span class="muted">Not shared</span>' : wholeDollars(rev)}</td><td>${r.inLast ? pill('In') : pill('Missing', 'warn')}</td>
       <td>${r.fl.length ? r.fl.map(x => `<div class="small">${esc(x.t)}</div>`).join('') : '<span class="muted small">On track</span>'}</td></tr>`; }).join('')}
     </tbody></table></div></div>`;
+}
+
+// ---------- Community: The Mat (members help members), Ask the Mentors (questions MAM answers in a batch), Wins ----------
+// The Mat is openly peer to peer, so nobody waits on MAM there; mentors tick the best answers ("Mentor approved").
+// Questions for MAM go to Ask the Mentors and are answered on a rhythm (Thursdays, or on the call), marked "Mentor answer"
+// and kept as a library by topic. A school's numbers are never shown here, and nothing is deleted: posts are hidden.
+const CM_SPACE = { sales: 'Sales and marketing', ops: 'Operations', retention: 'Retention', team: 'Team and scale', general: 'General' };
+const CM_STATUS = { open: ['Waiting: answered Thursday', 'warn'], call: ['On Thursday’s call', ''], answered: ['Mentor answered', 'ok'] };
+const cmPosts = () => (S.cm || []).filter(p => !p.hidden || isMam());
+const cmReplies = id => (S.cmr || []).filter(r => r.post_id === id && (!r.hidden || isMam())).sort((a, b) => a.created_at.localeCompare(b.created_at));
+const cmWho = pid => {
+  const p = S._p[pid] || S.people.find(x => x.id === pid) || {}; if (p.mam_role) return `${esc(p.name || 'MAM')} ${pill('Mentor', 'ok')}`;
+  const sp = S.sp.find(x => x.person_id === pid), s = sp && S._s[sp.school_id];
+  return `${esc(p.name || 'A member')}${s ? ` <span class="muted">· ${esc(brandOf(s.id) || s.name)}</span>` : ''}`;
+};
+const cmWords = t => String(t || '').toLowerCase().match(/[a-z]{4,}/g) || [];
+// What MAM already has on a question: Business Mastery weeks, answered questions and approved Mat threads.
+function cmMatches(text, max = 4) {
+  const w = new Set(cmWords(text)); if (!w.size) return [];
+  const score = t => cmWords(t).filter(x => w.has(x)).length;
+  const items = [...(S.bmWeeks || []).filter(x => x.published !== false).map(x => ({ t: `Business Mastery week ${x.week}: ${x.title}`, href: '#week/' + ((schoolsOf(S.me.id)[0] || {}).s || {}).id + '/' + x.week, s: score(x.title + ' ' + (x.summary || '')) })),
+    ...cmPosts().filter(p => (p.kind === 'question' && p.status === 'answered') || (p.kind === 'post' && cmReplies(p.id).some(r => r.approved))).map(p => ({ t: (p.kind === 'question' ? 'Mentor answer: ' : 'Mentor approved: ') + p.title, href: '#cpost/' + p.id, s: score(p.title + ' ' + p.body) }))];
+  return items.filter(x => x.s > 0).sort((a, b) => b.s - a.s).slice(0, max);
+}
+const cmItem = p => {
+  const rs = cmReplies(p.id), ok = rs.filter(r => r.approved || r.is_mentor).length;
+  return `<a class="item cm-item${p.pinned ? ' pinned' : ''}" href="#cpost/${p.id}"><span class="grow"><b>${esc(p.title)}</b><br>
+    <span class="muted small">${cmWho(p.author_id)} · ${esc(ago(p.last_at || p.created_at))}</span></span>
+    <span class="row">${p.pinned ? pill('This week', 'ok') : ''}${p.kind === 'question' ? pill(...CM_STATUS[p.status || 'open']) : ''}${p.featured ? pill('Case study', 'ok') : ''}${ok ? pill(`Mentor ${p.kind === 'question' ? 'answer' : 'approved'}`, 'ok') : ''}${p.space ? pill(CM_SPACE[p.space] || p.space) : ''}<span class="muted small">${plural(rs.length, 'reply', 'replies')}</span>${p.hidden ? pill('Hidden', 'warn') : ''}</span></a>`;
+};
+function vMat(tab) {
+  const t = ['mat', 'ask', 'wins', ...(isMam() ? ['queue'] : [])].includes(tab) ? tab : (isMam() ? 'queue' : 'mat');
+  const open = cmPosts().filter(p => p.kind === 'question' && p.status !== 'answered');
+  const tabs = [...(isMam() ? [['queue', `Mentor queue${open.length ? ` (${open.length})` : ''}`]] : []), ['mat', 'The Mat'], ['ask', 'Ask the Mentors'], ['wins', 'Wins']];
+  const nav = `<nav class="ih-tabs" role="tablist">${tabs.map(([k, n]) => `<a role="tab" aria-selected="${k === t}" class="tablink" href="#mat/${k}">${esc(n)}</a>`).join('')}</nav>`;
+  let body = '';
+  if (t === 'mat') {
+    const f = S.cmSpace || '', list = cmPosts().filter(p => ['post', 'week'].includes(p.kind) && (!f || p.space === f || p.kind === 'week'))
+      .sort((a, b) => (b.pinned - a.pinned) || String(b.last_at || b.created_at).localeCompare(String(a.last_at || a.created_at)));
+    body = `<div class="nudge row between"><span><b>Peer support from other Business Mastery schools.</b> Ask each other, share what’s working. The mentors read along and tick the best answers; questions for the mentors go in Ask the Mentors.</span><button class="btn pri" data-act="cm-new" data-k="post">New post</button></div>
+      <div class="row gap-top">${[['', 'Everything'], ...Object.entries(CM_SPACE)].map(([k, n]) => `<button class="chip${f === k ? ' on' : ''}" data-act="cm-space" data-v="${k}">${esc(n)}</button>`).join('')}</div>
+      <div class="list gap-top">${list.map(cmItem).join('') || '<div class="empty">Nothing here yet. Start the conversation.</div>'}</div>`;
+  } else if (t === 'ask') {
+    const q = (S.cmQ || '').toLowerCase(), mine = cmPosts().filter(p => p.kind === 'question' && !isMam() && schoolsOf(S.me.id).some(x => x.s.id === p.school_id) && p.status !== 'answered');
+    const lib = cmPosts().filter(p => p.kind === 'question' && p.status === 'answered' && (!q || (p.title + ' ' + p.body).toLowerCase().includes(q)));
+    body = `<div class="card stack"><h2>Ask the mentors</h2><p class="muted">Mark and Hakan answer every question each Thursday, or on the live call when it needs a conversation. Answers go into the library below for every school.</p>
+        ${isMam() ? '' : `<button class="btn pri" data-act="cm-new" data-k="question">Ask a question</button>`}</div>
+      ${mine.length ? `<div class="card stack gap-top"><h2>Your school’s questions</h2><div class="list">${mine.map(cmItem).join('')}</div></div>` : ''}
+      <div class="card stack gap-top"><div class="row between"><h2>Answered by the mentors</h2><input class="cm-search" placeholder="Search answers" value="${esc(S.cmQ || '')}" data-act="cm-search"></div>
+        <div class="list">${lib.map(cmItem).join('') || '<div class="empty">No answers match.</div>'}</div></div>`;
+  } else if (t === 'wins') {
+    const wins = cmPosts().filter(p => p.kind === 'win').sort((a, b) => b.created_at.localeCompare(a.created_at));
+    body = `<div class="nudge row between"><span><b>Friday Wins.</b> A new member, a record month, a team member stepping up: share it here.</span>${isMam() ? '' : '<button class="btn pri" data-act="cm-new" data-k="win">Share a win</button>'}</div>
+      <div class="list gap-top">${wins.map(cmItem).join('') || '<div class="empty">No wins yet this week.</div>'}</div>`;
+  } else {
+    const ticks = (S.cmr || []).filter(r => !r.approved && !r.is_mentor && !r.hidden && (S.cm.find(p => p.id === r.post_id) || {}).kind === 'post' && r.created_at >= addDays(today(), -14));
+    body = `<div class="nudge row between"><span><b>About 15 minutes, twice a week.</b> Answer the queue in one go, and tick the best member answers on The Mat.</span><a class="btn" href="#mat/mat">${plural(ticks.length, 'answer', 'answers')} to look at on The Mat</a></div>
+      <div class="list gap-top">${open.sort((a, b) => a.created_at.localeCompare(b.created_at)).map(p => `<div class="card stack cm-q">
+        <div class="row between"><b>${esc(p.title)}</b>${pill(...CM_STATUS[p.status])}</div><p class="pre">${esc(p.body || '')}</p><p class="muted small">${cmWho(p.author_id)} · ${esc(ago(p.created_at))}</p>
+        <form data-form="cm-answer" data-id="${p.id}" class="stack"><textarea name="body" rows="5" placeholder="Your answer. Draft from MAM’s material fills this in for you to edit."></textarea>
+          <div class="row"><button class="btn" type="button" data-act="cm-draft" data-id="${p.id}">Draft from MAM’s material</button><button class="btn pri" type="submit">Post the answer</button><button class="btn" type="button" data-act="cm-call" data-id="${p.id}">Bring to Thursday’s call</button></div></form></div>`).join('') || '<div class="empty">The queue is clear.</div>'}</div>`;
+  }
+  return head('Community', 'Business Mastery schools, helping each other. Mentor answers are marked.') + nav + `<div class="gap-top">${body}</div>`;
+}
+function vCPost(id) {
+  const p = (S.cm || []).find(x => x.id === id);
+  if (!p || (p.hidden && !isMam())) return head('Community', '', '', ['mat', 'Community']) + '<div class="card"><p>That post isn’t here any more.</p></div>';
+  const rs = cmReplies(id), canReply = isMam() || p.kind !== 'question';
+  const back = ['mat/' + (p.kind === 'question' ? 'ask' : p.kind === 'win' ? 'wins' : 'mat'), 'Community'];
+  return head(p.title, `${cmWho(p.author_id)} · ${esc(ago(p.created_at))}${p.space ? ' · ' + esc(CM_SPACE[p.space] || '') : ''}`, isMam() ? `${p.kind === 'win' ? `<button class="btn" data-act="cm-feature" data-id="${p.id}">${p.featured ? 'Not a case study' : 'Use as a case study'}</button>` : ''}<button class="btn" data-act="cm-hide" data-id="${p.id}">${p.hidden ? 'Show it' : 'Hide it'}</button>` : '', back) +
+    `${p.kind === 'question' ? `<p>${pill(...CM_STATUS[p.status || 'open'])}</p>` : ''}<div class="card"><p class="pre">${esc(p.body || '')}</p></div>
+    <div class="list gap-top">${rs.map(r => `<div class="card stack cm-r${r.is_mentor ? ' mentor' : r.approved ? ' approved' : ''}">
+      <div class="row between"><span class="small">${cmWho(r.author_id)} · ${esc(ago(r.created_at))}</span><span class="row">${r.is_mentor ? pill('Mentor answer', 'ok') : r.approved ? pill('Mentor approved', 'ok') : ''}
+        ${isMam() && !r.is_mentor ? `<button class="btn sm" data-act="cm-approve" data-id="${r.id}">${r.approved ? 'Untick' : 'Mentor approve'}</button>` : ''}</span></div><p class="pre">${esc(r.body)}</p></div>`).join('')}</div>
+    ${canReply ? `<form data-form="cm-reply" data-id="${p.id}" class="card stack gap-top"><label>${isMam() && p.kind === 'question' ? 'Your answer' : 'Your reply'}<textarea name="body" rows="4" required></textarea></label><div class="row"><button class="btn pri" type="submit">Post</button></div></form>`
+      : '<p class="muted small gap-top">The mentors answer questions here. To talk it through with other schools, post it on The Mat.</p>'}`;
+}
+function cmForm(kind) {
+  const titles = { post: 'New post on The Mat', question: 'Ask the mentors', win: 'Share a win' };
+  const mine = schoolsOf(S.me.id).map(x => x.s);
+  modal(titles[kind], `<form data-form="cm-post" data-k="${kind}" class="stack">
+    ${kind !== 'win' ? `<label>Topic<select name="space">${opts(CM_SPACE, 'general')}</select></label>` : ''}
+    <label>${kind === 'question' ? 'Your question' : kind === 'win' ? 'The win, in a line' : 'Title'}<input name="title" required maxlength="160" data-act="cm-suggest"></label>
+    <div id="cm-sugg"></div>
+    <label>${kind === 'win' ? 'What happened (optional)' : 'Details'}<textarea name="body" rows="5"${kind === 'win' ? '' : ' required'}></textarea></label>
+    ${mine.length > 1 ? `<label>School<select name="school_id">${mine.map(s => `<option value="${s.id}">${esc(brandOf(s.id) || s.name)}</option>`).join('')}</select></label>` : ''}
+    <p class="muted small">${kind === 'question' ? 'Answered by the mentors each Thursday, then saved for every school.' : 'Seen by Business Mastery schools and the mentors. Keep your school’s numbers to yourself here.'}</p>
+    <div class="row"><button class="btn pri" type="submit">Post</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
+}
+// A first draft for a mentor answer, from what MAM already has. The mentor writes the substance.
+function cmDraft(p) {
+  const m = cmMatches(p.title + ' ' + p.body, 3), first = (S._p[p.author_id] || {}).name || '';
+  return `Thanks${first ? ' ' + first.split(' ')[0] : ''}, good question.\n\n[Your answer]\n\n${m.length ? 'This is covered in more depth here:\n' + m.map(x => '- ' + x.t).join('\n') + '\n\n' : ''}If you’d like to go deeper, bring it to Thursday’s call.`;
 }
 
 // ---------- weekly numbers form ----------
@@ -4819,14 +4915,14 @@ function vAddons(arg) {
 // ---------- draw ----------
 function draw() {
   const [want, arg, arg2] = location.hash.slice(1).split('/');
-  const views = isMam() ? { clients: vClients, dash: vDash, actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, addons: () => vAddons(arg), school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2) }
-    : { hub: () => vHub(arg), nums: () => vNums(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), lessons: () => vLessons(arg, arg2), grading: () => vGrading(arg, arg2), kc: () => vKc(arg), addons: () => vAddons(arg), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
+  const views = isMam() ? { clients: vClients, dash: vDash, mat: () => vMat(arg), cpost: () => vCPost(arg), actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, addons: () => vAddons(arg), school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2) }
+    : { hub: () => vHub(arg), nums: () => vNums(arg), mat: () => vMat(arg), cpost: () => vCPost(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), lessons: () => vLessons(arg, arg2), grading: () => vGrading(arg, arg2), kc: () => vKc(arg), addons: () => vAddons(arg), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
   views.setup = () => vSetup(arg);
   Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg), practice: vPractice, pcall: () => vPracticeCall(arg) });
   if (isMam()) Object.assign(views, { courses: vCourses, course: () => vCourse(arg), templates: vTemplates, hubadmin: vHubAdmin });
   if (isMam() && isSuper()) views.super = vSuper;
   views.tpl = () => vInstall(arg);
-  S.view = views[want] && (want !== 'school' || !isMam() || arg) && (want !== 'week' || (arg && arg2)) && (!['course', 'lesson', 'quiz', 'cert', 'pcall', 'tpl', 'setup', 'plans', 'quick'].includes(want) || arg) && (want !== 'quick' || arg2) && (want !== 'fam' || arg2) ? want : Object.keys(views)[0];
+  S.view = views[want] && (want !== 'school' || !isMam() || arg) && (want !== 'week' || (arg && arg2)) && (!['course', 'lesson', 'quiz', 'cert', 'pcall', 'tpl', 'setup', 'plans', 'quick', 'cpost'].includes(want) || arg) && (want !== 'quick' || arg2) && (want !== 'fam' || arg2) ? want : Object.keys(views)[0];
   if (S.view !== 'quiz' || (S.quizShown && S.quizShown.module_id !== arg)) S.quizShown = null;
   if (S.view === 'lesson' && S._viewed !== location.hash) { S._viewed = location.hash; logView(arg); }
   if (S.view !== 'lesson') S._viewed = null;
@@ -4915,6 +5011,13 @@ const ACT = {
     await busy(el, async () => { await DB.update('actions', { id: a.id }, { status: 'dropped' }); close(); await refresh(); });
   },
   'kpi-new': el => kpiForm(el.dataset.id),
+  'cm-new': el => cmForm(el.dataset.k),
+  'cm-space': el => { S.cmSpace = el.dataset.v; draw(); },
+  'cm-draft': el => { const p = S.cm.find(x => x.id === el.dataset.id), t = el.closest('form').elements.body; t.value = cmDraft(p); t.focus(); },
+  'cm-call': el => busy(el, async () => { await DB.update('cm_posts', { id: el.dataset.id }, { status: 'call' }); await cmReload(); toast('Moved to Thursday’s call'); }),
+  'cm-approve': el => busy(el, async () => { const r = S.cmr.find(x => x.id === el.dataset.id); await DB.update('cm_replies', { id: r.id }, { approved: !r.approved, approved_by: r.approved ? null : S.me.id }); await cmReload(); }),
+  'cm-hide': el => busy(el, async () => { const p = S.cm.find(x => x.id === el.dataset.id); await DB.update('cm_posts', { id: p.id }, { hidden: !p.hidden }); await cmReload(); }),
+  'cm-feature': el => busy(el, async () => { const p = S.cm.find(x => x.id === el.dataset.id); await DB.update('cm_posts', { id: p.id }, { featured: !p.featured }); await cmReload(); toast(p.featured ? 'Taken off the case studies' : 'Marked as a case study'); }),
   'base-new': el => baseForm(el.dataset.id),
   'bm-tab': el => { S.bmTab = el.dataset.v; draw(); },
   'course-new': () => courseForm(),
@@ -5098,6 +5201,27 @@ const FORMS = {
     if ('revenue' in d) row.revenue = d.revenue === '' ? null : Math.max(0, Number(d.revenue));
     await DB.upsert('kpi_weekly', row, 'school_id,week_start');
     close(); await refresh(); toast('Numbers saved for the week of ' + fmtShort(wk));
+  },
+  async 'cm-post'(f, d) {
+    const k = f.dataset.k, sid = d.school_id || ((schoolsOf(S.me.id)[0] || {}).s || {}).id || null;
+    if (hasEmoji(d.title + ' ' + (d.body || ''))) throw new Error('Take out the emoji: they can’t be saved.');
+    const row = await DB.insert('cm_posts', { kind: k, space: d.space || null, title: d.title, body: d.body || '', school_id: sid, author_id: S.me.id, status: 'open', last_at: new Date().toISOString() });
+    close(); await cmReload(); go('cpost/' + row.id); toast(k === 'question' ? 'Sent to the mentors. Answered Thursday.' : 'Posted');
+  },
+  async 'cm-reply'(f, d) {
+    const p = S.cm.find(x => x.id === f.dataset.id), mentor = isMam() && p.kind === 'question';
+    if (hasEmoji(d.body)) throw new Error('Take out the emoji: they can’t be saved.');
+    await DB.insert('cm_replies', { post_id: p.id, author_id: S.me.id, body: d.body, is_mentor: mentor });
+    // the database moves the post up by itself (cm_bump); members can't change a post, so only MAM (and the demo) write here
+    if (mentor) await DB.update('cm_posts', { id: p.id }, { status: 'answered', last_at: new Date().toISOString() });
+    else if (DB.demo || isMam()) await DB.update('cm_posts', { id: p.id }, { last_at: new Date().toISOString() });
+    await cmReload();
+  },
+  async 'cm-answer'(f, d) {
+    if (!d.body || d.body.includes('[Your answer]')) throw new Error('Write the answer first (replace [Your answer]).');
+    await DB.insert('cm_replies', { post_id: f.dataset.id, author_id: S.me.id, body: d.body, is_mentor: true });
+    await DB.update('cm_posts', { id: f.dataset.id }, { status: 'answered', last_at: new Date().toISOString() });
+    await cmReload(); toast('Answered, and saved to the library');
   },
   async baseline(f, d) {
     const n = Math.round(Number(d.students_1jan));
@@ -5355,6 +5479,8 @@ document.addEventListener('input', e => {
     S.bmPending = [el.dataset.school, el.dataset.week];
     bmTimer = setTimeout(() => bmFlush(el.dataset.school, el.dataset.week).then(() => { const e = $('#saved'); if (e) e.textContent = 'Saved'; }, err => toast('Not saved: ' + err.message)), 700);
   }
+  if (el.dataset.act === 'cm-search') { S.cmQ = el.value; const pos = el.selectionStart; draw(); const i = $('[data-act=cm-search]'); if (i) { i.focus(); i.setSelectionRange(pos, pos); } return; }
+  if (el.dataset.act === 'cm-suggest') { const box = $('#cm-sugg'), m = cmMatches(el.value); if (box) box.innerHTML = m.length ? `<div class="cm-sugg"><b>Already covered?</b>${m.map(x => `<a href="${x.href}" target="_blank" rel="noopener">${esc(x.t)}</a>`).join('')}</div>` : ''; return; }
   if (el.dataset.act === 'ghl-search') { S.ghlQ = el.value || ' '; const pos = el.selectionStart; ghlLinkForm(el.dataset.id); const s = $('[data-act=ghl-search]'); s.focus(); s.setSelectionRange(pos, pos); }
 });
 document.addEventListener('submit', async e => {

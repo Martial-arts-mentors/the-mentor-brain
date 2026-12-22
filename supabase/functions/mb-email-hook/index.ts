@@ -21,6 +21,8 @@ async function ghl(path: string, token: string, version: string, init: RequestIn
   return body;
 }
 
+// Sign-in emails also carry the code (email_data.token): on a phone, the emailed link opens the browser, so the
+// installed app signs in with the code typed in.
 const WHAT: Record<string, [string, string, string]> = {
   magiclink: ["Your MAM Hub sign-in link", "Sign in to MAM Hub", "Tap the button to sign in. The link works once and expires in an hour."],
   signup: ["Your MAM Hub sign-in link", "Sign in to MAM Hub", "Tap the button to sign in. The link works once and expires in an hour."],
@@ -29,7 +31,7 @@ const WHAT: Record<string, [string, string, string]> = {
   email_change: ["Confirm your new email for MAM Hub", "Confirm this email", "Tap the button to use this email for MAM Hub."],
 };
 
-function page(name: string, heading: string, line: string, button: string, link: string) {
+function page(name: string, heading: string, line: string, button: string, link: string, code = "") {
   return `<!doctype html><html><body style="margin:0;background:#0a0a0a;font-family:Arial,Helvetica,sans-serif;color:#f2f2ee">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0a0a0a;padding:32px 12px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#141414;border:1px solid #262626;border-radius:14px;padding:28px">
@@ -37,6 +39,7 @@ function page(name: string, heading: string, line: string, button: string, link:
 <tr><td style="padding-top:18px;font-size:16px">Hi${name ? " " + esc(name.split(" ")[0]) : ""},</td></tr>
 <tr><td style="padding-top:8px;font-size:15px;color:#c6c6bf">${esc(line)}</td></tr>
 <tr><td style="padding:24px 0"><a href="${esc(link)}" style="display:inline-block;background:#d4f53c;color:#0a0a0a;text-decoration:none;font-weight:bold;padding:13px 22px;border-radius:10px">${esc(button)}</a></td></tr>
+${code ? `<tr><td style="padding-bottom:20px;font-size:15px;color:#c6c6bf">Or, in the MAM Hub app on your phone, type this code: <b style="color:#f2f2ee;font-size:20px;letter-spacing:3px">${esc(code)}</b></td></tr>` : ""}
 <tr><td style="font-size:12px;color:#8c8c85">If you didn't ask for this, you can ignore this email. Nobody can sign in without this link.</td></tr>
 </table><div style="font-size:12px;color:#8c8c85;padding-top:14px">Martial Arts Mentors</div></td></tr></table></body></html>`;
 }
@@ -83,7 +86,7 @@ Deno.serve(async (req) => {
       contactId = s((made.contact as Row)?.id);
     }
     if (!contactId) throw new Error("GHL didn't return a contact");
-    await ghl("/conversations/messages", token, "2021-04-15", { method: "POST", body: JSON.stringify({ type: "Email", contactId, subject, html: page(name, subject, line, button, link) }) });
+    await ghl("/conversations/messages", token, "2021-04-15", { method: "POST", body: JSON.stringify({ type: "Email", contactId, subject, html: page(name, subject, line, button, link, ["magiclink", "signup"].includes(type) ? s(ed.token) : "") }) });
     return new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } });
   } catch (e) {
     console.error(String((e as Error).message ?? e));

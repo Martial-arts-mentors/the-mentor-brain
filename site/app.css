@@ -650,3 +650,17 @@ body.touring .main{padding-bottom:260px}
 .lookpanel .seg{display:inline-flex;border:1px solid var(--line-2);border-radius:99px;overflow:hidden}.lookpanel .seg button{font:inherit;border:0;background:none;color:var(--ink);padding:4px 12px;cursor:pointer}.lookpanel .seg button.on{background:var(--lime);color:var(--brand-ink)}
 .lookpanel code{display:block;margin-top:10px;padding:8px;border-radius:8px;background:var(--panel-2);font-size:12px;user-select:all}
 .lookpanel .lp-x{float:right;border:0;background:none;color:var(--ink-3);font-size:20px;line-height:1;cursor:pointer}
+/* Hub pages (Instructor Hub, Admin Hub and the add-ons) on the 2027 look: these were drawn for the old dark theme */
+.ih-hero{background:radial-gradient(120% 140% at 100% 0%,var(--brand-soft),var(--card) 70%);border-color:var(--line)}
+.ih-hero h2{color:var(--ink)}
+.ih-val{background:var(--brand-soft);border-color:var(--line-on)}
+.ih-huddle{background:linear-gradient(180deg,var(--brand-soft),var(--panel));border-color:var(--line-on)}
+.ih-ti{background:color-mix(in srgb,hsl(var(--h) 60% 50%) 16%,var(--card));color:color-mix(in srgb,hsl(var(--h) 60% 38%) 85%,var(--ink))}
+.hnode:hover{border-color:var(--line-on)}
+.hf-warn{border-color:color-mix(in srgb,var(--warn-ink) 30%,transparent)}
+.superbar{background:color-mix(in srgb,#d9a520 14%,var(--card));border-color:color-mix(in srgb,#a16207 45%,transparent);color:var(--warn-ink)}
+.hn-r.hot b,.kind.c{background:color-mix(in srgb,var(--err) 14%,var(--card))}
+[data-mix="1"] .ih-hero{background:radial-gradient(120% 140% at 85% 0%,var(--navy-2),var(--navy) 60%);border-color:var(--navy);color:var(--on-navy)}
+[data-mix="1"] .ih-hero h2{color:#fff}[data-mix="1"] .ih-eye{color:var(--gold)}[data-mix="1"] .ih-hero p{color:var(--on-navy-2)}
+[data-mix="1"] .ih-val{background:rgba(255,255,255,.06);border-color:rgba(234,193,99,.45)}[data-mix="1"] .ih-val small{color:var(--on-navy-2)}[data-mix="1"] .ih-val b{color:var(--gold)}
+[data-mix="1"] .ih-hero .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}

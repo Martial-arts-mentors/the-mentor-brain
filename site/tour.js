@@ -3,7 +3,7 @@
 // Each step opens a screen, outlines the part it is about and explains it. Play moves on by itself; Back and Next
 // (or the arrow keys) step through. Nothing is saved or sent: it only reads the demo data in this browser.
 (() => {
-  if (!DB.demo) return;
+  if (!DB.demo || !window.MAMTour) return;
   const HARBOUR = '1d226ae3-2f8d-4ba4-853a-c810b937b829', HARBOUR_CALL = '6d1ab278-e79e-4123-b6bb-97b0061cfdb1';
   const click = sel => () => { const el = document.querySelector(sel); if (el) el.click(); };
   const STEPS = [
@@ -82,10 +82,10 @@
     if (busy) return; busy = true; clearTimeout(timer);
     try {
       document.querySelectorAll('.tour-hi').forEach(x => x.classList.remove('tour-hi'));
-      if (typeof close === 'function') close();
+      window.MAMTour.close();
       at = Math.max(0, Math.min(STEPS.length - 1, n)); sessionStorage.setItem(KEY, String(at));
       const s = STEPS[at]; panel.hidden = false; document.body.classList.add('touring'); paint();
-      if (DB.viewingAs() !== s.as) { DB.viewAs(s.as); history.replaceState(null, '', '#' + s.hash); await boot(); }
+      if (DB.viewingAs() !== s.as) { DB.viewAs(s.as); history.replaceState(null, '', '#' + s.hash); await window.MAMTour.boot(); }
       else if (location.hash !== '#' + s.hash) { location.hash = s.hash; await wait(150); }
       await wait(250);
       if (s.before) { s.before(); await wait(250); }
@@ -97,7 +97,7 @@
   function stop() {
     clearTimeout(timer); playing = false; at = -1; panel.hidden = true; sessionStorage.removeItem(KEY);
     document.body.classList.remove('touring'); document.querySelectorAll('.tour-hi').forEach(x => x.classList.remove('tour-hi'));
-    if (typeof close === 'function') close();
+    window.MAMTour.close();
   }
   const act = { back: () => go(at - 1), next: () => (at === STEPS.length - 1 ? stop() : go(at + 1)), end: stop,
     play: () => { playing = !playing; paint(); if (playing) go(at); else clearTimeout(timer); }, start: () => { playing = false; go(0); } };
@@ -109,7 +109,7 @@
   // Start from ?tour=1, or carry on after a reload part-way through.
   const resume = sessionStorage.getItem(KEY), wanted = new URLSearchParams(location.search).get('tour');
   if (wanted || resume != null) {
-    const begin = async () => { for (let i = 0; i < 80 && !(S && S.me); i++) await wait(100); go(resume != null ? Number(resume) : 0); };
+    const begin = async () => { for (let i = 0; i < 80 && !window.MAMTour.ready(); i++) await wait(100); go(resume != null ? Number(resume) : 0); };
     begin();
   }
 })();

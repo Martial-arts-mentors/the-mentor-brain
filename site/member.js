@@ -214,7 +214,7 @@
       if (kind === 'makeup') { const w = [...(F.when || []), F.whenx].filter(Boolean).join(', '); if (!w) return err('Pick when suits.'); data = { when: w, missed: F.missed }; }
       if (kind === 'details') { if (!F.what || !F.details) return err('Pick what has changed and add the new details.'); data = { what: F.what, details: F.details }; }
       if (kind === 'message') { if (!F.msg) return err('Type your message.'); data = { message: F.msg }; }
-      b.disabled = true; const r = await api('request', { kind, student: kind === 'message' ? null : k.id, data }).catch(() => ({ ok: false, error: 'No internet just now.' })); b.disabled = false;
+      b.disabled = true; const ask = { kind, student: kind === 'message' ? null : k.id, data }; const r = await api('request', Object.assign({ once: window.onceKey('ask', ask) }, ask)).catch(() => ({ ok: false, error: 'No internet just now.' })); b.disabled = false;
       if (!r.ok) return err(r.error || 'Not sent. Please try again.');
       toast(kind === 'absence' ? 'Sent. Thanks for letting us know.' : 'Sent to the office.'); F = {}; kp = null;
       const j = await api('me').catch(() => null); if (j && j.ok) ME = j; show(kind === 'message' ? 'more' : 'kids');

@@ -13,7 +13,16 @@ const PAGES = { member: '/member', join: '/family', enrol: '/family', hold: '/fa
 const TOKEN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SLUG = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
 
-export async function onRequest({ request, params, env, next }) {
+// The same as site/_headers, which Cloudflare doesn't add to pages that come through here.
+const SAFE = { 'Content-Security-Policy': "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; font-src 'self'; connect-src 'self' https://cicdhquuwkxwmkshtkzg.supabase.co; frame-src https:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  'X-Frame-Options': 'DENY', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'Strict-Transport-Security': 'max-age=31536000' };
+
+export async function onRequest(c) {
+  const res = await serve(c), out = new Response(res.body, res);
+  for (const k in SAFE) out.headers.set(k, SAFE[k]);
+  return out;
+}
+async function serve({ request, params, env, next }) {
   const slug = String(params.slug || ''), rest = [].concat(params.rest || []).filter(Boolean);
   if (!SLUG.test(slug) || !rest.length || rest.length > 2 || request.method !== 'GET' && request.method !== 'HEAD') return next();
   const [page, token] = rest;

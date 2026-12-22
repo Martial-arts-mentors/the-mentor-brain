@@ -243,7 +243,8 @@ const ADDON_NAV = [['birthday_party', 'party', 'Birthday parties'], ['holiday_ca
 const addonNav = () => ADDON_NAV.filter(([key]) => schoolsOf(S.me.id).some(x => x.s.status !== 'ended' && hasSys(x.s.id, key) && can(x.s.id, key))).map(([, k, t]) => [k, t]);
 const PARENT_SCHOOL = { fam: 'ahub', setup: 'hub', plans: 'hub', quick: 'hub', tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
 // Passkeys: offered once after an email sign-in, on a device that can hold one. Remembered per device.
-const canPasskey = () => !DB.demo && 'PublicKeyCredential' in window;
+// Passkeys belong to martialartsmentors.com (Supabase > Authentication > Passkeys), so they only work on hub.martialartsmentors.com.
+const canPasskey = () => !DB.demo && 'PublicKeyCredential' in window && /(^|\.)martialartsmentors\.com$/.test(location.hostname);
 const pkSeen = () => { try { return !!localStorage.getItem('mam-passkey'); } catch (e) { return true; } };
 const pkMark = v => { try { localStorage.setItem('mam-passkey', v); } catch (e) {} };
 const pkBar = () => (canPasskey() && !pkSeen() ? `<div class="nudge row between"><span><b>Sign in with Face ID next time.</b> Add a passkey to this device and you won’t need an email to sign in.</span><span class="row"><button class="btn pri" data-act="pk-add">Add a passkey</button><button class="btn" data-act="pk-skip">Not now</button></span></div>` : '');

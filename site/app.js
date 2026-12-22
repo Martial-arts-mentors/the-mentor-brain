@@ -4739,7 +4739,8 @@ const ACT = {
   'sign-out': async () => { await DB.auth.out(); location.hash = ''; location.reload(); },
   'pk-in': el => busy(el, async () => {
     try { await DB.auth.passkeyIn(); } catch (e) { throw new Error(/cancel|abort|not ?allowed/i.test(e.message) ? 'Passkey sign-in was cancelled.' : 'No passkey for MAM Hub on this device yet. Sign in with an email code, then add one.'); }
-    if (!S.me) boot();
+    pkMark('used'); // signed in with one, so there is one: don't offer to add another (the installed app doesn't share Safari's storage)
+    if (!S.me) boot(); else draw();
   }),
   'pk-add': el => busy(el, async () => {
     try { await DB.auth.passkeyAdd(); } catch (e) { throw new Error(/cancel|abort|not ?allowed/i.test(e.message) ? 'Cancelled: no passkey was added.' : 'The passkey couldn’t be added: ' + e.message); }

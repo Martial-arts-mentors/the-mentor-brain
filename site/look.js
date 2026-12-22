@@ -37,6 +37,7 @@
       '--frame': mix(bg, hi, 0.35), '--line-off': mix(bg, hi, 0.3), '--line-on': hi, '--glow': rgba(hi, 0.3), '--core': hi, '--core-ink': hi };
   }
   let cur;
+  const panel = document.createElement('div'); panel.className = 'lookpanel'; panel.hidden = true;
   function apply(v) {
     cur = Object.assign({}, v);
     Object.entries(vars(cur)).forEach(([k, val]) => (k === 'color-scheme' ? (root.style.colorScheme = val) : root.style.setProperty(k, val)));
@@ -48,7 +49,6 @@
   let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
   apply(PRESETS[pick] || saved || PRESETS['website-light']);
   // ---------- the panel ----------
-  const panel = document.createElement('div'); panel.className = 'lookpanel'; panel.hidden = true;
   const same = (p) => p.brand === cur.brand && p.hi === cur.hi && p.dark === cur.dark && p.font === cur.font;
   function paint() {
     if (!panel.isConnected) return;

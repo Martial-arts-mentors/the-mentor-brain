@@ -1,6 +1,6 @@
 create role anon; create role authenticated; create role service_role bypassrls; create role supabase_auth_admin;
 create schema auth; create schema storage; create schema extensions;
-create table auth.users(id uuid primary key default gen_random_uuid(), email text);
+create table auth.users(id uuid primary key default gen_random_uuid(), email text, email_confirmed_at timestamptz default now());
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claims',true)::jsonb->>'sub','')::uuid $$;
 create function auth.jwt() returns jsonb language sql stable as $$ select nullif(current_setting('request.jwt.claims',true),'')::jsonb $$;
 create function auth.role() returns text language sql stable as $$ select current_user::text $$;

@@ -1,3 +1,4 @@
+alter table auth.users disable trigger user;
 create or replace function u(n int) returns uuid language sql immutable as $$ select ('00000000-0000-4000-8000-'||lpad(n::text,12,'0'))::uuid $$;
 insert into auth.users(id,email) select u(i),'u'||i||'@test.local' from generate_series(1,9) i;
 insert into people(id,user_id,email,name,mobile,mam_role,super) values
@@ -19,3 +20,4 @@ insert into hc_camps(id,school_id,name,days,start_time,end_time,places,price_day
 insert into mh_game(student_id,school_id,save) values (u(400),u(100),'{"coins":100}') on conflict(student_id) do update set save=excluded.save;
 insert into mh_devices(school_id,family_id,token_hash) values (u(100),u(300),encode(sha256(repeat('a',64)::bytea),'hex')) on conflict do nothing;
 insert into billing_products(provider,ref,label,program_key,active) select 'stripe','price_1','Plan','platinum',true where not exists(select 1 from billing_products where ref='price_1');
+alter table auth.users enable trigger user;

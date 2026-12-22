@@ -242,6 +242,11 @@ const PARENT = { setup: 'clients', school: 'clients', call: 'clients', week: 'bm
 const ADDON_NAV = [['birthday_party', 'party', 'Birthday parties'], ['holiday_camp', 'camp', 'Holiday camps'], ['private_lessons', 'lessons', 'Private lessons'], ['grading', 'grading', 'Gradings'], ['kids_curriculum', 'kc', 'Kids curriculum']];
 const addonNav = () => ADDON_NAV.filter(([key]) => schoolsOf(S.me.id).some(x => x.s.status !== 'ended' && hasSys(x.s.id, key) && can(x.s.id, key))).map(([, k, t]) => [k, t]);
 const PARENT_SCHOOL = { fam: 'ahub', setup: 'hub', plans: 'hub', quick: 'hub', tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
+// Passkeys: offered once after an email sign-in, on a device that can hold one. Remembered per device.
+const canPasskey = () => !DB.demo && 'PublicKeyCredential' in window;
+const pkSeen = () => { try { return !!localStorage.getItem('mam-passkey'); } catch (e) { return true; } };
+const pkMark = v => { try { localStorage.setItem('mam-passkey', v); } catch (e) {} };
+const pkBar = () => (canPasskey() && !pkSeen() ? `<div class="nudge row between"><span><b>Sign in with Face ID next time.</b> Add a passkey to this device and you won’t need an email to sign in.</span><span class="row"><button class="btn pri" data-act="pk-add">Add a passkey</button><button class="btn" data-act="pk-skip">Not now</button></span></div>` : '');
 function shell(inner) {
   const nav = isMam() ? NAV_MAM.concat(isSuper() ? [['super', 'Super admin']] : []) : [['hub', 'My Hub'], ...(hubSchools('instructor_hub').length ? [['ihub', 'Instructor Hub']] : []), ...(hubSchools('admin_hub').length ? [['ahub', 'Admin Hub']] : []),
     ...addonNav(), ['addons', 'Add-ons'], ['school', 'My school'], ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
@@ -271,7 +276,7 @@ function shell(inner) {
     <div class="nav">${nav.map(([k, t]) => `<a href="#${k}" class="${on === k ? 'on' : ''}">${icon(k)}<span>${t}</span>${k === 'actions' && overdue ? `<b class="count" title="Overdue">${overdue}</b>` : ''}${k === 'courses' && asking ? `<b class="count" title="Asking for access">${asking}</b>` : ''}</a>`).join('')}</div>
     <div class="me"><div class="b">${esc(S.me.name)}</div><div class="muted tiny">${esc(MAMROLE[S.me.mam_role] || 'School team')}</div>
       ${DB.demo ? '' : '<button class="link" data-act="sign-out">Sign out</button>'}${installBtn('link install')}</div>
-  </nav><main class="main">${demoBar}${superBar()}${inner}</main></div>`;
+  </nav><main class="main">${demoBar}${superBar()}${pkBar()}${inner}</main></div>`;
 }
 // While a super admin is inside a school: whose screens these are, and the way back.
 function superBar() {
@@ -4731,6 +4736,15 @@ const ACT = {
   },
   more: () => { const sh = $('.shell'); const open = sh.classList.toggle('more-open'); const b = $('.mbar [data-act=more]'); if (b) b.setAttribute('aria-expanded', open); },
   'sign-out': async () => { await DB.auth.out(); location.hash = ''; location.reload(); },
+  'pk-in': el => busy(el, async () => {
+    try { await DB.auth.passkeyIn(); } catch (e) { throw new Error(/cancel|abort|not ?allowed/i.test(e.message) ? 'Passkey sign-in was cancelled.' : 'No passkey for MAM Hub on this device yet. Sign in with an email code, then add one.'); }
+    if (!S.me) boot();
+  }),
+  'pk-add': el => busy(el, async () => {
+    try { await DB.auth.passkeyAdd(); } catch (e) { throw new Error(/cancel|abort|not ?allowed/i.test(e.message) ? 'Cancelled: no passkey was added.' : 'The passkey couldn’t be added: ' + e.message); }
+    pkMark('added'); draw(); toast('Passkey added. Next time, tap “Sign in with a passkey”.');
+  }),
+  'pk-skip': () => { pkMark('skipped'); draw(); },
   'demo-reset': async () => { DB.reset(); await boot(); toast('Demo reset'); },
   filter: el => { S.filter = el.dataset.v; draw(); },
   'act-filter': el => { S.actFilter = el.dataset.v; draw(); },
@@ -5263,8 +5277,9 @@ function authScreen(msg = '') {
   $('#app').innerHTML = `<div class="auth"><div class="card stack auth-card">
     <div class="logo"><img src="img/icon.svg" alt=""><div><b>MAM Hub</b><div class="tiny">Martial Arts Mentors</div></div></div>
     ${msg ? `<p class="note">${msg}</p>` : ''}
+    ${canPasskey() ? '<button class="btn pri" type="button" data-act="pk-in">Sign in with a passkey</button><p class="muted small">Face ID or your device’s screen lock, once you’ve added one. Or get a code by email:</p>' : ''}
     <form data-form="signin" class="stack"><label>Your email<input type="email" name="email" required autocomplete="email"></label>
-      <button class="btn pri" type="submit">Email me a sign-in link</button></form>
+      <button class="btn${canPasskey() ? '' : ' pri'}" type="submit">Email me a sign-in code</button></form>
     <p class="muted small">Your school’s owner, or Martial Arts Mentors, adds you. Then sign in with that email.</p>
     <details class="signup"><summary>New school? Start a free trial</summary>
       <form data-form="signup" class="stack gap-top"><label>Your name<input name="name" required autocomplete="name"></label>

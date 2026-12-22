@@ -14,7 +14,7 @@
 
   // ---------------- live (Supabase) ----------------
   function live() {
-    const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } });
+    const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, experimental: { passkey: true } } });
     const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
     const match = (x, m) => { for (const [k, v] of Object.entries(m)) x = x.eq(k, v); return x; };
     return {
@@ -51,6 +51,9 @@
           // an address that isn't in the hub looks the same as one that is
           if (error && /rate limit|too many/i.test(error.message)) throw new Error('MAM Hub has sent as many sign-in emails as it can this hour. Use the code in your newest sign-in email, or try again in an hour.');
           if (error && !/database error saving|signups? not allowed|isn.t in MAM Hub/i.test(error.message)) throw new Error(error.message); },
+        // Passkeys (Face ID, Touch ID, a phone's screen lock): added once while signed in, then sign-in needs no email.
+        async passkeyIn() { const { error } = await sb.auth.signInWithPasskey(); if (error) throw new Error(error.message); },
+        async passkeyAdd() { const { error } = await sb.auth.registerPasskey(); if (error) throw new Error(error.message); },
         async verify(email, token) { const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' }); if (error) throw new Error(error.message); },
         async out() { await sb.auth.signOut(); },
         on(fn) { sb.auth.onAuthStateChange((ev) => fn(ev)); }

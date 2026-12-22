@@ -5418,5 +5418,7 @@ async function boot() {
 }
 DB.auth.on(ev => { if (ev === 'SIGNED_IN' && !S.me) boot(); });
 addEventListener('online', () => { if (!S.me) boot(); });
+// The demo's guided tour (tour.js) reaches the app only through this.
+if (DB.demo) window.MAMTour = { ready: () => !!S.me, boot, close };
 boot();
 })();

@@ -581,34 +581,27 @@ body.touring .main{padding-bottom:260px}
 @media (prefers-reduced-motion:reduce){.tour-hi{transition:none}}
 
 /* ---------- The 2027 look: white, so everything MAM makes in 2027 matches (website, slides, posters, the hub) ----------
-   The accent comes from <html data-look>: emerald (the default: a deep green from the MAM logo, with gold), gold
-   (charcoal with gold), cobalt, or lime (2026's neon green on white). look.js sets it. */
+   These are the light defaults. On the previews, look.js sets the colours, light or dark, and the heading font from
+   the "Design the look" panel (presets include the martialartsmentors.com navy and gold). */
 :root{color-scheme:light;
   --bg:#ffffff;--panel:#f7f7f5;--panel-2:#eeeeea;--line:#e5e5e0;--line-2:#d2d2cb;
   --ink:#111312;--ink-2:#3a3d3b;--ink-3:#6b6e6b;
   --ok:#1f8a4c;--ok-soft:#e2f5e9;--err:#c62828;--warn-soft:#fff0d9;--warn-ink:#8a4b00;
   --sh:0 1px 2px rgba(0,0,0,.05),0 6px 18px rgba(0,0,0,.06);
   --lime:#0b6b3a;--accent-ink:#0b6b3a;--brand-ink:#ffffff;--brand-soft:#e9f3ec;--gold:#d9a520;--gold-soft:#e9f3ec;--gold-ink:#0b5530;
-  --frame:#cfe2d5;--line-off:#cfe0d4;--line-on:#0b6b3a;--glow:rgba(11,107,58,.18);--core:#d9a520;--core-ink:#8a6410}
-[data-look=gold]{--lime:#16181a;--accent-ink:#8a6a12;--brand-ink:#ffffff;--brand-soft:#f6f0e0;--gold:#c9a227;--gold-soft:#f6f0e0;--gold-ink:#6b520d;
-  --frame:#e6dcc2;--line-off:#e2d8bd;--line-on:#c9a227;--glow:rgba(201,162,39,.22);--core:#c9a227;--core-ink:#8a6a12}
-[data-look=cobalt]{--lime:#2747f5;--accent-ink:#2442e0;--brand-ink:#ffffff;--brand-soft:#ebeffe;--gold:#2747f5;--gold-soft:#ebeffe;--gold-ink:#1b33b5;
-  --frame:#d3dcfd;--line-off:#d6defc;--line-on:#2747f5;--glow:rgba(39,71,245,.18);--core:#f2a93b;--core-ink:#a86a0b}
-[data-look=lime]{--lime:#d4f53c;--accent-ink:#4a6600;--brand-ink:#0a0a0a;--brand-soft:#f2f9d4;--gold:#d4f53c;--gold-soft:#f2f9d4;--gold-ink:#3d5400;
-  --frame:#c9db7a;--line-off:#d3df9e;--line-on:#a6c41f;--glow:rgba(150,190,20,.25);--core:#f4d21f;--core-ink:#8a6a00}
+  --frame:#cfe2d5;--line-off:#cfe0d4;--line-on:#0b6b3a;--glow:rgba(11,107,58,.18);--core:#d9a520;--core-ink:#8a6410;--card:#ffffff}
 .hframe{border-color:var(--frame)}.hframe-l{color:var(--accent-ink)}
-.hnode{background:#fff;box-shadow:var(--sh)}
+.hnode{background:var(--card);box-shadow:var(--sh)}
 .hnode.on{background:var(--brand-soft);border-color:var(--line-on);box-shadow:0 0 0 1px var(--line-on),0 6px 20px var(--glow)}
-.hnode.hcrm{background:#fff}
-.hlive .hnode{background:#fbfbf9}
+.hnode.hcrm{background:var(--card)}
+.hlive .hnode{background:var(--card)}
 .htxt small{color:var(--accent-ink)}.hnode.core .htxt small{color:var(--core-ink)}.hnode.core{border-color:var(--core)}
 .hico circle{fill:var(--lime)}.hico path{stroke:var(--brand-ink)}.hnode.core .hico circle,.hlegend .hico.core circle{fill:var(--core)}
 .hnode.on .hico circle,.hlegend .hico.on circle{fill:var(--line-on)}
 .hlines line{stroke:var(--line-off)}.hlines line.on{stroke:var(--line-on)}
-.hring>.brain{background:radial-gradient(circle at 50% 40%,var(--brand-soft),#ffffff 72%);color:var(--ink);border-color:var(--line-on);box-shadow:0 0 0 6px var(--brand-soft),0 10px 40px var(--glow)}
+.hring>.brain{background:radial-gradient(circle at 50% 40%,var(--brand-soft),var(--card) 72%);color:var(--ink);border-color:var(--line-on);box-shadow:0 0 0 6px var(--brand-soft),0 10px 40px var(--glow)}
 .brain em{color:var(--accent-ink)}
-.brain img{filter:none;content:url(img/brain-emerald.svg)}
-[data-look=gold] .brain img{content:url(img/brain-gold.svg)}[data-look=cobalt] .brain img{content:url(img/brain-cobalt.svg)}[data-look=lime] .brain img{content:url(img/brain-lime.svg)}
+.brain img{filter:none;content:url("data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7");background:var(--line-on);-webkit-mask:url(img/brain.svg) center/contain no-repeat;mask:url(img/brain.svg) center/contain no-repeat}
 .hlegend .ring{border-color:var(--line-on)}
 .hkick{color:var(--accent-ink)}
 .hn-r.hot b,.kind.c{background:#fde8e8}
@@ -618,3 +611,20 @@ body.touring .main{padding-bottom:260px}
 .tour{border-color:var(--line-on)}.tour-hi{outline-color:var(--line-on);box-shadow:0 0 0 10px var(--glow)}
 .nchart .act{stroke:var(--accent-ink)}
 .en-m input:checked+span em{background:var(--brand-ink);color:var(--lime)}
+
+/* Headings in Poppins, like martialartsmentors.com (the semibold file stands in for weight 400, which the headings ask for) */
+@font-face{font-family:"MAM Poppins";src:url(fonts/poppins-latin-600.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+[data-font=poppins]{--display:"MAM Poppins","Poppins",system-ui,sans-serif}
+[data-font=poppins] .hhero h1{text-transform:none;letter-spacing:-.01em}
+/* The "Design the look" panel (look.js, previews only) */
+.lookpanel{position:fixed;top:12px;right:12px;z-index:10001;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line-2);border-radius:14px;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.25);font-size:14px}
+.lookpanel h3{margin:0 0 8px;font:600 16px/1.2 system-ui,sans-serif}.lookpanel h4{margin:12px 0 6px;font:600 12px/1 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3)}
+.lookpanel .lp-presets{display:grid;gap:6px}
+.lookpanel .lp-p{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;cursor:pointer}
+.lookpanel .lp-p.on{border-color:var(--line-on);box-shadow:0 0 0 1px var(--line-on)}
+.lookpanel .sw{display:inline-flex;flex:none}.lookpanel .sw i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.15);margin-right:-4px}
+.lookpanel .lp-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.lookpanel label{display:flex;align-items:center;gap:6px}.lookpanel input[type=color]{width:38px;height:28px;padding:0;border:1px solid var(--line-2);border-radius:6px;background:none}
+.lookpanel .seg{display:inline-flex;border:1px solid var(--line-2);border-radius:99px;overflow:hidden}.lookpanel .seg button{font:inherit;border:0;background:none;color:var(--ink);padding:4px 12px;cursor:pointer}.lookpanel .seg button.on{background:var(--lime);color:var(--brand-ink)}
+.lookpanel code{display:block;margin-top:10px;padding:8px;border-radius:8px;background:var(--panel-2);font-size:12px;user-select:all}
+.lookpanel .lp-x{float:right;border:0;background:none;color:var(--ink-3);font-size:20px;line-height:1;cursor:pointer}

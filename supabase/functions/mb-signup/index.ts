@@ -1,12 +1,16 @@
 // MAM Hub: a new school signs itself up (no sign-in yet, so this checks everything itself).
 // POST {name, email, mobile, school, city, website}  ("website" is a trap field people never see; robots fill it in)
-// Adds the school (on a trial), the owner, and a blank setup; the app then sends the owner a sign-in link by email.
-// Never says whether an email is already in use beyond "sign in instead", and refuses once too many schools sign up in an hour.
+// Saves the sign-up; the app then sends a sign-in link to that email. The school, its owner and a blank setup are made when
+// that link is opened (link_me in the database), so an address nobody owns never makes a school. One free trial per person,
+// 3 sign-ups a day from one connection, 40 new schools a day. The answer never says whether an email is already in use.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
+
+// The visitor's real address, set by Cloudflare in front of Supabase. x-forwarded-for can be made up, so it isn't used.
+const ipOf = (req: Request) => String(req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "").slice(0, 60) || "unknown";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -17,19 +21,17 @@ Deno.serve(async (req) => {
   if (!name || !school) return json({ ok: false, error: "Add your name and your school's name." }, 400);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, error: "That email doesn't look right." }, 400);
 
+  // A bot check (Cloudflare Turnstile), once MAM adds its secret.
+  const bot = Deno.env.get("TURNSTILE_SECRET_KEY");
+  if (bot) {
+    const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ secret: bot, response: clean(b.check, 2048), remoteip: ipOf(req) }) }).then((x) => x.json()).catch(() => null);
+    if (r?.success !== true) return json({ ok: false, error: "Please tick the box to show you're not a robot, then try again." }, 400);
+  }
+
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const hourAgo = new Date(Date.now() - 3600e3).toISOString();
-  const { count } = await db.from("schools").select("id", { count: "exact", head: true }).gte("created_at", hourAgo);
-  if ((count ?? 0) >= 30) return json({ ok: false, error: "Lots of schools are signing up right now. Please try again in an hour." }, 429);
-
-  const { data: existing } = await db.from("people").select("id").eq("email", email).maybeSingle();
-  if (existing) return json({ ok: true, existing: true }); // they already have an account: the app sends a sign-in link
-
-  const { data: sc, error: e1 } = await db.from("schools").insert({ name: school, city: city || null, plan: "trial", status: "active", started: new Date().toISOString().slice(0, 10), notes: "Signed up on the web." }).select("id").single();
-  if (e1 || !sc) return json({ ok: false, error: "Couldn't set up your school. Please try again." }, 500);
-  const { data: me, error: e2 } = await db.from("people").insert({ email, name, mobile: mobile || null }).select("id").single();
-  if (e2 || !me) { await db.from("schools").update({ status: "ended", notes: "Sign-up didn't finish." }).eq("id", sc.id); return json({ ok: false, error: "Couldn't set up your account. Please try again." }, 500); }
-  await db.from("school_people").insert({ school_id: sc.id, person_id: me.id, role: "owner" });
-  await db.from("school_setup").insert({ school_id: sc.id, brand_name: school });
-  return json({ ok: true });
+  const { data, error } = await db.rpc("signup_ask", { p_email: email, p_name: name, p_mobile: mobile, p_school: school, p_city: city, p_ip: ipOf(req) });
+  if (error) { console.error(error.message); return json({ ok: false, error: "Couldn't save your sign-up. Please try again." }, 500); }
+  if (data === "off") return json({ ok: false, error: "New schools are paused right now. Please try again later." }, 503);
+  if (data === "slow") return json({ ok: false, error: "That's 3 sign-ups from this connection today, the most for one day. Please try again tomorrow." }, 429);
+  return json({ ok: true }); // the same answer whether or not they already have an account
 });

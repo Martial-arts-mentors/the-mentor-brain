@@ -23,6 +23,25 @@ const each = (c: Camp, n: number) => (c.price_all != null && n === c.days.length
 const todayIn = (tz: string) => { try { return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); } catch { return new Date().toISOString().slice(0, 10); } };
 const fmtS = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
+// The same form sent twice (a double tap, going back, a slow phone) is done once: the second gets the first one's answer.
+// The page makes the key; without a good one the form still works.
+// deno-lint-ignore no-explicit-any
+async function once(db: any, scope: string, key: unknown, run: () => Promise<Response>) {
+  if (!UUID.test(String(key ?? ""))) return await run();
+  const k = scope + ":" + String(key).toLowerCase();
+  for (let i = 0; ; i++) {
+    const { data, error } = await db.rpc("once_start", { p_key: k });
+    if (error) return json({ ok: false, error: "Couldn't save. Please try again." }, 500);
+    if (data?.answer) return json(data.answer);
+    if (data?.go) break;
+    if (i > 20) return json({ ok: false, error: "Still sending. Please wait a moment and try again." }, 409);
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  let answer = null;
+  try { const res = await run(), body = await res.clone().json(); if (res.ok && body.ok) answer = body; return res; }
+  finally { await db.rpc("once_end", { p_key: k, p_answer: answer }); }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ ok: false }, 405);
@@ -64,9 +83,7 @@ Deno.serve(async (req) => {
   const open = (camps ?? []).map(show).filter((c) => c.days.length).sort((a, z) => a.days[0].date.localeCompare(z.days[0].date));
   if (act === "get") return json(open.length ? { ok: true, brand, rules, camps: open } : { ...OFF, brand });
   if (act !== "book") return json({ ok: false, error: "Unknown request." }, 400);
-
-  // slow down anyone filling the school's list with junk
-
+  return await once(db, "camp:" + sid, b.once, async () => {
   const c = (camps ?? []).find((x: Camp) => x.id === String(b.camp ?? "")) as Camp | undefined;
   if (!c) return json({ ok: false, error: "This camp isn't taking bookings now." }, 400);
   const sc = show(c), days = [...new Set((Array.isArray(b.days) ? b.days : []).map((d) => clean(d, 10)))].sort();
@@ -90,4 +107,5 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: "Couldn't save. Please try again." }, 500);
   }
   return json({ ok: true, token, total, pay_link: c.pay_link || null });
+  });
 });

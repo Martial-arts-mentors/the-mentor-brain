@@ -63,6 +63,12 @@ Deno.serve(async (req) => {
   const to = s(type === "email_change" && data.user.new_email ? data.user.new_email : data.user.email).toLowerCase();
   const hash = s(type === "email_change" && ed.token_hash_new ? ed.token_hash_new : ed.token_hash);
   const link = `${Deno.env.get("SUPABASE_URL")}/auth/v1/verify?token=${encodeURIComponent(hash)}&type=${encodeURIComponent(type)}&redirect_to=${encodeURIComponent(s(ed.redirect_to || ed.site_url))}`;
+  // 1 a minute and 5 an hour to one address, 200 a day in total, and MAM's off switch. Counted before anything is sent.
+  const { data: may, error: me } = await db.rpc("mail_take", { p_email: to });
+  if (me || !may) return fail("The sign-in email couldn't be sent. Please try again in a minute.");
+  const NO: Record<string, string> = { minute: "We've just sent one. Check your email, or wait a minute and try again.", hour: "That's 5 sign-in emails this hour. Use the newest one, or try again in an hour.",
+    day: "MAM Hub has sent all its sign-in emails for today. Please try again tomorrow.", off: "Sign-in emails are paused right now. Please try again later." };
+  if (may !== "ok") return fail(NO[may] ?? "Please try again later.", 429);
   const [subject, button, line] = WHAT[type] ?? WHAT.magiclink;
   const { data: person } = await db.from("people").select("name").eq("email", to).maybeSingle();
   const name = s(person?.name);

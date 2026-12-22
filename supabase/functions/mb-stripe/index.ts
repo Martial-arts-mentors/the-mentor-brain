@@ -9,8 +9,11 @@
 //   {act: 'can', s}                          is card payment on for this school (s: slug or school id)
 //   {act: 'pay', s, kind, t, back}           {url}: Stripe Checkout for the exact amount (worked out here, never from the page)
 //   {act: 'check', s, kind, t, cs}           after Stripe sends them back: marks it paid if Stripe says it is
+// Stripe itself, for every school's account (?hook=1, signed with STRIPE_CONNECT_WEBHOOK_SECRET): says when a payment has come
+// through, so a family who closes the page still shows as paid. Stripe is always asked again before anything is marked paid.
 // kind: grading (the grading fee), camp (the camp booking), lessons (the private lesson), party (the party deposit).
 import { createClient, SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { stripeSigned } from "./sig.ts";
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -69,7 +72,15 @@ async function itemOf(db: SupabaseClient, sid: string, kind: string, t: string):
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ ok: false }, 405);
-  const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  const hook = new URL(req.url).searchParams.get("hook") === "1", raw = await req.text();
+  // deno-lint-ignore no-explicit-any
+  const read = (t: string): any => { try { return JSON.parse(t) ?? {}; } catch { return {}; } };
+  if (hook) {
+    const secret = Deno.env.get("STRIPE_CONNECT_WEBHOOK_SECRET");
+    if (!secret) return json({ ok: false, error: "Not set up yet" }, 503);
+    if (!(await stripeSigned(raw, req.headers.get("stripe-signature") ?? "", secret))) return json({ ok: false, error: "Bad signature" }, 400);
+  }
+  const b = read(raw) as Record<string, unknown>;
   const act = String(b.act ?? "");
   const url = Deno.env.get("SUPABASE_URL")!, db = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const acctOf = async (sid: string) => (await db.from("pay_accounts").select("*").eq("school_id", sid).maybeSingle()).data;
@@ -83,13 +94,28 @@ Deno.serve(async (req) => {
     return true;
   };
 
+  // ---------- Stripe's own messages ----------
+  if (hook) {
+    // deno-lint-ignore no-explicit-any
+    const type = String(b.type ?? ""), cs = String((b.data as any)?.object?.id ?? "");
+    if (!type.startsWith("checkout.session.") || !/^cs_[A-Za-z0-9_]+$/.test(cs)) return json({ ok: true, skipped: true });
+    const { data: p } = await db.from("pay_sessions").select("school_id, kind, ref_id, status").eq("session_id", cs).maybeSingle();
+    const a = p ? await acctOf(p.school_id) : null;
+    if (!p || !a || a.stripe_account !== b.account) return json({ ok: true, skipped: true }); // not one of ours
+    try {
+      if (["checkout.session.completed", "checkout.session.async_payment_succeeded"].includes(type)) return json({ ok: true, paid: await settle(p.school_id, p.kind, p.ref_id, cs, a.stripe_account) });
+      if (["checkout.session.expired", "checkout.session.async_payment_failed"].includes(type)) await db.from("pay_sessions").update({ status: "expired" }).eq("session_id", cs).eq("status", "open");
+      return json({ ok: true });
+    } catch (e) { console.error((e as Error).message); return json({ ok: false }, 500); } // Stripe tries again later
+  }
+
   // ---------- staff ----------
   if (["status", "connect", "card", "sync"].includes(act)) {
     const sid = String(b.school ?? "");
     if (!UUID.test(sid)) return json({ ok: false, error: "No school." }, 400);
     const user = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
     const [{ data: lead }, { data: mamAdmin }, { data: member }, { data: me }] = await Promise.all([
-      user.rpc("has_perm", { p_school: sid, p_perm: "payments" }), user.rpc("is_mam_admin"), user.rpc("fd_member", { p_school: sid }), user.rpc("my_person_id")]);
+      user.rpc("has_perm", { p_school: sid, p_perm: "payments" }), user.rpc("is_mam_admin"), user.rpc("pay_member", { p_school: sid }), user.rpc("my_person_id")]);
     const canChange = lead === true || mamAdmin === true;
     if (!canChange && !(act === "status" || act === "sync") || (act === "status" || act === "sync") && !canChange && member !== true) return json({ ok: false, error: "Only someone with Payments permission can do this." }, 403);
     if (!KEY()) return json({ ok: false, nokey: true, error: "Card payments aren't switched on in MAM Hub yet. MAM needs to add its Stripe key." }, 503);

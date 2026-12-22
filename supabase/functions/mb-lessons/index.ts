@@ -61,6 +61,25 @@ function freeTimes(p: ReturnType<typeof settings>, teachers: Teacher[], busy: Bu
   return out.sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
 }
 
+// The same form sent twice (a double tap, going back, a slow phone) is done once: the second gets the first one's answer.
+// The page makes the key; without a good one the form still works.
+// deno-lint-ignore no-explicit-any
+async function once(db: any, scope: string, key: unknown, run: () => Promise<Response>) {
+  if (!UUID.test(String(key ?? ""))) return await run();
+  const k = scope + ":" + String(key).toLowerCase();
+  for (let i = 0; ; i++) {
+    const { data, error } = await db.rpc("once_start", { p_key: k });
+    if (error) return json({ ok: false, error: "Couldn't save. Please try again." }, 500);
+    if (data?.answer) return json(data.answer);
+    if (data?.go) break;
+    if (i > 20) return json({ ok: false, error: "Still sending. Please wait a moment and try again." }, 409);
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  let answer = null;
+  try { const res = await run(), body = await res.clone().json(); if (res.ok && body.ok) answer = body; return res; }
+  finally { await db.rpc("once_end", { p_key: k, p_answer: answer }); }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ ok: false }, 405);
@@ -106,9 +125,7 @@ Deno.serve(async (req) => {
       free: p.types.map((ty) => freeTimes(p, teachers, busy, ty.minutes, now)) });
   }
   if (act !== "book") return json({ ok: false, error: "Unknown request." }, 400);
-
-  // slow down anyone filling the school's list with junk
-
+  return await once(db, "lessons:" + sid, b.once, async () => {
   const ty = Number.isInteger(Number(b.type)) ? p.types[Number(b.type)] : undefined;
   const student = clean(b.student_name, 120), parent = clean(b.parent_name, 120), mobile = clean(b.mobile, 30), email = clean(b.email, 200).toLowerCase(), age = Math.round(Number(b.student_age));
   if (!ty) return json({ ok: false, error: "Choose a lesson." }, 400);
@@ -125,4 +142,5 @@ Deno.serve(async (req) => {
     student_age: age >= 1 && age <= 99 ? String(age) : "", parent_name: parent, mobile, email, notes: clean(b.notes, 2000) } });
   if (error) return /taken/.test(error.message || "") ? json({ ok: false, error: "Sorry, that time has just been taken. Please choose another." }, 409) : json({ ok: false, error: "Couldn't save. Please try again." }, 500);
   return json({ ok: true, token, pay_link: p.pay_link || null });
+  });
 });

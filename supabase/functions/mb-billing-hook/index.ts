@@ -1,6 +1,7 @@
 // The Mentor Brain: billing webhooks. No sign-in (Stripe and GHL call it), so every request is checked here instead:
 //   Stripe: POST /functions/v1/mb-billing-hook?source=stripe, signed with STRIPE_WEBHOOK_SECRET (the Stripe-Signature header).
-//   GHL:    POST /functions/v1/mb-billing-hook?source=ghl&key=<GHL_WEBHOOK_SECRET>, from a workflow on "Order submitted".
+//   GHL:    POST /functions/v1/mb-billing-hook?source=ghl from a workflow on "Order submitted", with the header x-mam-key: <GHL_WEBHOOK_SECRET>
+//           (or &key= in the address, which also works but can end up in logs).
 // Stripe events keep `subscriptions` up to date, and are what unlocks a school's products: also for sales made in GHL, which charge
 // through the same Stripe account. A buyer Stripe can't tie to a school is matched by email, or gets a new school as its owner. A GHL order for a product set up in Connections gives the buyer that course
 // (adding them as a person if they're new, so they can sign in with that email). Each event is handled once.
@@ -72,20 +73,24 @@ async function handle(req: Request) {
     try {
       let school: string | null = null, summary = "";
       const made: string[] = [];
-      if (type === "checkout.session.completed") {
+      if (["checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed"].includes(type)) {
+        // Finished isn't the same as paid: a bank debit can take days, and can fail. Nothing opens until the money is in.
+        const paid = type !== "checkout.session.async_payment_failed" && ["paid", "no_payment_required"].includes(s(o.payment_status));
         school = s((o.metadata as Row)?.school_id || o.client_reference_id) || null;
         const program = s((o.metadata as Row)?.program_key) || null;
-        if (!school && o.mode !== "subscription" && program) {
+        if (paid && !school && o.mode !== "subscription" && program) {
           const cd = (o.customer_details ?? {}) as Row;
           school = (await buyerSchool(s(o.customer), s(cd.email), s(cd.name), true, made)).school;
         }
         if (o.mode === "subscription") {
-          await db.from("subscriptions").upsert({ provider: "stripe", subscription_ref: s(o.subscription), customer_ref: s(o.customer), school_id: school, program_key: program, status: "active" }, { onConflict: "provider,subscription_ref" });
+          // Only a first record: from here the subscription's own events say whether it's active.
+          await db.from("subscriptions").upsert({ provider: "stripe", subscription_ref: s(o.subscription), customer_ref: s(o.customer), school_id: school, program_key: program, status: "incomplete" }, { onConflict: "provider,subscription_ref", ignoreDuplicates: true });
+          if (paid) await db.from("subscriptions").update({ status: "active" }).eq("provider", "stripe").eq("subscription_ref", s(o.subscription)).eq("status", "incomplete");
         } else {
-          await db.from("subscriptions").upsert({ provider: "stripe", subscription_ref: s(o.id), customer_ref: s(o.customer) || null, school_id: school, program_key: program, status: "active",
+          await db.from("subscriptions").upsert({ provider: "stripe", subscription_ref: s(o.id), customer_ref: s(o.customer) || null, school_id: school, program_key: program, status: paid ? "active" : type.endsWith("failed") ? "cancelled" : "incomplete",
             amount_cents: Number(o.amount_total) || null, currency: s(o.currency || "aud"), billing_interval: "once" }, { onConflict: "provider,subscription_ref" });
         }
-        summary = `Checkout paid${o.amount_total ? ` (${(Number(o.amount_total) / 100).toFixed(2)} ${s(o.currency).toUpperCase()})` : ""}${made.length ? ": " + made.join(", ") : ""}`;
+        summary = `${paid ? "Checkout paid" : type.endsWith("failed") ? "The payment didn't go through" : "Checkout finished, waiting for the money"}${o.amount_total ? ` (${(Number(o.amount_total) / 100).toFixed(2)} ${s(o.currency).toUpperCase()})` : ""}${made.length ? ": " + made.join(", ") : ""}`;
       } else if (type.startsWith("customer.subscription.")) {
         const item = (((o.items as Row)?.data as Row[]) ?? [])[0] ?? {}, price = (item.price ?? {}) as Row;
         const { data: prev } = await db.from("subscriptions").select("school_id, program_key").eq("provider", "stripe").eq("subscription_ref", s(o.id)).maybeSingle();
@@ -123,7 +128,7 @@ async function handle(req: Request) {
 
   if (source === "ghl") {
     const secret = Deno.env.get("GHL_WEBHOOK_SECRET");
-    if (!secret || !sameText(u.searchParams.get("key") ?? "", secret)) return reply({ ok: false, error: "Bad key" }, 401);
+    if (!secret || !sameText(req.headers.get("x-mam-key") ?? u.searchParams.get("key") ?? "", secret)) return reply({ ok: false, error: "Bad key" }, 401);
     const p = JSON.parse(raw || "{}") as Row, cd = (p.customData ?? {}) as Row, order = (p.order ?? {}) as Row;
     const email = s(cd.email || p.email || (p.contact as Row)?.email).trim().toLowerCase();
     const name = s(cd.name || p.full_name || [p.first_name, p.last_name].filter(Boolean).join(" ") || email.split("@")[0]).trim();

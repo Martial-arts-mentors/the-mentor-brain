@@ -564,3 +564,18 @@ fieldset.perm-g{border:1px solid var(--line,#2a2a2a);border-radius:10px;padding:
 .nchart text{fill:var(--ink-2);font-size:12px}.nchart .lab{fill:var(--ink-3)}
 .key{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 8px;vertical-align:-1px}
 .bench td:first-child{color:var(--ink-2)}
+/* The demo's guided tour (tour.js) */
+.demo .tour-go{background:var(--lime);color:#0a0a0a;border-color:var(--lime);font-weight:700}
+.tour{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:10000;width:min(620px,calc(100vw - 24px));background:var(--panel);color:var(--ink);border:1px solid var(--lime);border-radius:16px;padding:16px 18px 14px;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+.tour h2{margin:2px 0 6px;font:400 24px/1.1 var(--display);text-transform:uppercase}
+.tour p{margin:0 0 10px;font-size:15px;line-height:1.45;color:var(--ink-2)}
+.tour .tour-part{margin:8px 0 0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink, var(--lime));font-weight:700}
+.tour-bar{height:4px;border-radius:99px;background:var(--panel-2);overflow:hidden}.tour-bar i{display:block;height:100%;background:var(--lime)}
+.tour-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tour-row button{font:inherit;font-weight:600;padding:8px 16px;border-radius:10px;border:1px solid var(--line-2);background:var(--panel-2);color:var(--ink);cursor:pointer}
+.tour-row button.pri{background:var(--lime);border-color:var(--lime);color:#0a0a0a}
+.tour-row button.x{margin-left:auto;background:none;border-color:transparent;color:var(--ink-3)}
+.tour-row button:disabled{opacity:.4;cursor:default}
+.tour-hi{outline:3px solid var(--lime);outline-offset:6px;border-radius:12px;box-shadow:0 0 0 10px rgba(212,245,60,.12);transition:outline-color .2s}
+body.touring .main{padding-bottom:260px}
+@media (prefers-reduced-motion:reduce){.tour-hi{transition:none}}

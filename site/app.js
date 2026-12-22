@@ -245,7 +245,7 @@ function shell(inner) {
   const overdue = isMam() ? S.actions.filter(isOverdue).length : 0, asking = isMam() ? S.requests.filter(r => r.status === 'pending').length : 0;
   const demoBar = DB.demo ? `<div class="demo">Demo: sample schools and people, stored in this browser only. Nothing is sent.
     <label>View as <select data-act="view-as">${opts({ mam: 'MAM owner', owner: 'School owner' }, DB.viewingAs())}</select></label>
-    <button data-act="demo-reset">Reset demo</button></div>` : '';
+    <button data-act="demo-reset">Reset demo</button><button data-tour="start" class="tour-go">Take the tour</button></div>` : '';
   // Phones: a top bar with the page name, a tab bar with the main pages, and "More" for the rest and the account.
   const badge = k => k === 'actions' && overdue ? overdue : k === 'courses' && asking ? asking : 0;
   const SHORT = { party: 'Parties', camp: 'Camps', lessons: 'Privates', bm: 'Mastery', connections: 'Connect', ihub: 'Instructors', ahub: 'Front desk', hubadmin: 'Hub' };

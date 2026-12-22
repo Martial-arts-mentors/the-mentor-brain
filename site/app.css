@@ -549,3 +549,17 @@ label.en-m{display:block;cursor:pointer;position:relative;font-weight:inherit;co
 label.ckline{display:flex;flex-direction:row;gap:10px;align-items:flex-start;font-weight:400}label.ckline input{width:auto;margin-top:3px}
 fieldset.perm-g{border:1px solid var(--line,#2a2a2a);border-radius:10px;padding:10px 12px;margin:0;display:grid;gap:8px}fieldset.perm-g legend{font-weight:700;padding:0 6px}fieldset.perm-g[disabled]{opacity:.6}
 .perm-pick{display:grid;gap:6px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+/* 2027 numbers: the weekly nudge, stages, charts and benchmarks */
+.nudge.must{background:var(--brand-soft);color:var(--ink);border:1px solid var(--lime)}
+.stagebar{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center;margin:0 0 14px;padding:10px 14px;border:1px solid var(--line-2);border-radius:var(--r);background:var(--panel);color:var(--ink);text-decoration:none}
+.stagebar:hover{border-color:var(--lime)}.stagebar .muted{grid-column:1/-1}
+.bar{height:8px;border-radius:99px;background:var(--panel-2);overflow:hidden}.bar i{display:block;height:100%;background:var(--lime);border-radius:99px}
+.bar.big{height:14px}
+.stagecard h2.big{font:400 30px/1.05 var(--display);text-transform:uppercase;margin:0}
+.bignum{font:400 52px/1 var(--display);color:var(--lime)}
+.nchart{width:100%;height:auto;display:block}
+.nchart .act{fill:none;stroke:var(--lime);stroke-width:2.5;stroke-linejoin:round}
+.nchart .in,.key.in{fill:var(--ok);background:var(--ok)}.nchart .out,.key.out{fill:var(--err);background:var(--err)}
+.nchart text{fill:var(--ink-2);font-size:12px}.nchart .lab{fill:var(--ink-3)}
+.key{display:inline-block;width:10px;height:10px;border-radius:2px;margin:0 4px 0 8px;vertical-align:-1px}
+.bench td:first-child{color:var(--ink-2)}

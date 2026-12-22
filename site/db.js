@@ -54,11 +54,11 @@
 
   // ---------------- demo (this browser only) ----------------
   function local() {
-    const KEY = 'mentor-brain-demo-v18', AS = 'mentor-brain-demo-as';
+    const KEY = 'mentor-brain-demo-v19', AS = 'mentor-brain-demo-as';
     let D = null;
     const save = () => localStorage.setItem(KEY, JSON.stringify(D));
     const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(16).slice(2) + Date.now());
-    const PK = { os_settings: ['school_id'], os_checkins: ['student_id', 'day'], school_people: ['school_id', 'person_id'], programs: ['key'], settings: ['key'], kpi_weekly: ['school_id', 'week_start'], bm_weeks: ['week'], bm_progress: ['school_id', 'week'], quiz_keys: ['question_id'], lesson_progress: ['person_id', 'lesson_id'], hub_systems: ['key'], school_systems: ['school_id', 'system_key'], school_setup: ['school_id'], hub_ticks: ['item_id', 'day', 'person_id'], hub_targets: ['school_id', 'hub', 'metric'], program_systems: ['program_key', 'system_key'], hub_config: ['school_id'], ih_staff: ['school_id', 'person_id'], pl_teachers: ['school_id', 'person_id'] };
+    const PK = { os_settings: ['school_id'], os_checkins: ['student_id', 'day'], school_people: ['school_id', 'person_id'], programs: ['key'], settings: ['key'], kpi_weekly: ['school_id', 'week_start'], school_numbers: ['school_id', 'year'], bm_weeks: ['week'], bm_progress: ['school_id', 'week'], quiz_keys: ['question_id'], lesson_progress: ['person_id', 'lesson_id'], hub_systems: ['key'], school_systems: ['school_id', 'system_key'], school_setup: ['school_id'], hub_ticks: ['item_id', 'day', 'person_id'], hub_targets: ['school_id', 'hub', 'metric'], program_systems: ['program_key', 'system_key'], hub_config: ['school_id'], ih_staff: ['school_id', 'person_id'], pl_teachers: ['school_id', 'person_id'] };
     const meId = () => (localStorage.getItem(AS) === 'owner' ? D.demo_owner : D.demo_mam);
     // What the database triggers do on bm_progress (see 0004_business_mastery.sql), for the demo.
     // What the School OS triggers do (see 0007_school_os.sql), for the demo.

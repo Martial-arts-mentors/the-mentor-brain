@@ -29,9 +29,11 @@ const MAMROLE = { owner: 'MAM owner', admin: 'MAM admin', coach: 'MAM coach' };
 const SROLE = { owner: 'Owner', admin: 'Admin', instructor: 'Instructor', desk: 'Front desk' };
 const SIDE = { school: 'School', mam: 'MAM' };
 const HEALTH = { good: 'On track', watch: 'Keep an eye on', risk: 'Needs attention', na: 'Not tracked' };
-const NUMS = [['active_students', 'Active students'], ['trials_booked', 'Trials booked'], ['trials_shown', 'Trials that came'],
-  ['joined', 'Joined'], ['cancels', 'Cancels'], ['holds', 'Holds'], ['absent_2w', 'Absent 2+ weeks']];
+const NUMS = [['active_students', 'Active students'], ['joined', 'Starts (joined)'], ['cancels', 'Stops (cancelled)'], ['holds', 'Holds'],
+  ['trials_booked', 'Trials booked'], ['trials_shown', 'Trials that came'], ['absent_2w', 'Absent 2+ weeks']];
 const ICON = {
+  dash: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  nums: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
   clients: '<path d="M3 21V9l9-6 9 6v12"/><path d="M9 21v-6h6v6"/>',
   actions: '<path d="M4 6l2 2 3-3M4 13l2 2 3-3M4 20l2 2 3-3"/><path d="M12 7h8M12 14h8M12 21h8"/>',
   people: '<circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.4"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14.5 20c0-2.6 1.1-4.7 3.5-4.7S21 17.4 21 20"/>',
@@ -74,6 +76,8 @@ async function load() {
   [S.people, S.schools, S.sp, S.programs, S.calls, S.actions, S.kpis, S.bmWeeks, S.bmProg,
     S.courses, S.modules, S.lessons, S.questions, S.enrol, S.requests, S.lp, S.qr, S.certs, S.scen, S.pword, S.pcalls] = got;
   S._s = Object.fromEntries(S.schools.map(s => [s.id, s]));
+  S.snum = await DB.all('school_numbers').catch(() => []);
+  S.bench = isMam() || DB.demo ? null : await DB.rpc('kpi_benchmarks').then(r => Object.fromEntries((r || []).map(x => [x.metric, { median: Number(x.median), top: Number(x.top), schools: x.schools }]))).catch(() => null);
   S.roles = await DB.all('school_roles').catch(() => []);
   if (actAs()) S.sp = S.sp.filter(x => x.person_id !== S.me.id).concat({ school_id: S.actAs, person_id: S.me.id, role: 'owner', super: true });
   else if (S.actAs && S.me) { S.actAs = null; sessionStorage.removeItem('mam-act-as'); }
@@ -228,7 +232,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = 
 addEventListener('appinstalled', () => { installEvt = null; if (S.me) { draw(); toast('MAM Hub is on your home screen'); } });
 
 // ---------- shell ----------
-const NAV_MAM = [['clients', 'Clients'], ['actions', 'Actions'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['addons', 'Add-ons'], ['hubadmin', 'Hub content'], ['practice', 'Practice'], ['templates', 'Templates'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
+const NAV_MAM = [['clients', 'Clients'], ['dash', 'Numbers'], ['actions', 'Actions'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['addons', 'Add-ons'], ['hubadmin', 'Hub content'], ['practice', 'Practice'], ['templates', 'Templates'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
 const PARENT = { setup: 'clients', school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice', tpl: 'clients' };
 // Each add-on a school has switched on gets its own place in the menu (built ones only), after "Add-ons".
 const ADDON_NAV = [['birthday_party', 'party', 'Birthday parties'], ['holiday_camp', 'camp', 'Holiday camps'], ['private_lessons', 'lessons', 'Private lessons'], ['grading', 'grading', 'Gradings'], ['kids_curriculum', 'kc', 'Kids curriculum']];
@@ -236,7 +240,7 @@ const addonNav = () => ADDON_NAV.filter(([key]) => schoolsOf(S.me.id).some(x => 
 const PARENT_SCHOOL = { fam: 'ahub', setup: 'hub', plans: 'hub', quick: 'hub', tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
 function shell(inner) {
   const nav = isMam() ? NAV_MAM.concat(isSuper() ? [['super', 'Super admin']] : []) : [['hub', 'My Hub'], ...(hubSchools('instructor_hub').length ? [['ihub', 'Instructor Hub']] : []), ...(hubSchools('admin_hub').length ? [['ahub', 'Admin Hub']] : []),
-    ...addonNav(), ['addons', 'Add-ons'], ['school', 'My school'], ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
+    ...addonNav(), ['addons', 'Add-ons'], ['school', 'My school'], ...(schoolsOf(S.me.id).some(x => x.s.status !== 'ended' && can(x.s.id, 'numbers')) ? [['nums', 'My numbers']] : []), ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
   const on = isMam() ? (PARENT[S.view] || S.view) : (PARENT_SCHOOL[S.view] || S.view);
   const overdue = isMam() ? S.actions.filter(isOverdue).length : 0, asking = isMam() ? S.requests.filter(r => r.status === 'pending').length : 0;
   const demoBar = DB.demo ? `<div class="demo">Demo: sample schools and people, stored in this browser only. Nothing is sent.
@@ -450,12 +454,154 @@ function actionForm(a) {
       ${a.id ? `<button class="btn" type="button" data-act="action-drop" data-id="${a.id}">Drop it</button>` : ''}</div></form>`);
 }
 
+// ---------- 2027 numbers: each school's starting point, its stage, benchmarks across MAM schools and what's off track ----------
+// Weekly numbers are part of the program: starts, stops and holds every week, active students on 1 January, the
+// membership fee, and revenue only if the school chooses to share it. Benchmarks never show another school's figures.
+const curYear = () => Number(today().slice(0, 4));
+const STAGES = [[0, 100], [100, 200], [200, 500], [500, null]];
+const stageOf = n => { const i = STAGES.findIndex(([, b]) => b == null || n < b); return { i, from: STAGES[i][0], to: STAGES[i][1] }; };
+const stageName = i => `Stage ${i + 1}: ${STAGES[i][1] == null ? STAGES[i][0] + '+' : STAGES[i][0] + ' to ' + STAGES[i][1]} students`;
+const baseOf = (sid, y = curYear()) => (S.snum || []).find(x => x.school_id === sid && Number(x.year) === y);
+const lastWeek = () => monday(addDays(today(), -7));
+const pct = v => (v == null ? '–' : Math.round(v * 100) + '%');
+const wholeDollars = n => '$' + Math.round(n).toLocaleString();
+const nowStudents = sid => { const r = kpisOf(sid).find(x => x.active_students != null); return r ? r.active_students : null; };
+const numsDue = sid => { const s = S._s[sid]; return !!s && s.connection !== 'native' && !kpisOf(sid).some(x => x.week_start === lastWeek()); };
+// One school's sums over the last few weeks: the same sums the database's kpi_benchmarks() uses (8 weeks = 2 months).
+function kpiSums(sid, weeks = 8) {
+  const from = addDays(monday(), -7 * weeks), k = kpisOf(sid).filter(x => x.week_start >= from && x.week_start < monday());
+  const sum = f => k.reduce((t, x) => t + (x[f] || 0), 0), act = k.filter(x => x.active_students != null);
+  const a = act.length ? act.reduce((t, x) => t + x.active_students, 0) / act.length : null;
+  const b = sum('trials_booked'), sh = sum('trials_shown'), j = sum('joined'), c = sum('cancels');
+  return { weeks: k.length, b, sh, j, c, a, show_rate: b ? sh / b : null, join_rate: sh ? j / sh : null,
+    net_month: a ? (j - c) / a / (weeks / 4) : null, stops_month: a ? c / a / (weeks / 4) : null, netWeek: k.length ? (j - c) / k.length : null };
+}
+// Medians and top quarters across active schools; nothing for a measure until 3 schools have it.
+function benchFrom() {
+  const rows = S.schools.filter(s => s.status === 'active').map(s => kpiSums(s.id)).filter(r => r.weeks);
+  const q = (xs, p) => { const v = xs.slice().sort((a, b) => a - b), i = (v.length - 1) * p, lo = Math.floor(i); return v[lo] + (v[Math.ceil(i)] - v[lo]) * (i - lo); };
+  return Object.fromEntries(['show_rate', 'join_rate', 'net_month', 'stops_month'].map(m => {
+    const xs = rows.map(r => r[m]).filter(v => v != null);
+    return [m, xs.length >= 3 ? { median: q(xs, 0.5), top: q(xs, m === 'stops_month' ? 0.25 : 0.75), schools: xs.length } : null];
+  }));
+}
+const bench = () => (isMam() || DB.demo || !S.bench ? benchFrom() : S.bench);
+// What's off track, each with where help is. The 80/80/80 marks are the benchmarks MAM teaches.
+function flagsOf(sid) {
+  const f = [], s = kpiSums(sid), s4 = kpiSums(sid, 4), k = kpisOf(sid).filter(x => x.active_students != null);
+  if (numsDue(sid)) f.push({ t: 'Last week’s numbers aren’t in yet', help: 'Add them: about 2 minutes', act: 'kpi-new' });
+  if (s.b >= 3 && s.show_rate < 0.8) f.push({ t: `Trials that came: ${pct(s.show_rate)} (benchmark 80%)`, help: 'Sales Lab practice: the booking call', href: '#practice' });
+  if (s.sh >= 3 && s.join_rate < 0.8) f.push({ t: `Joined after a trial: ${pct(s.join_rate)} (benchmark 80%)`, help: 'Sales Lab practice: closing after the trial', href: '#practice' });
+  if (s4.weeks >= 3 && s4.c > s4.j) f.push({ t: `More stops than starts in the last 4 weeks (${s4.j} in, ${s4.c} out)`, help: 'Retention: hold and cancel saves', href: '#addons' });
+  const now = k[0], then = k.find(x => x.week_start <= addDays(now ? now.week_start : today(), -28));
+  if (now && then && now.active_students < then.active_students) f.push({ t: `Active students down ${then.active_students - now.active_students} in 4 weeks`, help: 'Talk it through on your next call', href: '#school' });
+  return f;
+}
+// Small charts: a line of active students and starts against stops, week by week.
+function numsChart(sid, weeks = 12) {
+  const k = kpisOf(sid).filter(x => x.week_start < monday()).slice(0, weeks).reverse();
+  if (k.length < 2) return '<p class="muted small">The chart starts once there are two weeks of numbers.</p>';
+  const W = 560, H = 150, P = 28, xs = i => P + (i * (W - 2 * P)) / (k.length - 1);
+  const a = k.map(x => x.active_students).filter(v => v != null), lo = Math.min(...a), hi = Math.max(...a), span = hi - lo || 1;
+  const ya = v => 18 + (1 - (v - lo) / span) * 70;
+  const line = k.map((x, i) => (x.active_students == null ? null : `${xs(i).toFixed(1)},${ya(x.active_students).toFixed(1)}`)).filter(Boolean).join(' ');
+  const mx = Math.max(1, ...k.map(x => Math.max(x.joined || 0, x.cancels || 0))), bh = v => (v / mx) * 34;
+  const bars = k.map((x, i) => `<rect x="${xs(i) - 7}" y="${H - 8 - bh(x.joined || 0)}" width="6" height="${bh(x.joined || 0)}" class="in"/><rect x="${xs(i) + 1}" y="${H - 8 - bh(x.cancels || 0)}" width="6" height="${bh(x.cancels || 0)}" class="out"/>`).join('');
+  const last = k[k.length - 1], first = k[0];
+  return `<svg class="nchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Active students went from ${first.active_students ?? '–'} to ${last.active_students ?? '–'} over ${k.length} weeks">
+    <polyline points="${line}" class="act"/>${bars}
+    <text x="${P}" y="12">${first.active_students ?? ''}</text><text x="${W - P}" y="12" text-anchor="end">${last.active_students ?? ''} active</text>
+    <text x="${P}" y="${H}" class="lab">${esc(fmtShort(first.week_start))}</text><text x="${W - P}" y="${H}" class="lab" text-anchor="end">${esc(fmtShort(last.week_start))}</text></svg>
+    <p class="muted small"><span class="key in"></span>Starts <span class="key out"></span>Stops, each week</p>`;
+}
+// Where the school is, the next milestone, and when it gets there at its current pace.
+function stageCard(sid, compact = false) {
+  const n = nowStudents(sid);
+  if (n == null) return compact ? '' : '<div class="card"><h2>Your stage</h2><p class="muted">Add your weekly numbers to see your stage and your next milestone.</p></div>';
+  const st = stageOf(n), b = baseOf(sid), s = kpiSums(sid), to = st.to;
+  const done = to ? Math.max(0, Math.min(1, (n - st.from) / (to - st.from))) : 1;
+  let pace = '';
+  if (to && s.netWeek > 0) { const wks = Math.ceil((to - n) / s.netWeek), when = addDays(today(), wks * 7); pace = `At your pace (+${s.netWeek.toFixed(1)} a week) you reach ${to} around ${MONTHS[parse(when).getMonth()]} ${when.slice(0, 4)}.`; }
+  else if (to && s.weeks >= 3) pace = `You need more starts than stops each week to move toward ${to}.`;
+  const money = to && b && b.fee_weekly ? ` At ${to} students and ${wholeDollars(b.fee_weekly)} a week, that’s about ${wholeDollars(to * b.fee_weekly * 52 / 12)} a month.` : '';
+  if (compact) return `<a class="stagebar" href="#nums/${sid}"><span><b>${esc(stageName(st.i))}</b> · ${n} active now${to ? ` · next milestone ${to}` : ''}</span><span class="bar"><i style="width:${(done * 100).toFixed(0)}%"></i></span><span class="muted small">${esc(pace)}</span></a>`;
+  return `<div class="card stack stagecard"><p class="hkick">Your stage</p><h2 class="big">${esc(stageName(st.i))}</h2>
+    <div class="bar big"><i style="width:${(done * 100).toFixed(0)}%"></i></div>
+    <div class="row between small"><span>${st.from}</span><b>${n} active now</b><span>${to ?? ''}</span></div>
+    <p>${to ? `Next milestone: <b>${to} students</b>. ` : 'You’re in the top stage. '}${esc(pace)}${esc(money)}</p>
+    <p class="muted small">Stages: ${STAGES.map((_, i) => stageName(i).replace(/^Stage \d+: /, '')).join(' → ')}.</p></div>`;
+}
+function sinceJan(sid) {
+  const b = baseOf(sid), n = nowStudents(sid);
+  if (!b || b.students_1jan == null) return '';
+  const d = n == null ? null : n - b.students_1jan, p = d != null && b.students_1jan ? d / b.students_1jan : null;
+  return `<div class="card stack"><p class="hkick">Since 1 January ${b.year}</p><div class="bignum">${d == null ? '–' : (d > 0 ? '+' : '') + d}</div>
+    <p class="muted small">${b.students_1jan} on 1 January → ${n ?? '–'} now${p != null ? ` (${p > 0 ? '+' : ''}${Math.round(p * 100)}%)` : ''}</p></div>`;
+}
+function benchTable(sid) {
+  const B = bench(), s = sid ? kpiSums(sid) : null;
+  const rows = [['show_rate', 'Trials that came', 0.8], ['join_rate', 'Joined after a trial', 0.8], ['net_month', 'Growth a month (starts less stops)', null], ['stops_month', 'Stops a month', null]];
+  const fmt = (m, v) => (v == null ? '–' : m.endsWith('month') ? (v * 100).toFixed(1) + '%' : pct(v));
+  const off = (m, v, b) => v != null && b && (m === 'stops_month' ? v > b.median : v < b.median);
+  return `<div class="tablewrap"><table class="nums bench"><thead><tr><th>Last 8 weeks</th>${sid ? '<th>You</th>' : ''}<th>MAM schools (middle)</th><th>Top quarter</th><th>Benchmark</th></tr></thead><tbody>
+    ${rows.map(([m, t, target]) => { const b = B[m], v = s && s[m]; return `<tr><td>${t}</td>${sid ? `<td class="${off(m, v, b) ? 'err b' : 'b'}">${fmt(m, v)}</td>` : ''}<td>${b ? fmt(m, b.median) : '–'}</td><td>${b ? fmt(m, b.top) : '–'}</td><td>${target ? pct(target) : '–'}</td></tr>`; }).join('')}
+  </tbody></table></div><p class="muted small">Shown as the middle and the top quarter of MAM’s schools, never any one school’s numbers. A measure shows once 3 schools have it.</p>`;
+}
+// The weekly nudge: part of Business Mastery, so it stays until the week is in.
+function numsNudge(sid) {
+  if (isMam() || !can(sid, 'numbers')) return '';
+  const b = baseOf(sid), out = [];
+  if (!b || b.students_1jan == null) out.push(`<div class="nudge must row between"><span><b>Your starting point for ${curYear()}.</b> How many active students on 1 January, and your weekly membership fee. 1 minute.</span><button class="btn pri" data-act="base-new" data-id="${sid}">Add my starting point</button></div>`);
+  if (numsDue(sid)) out.push(`<div class="nudge must row between"><span><b>Last week’s numbers aren’t in yet</b> (week of ${esc(fmtShort(lastWeek()))}). Starts, stops and holds: about 2 minutes. Every Business Mastery school does this each week.</span><button class="btn pri" data-act="kpi-new" data-id="${sid}">Add last week</button></div>`);
+  else if (b && b.fee_weekly == null) out.push(`<div class="nudge row between"><span>Add your weekly membership fee to see what each milestone is worth.</span><button class="btn" data-act="base-new" data-id="${sid}">Add the fee</button></div>`);
+  return out.join('');
+}
+function baseForm(sid) {
+  const b = baseOf(sid) || {};
+  modal(`Your starting point for ${curYear()}`, `<form data-form="baseline" data-id="${sid}" class="stack">
+    <label>Active students on 1 January ${curYear()}<input type="number" min="0" inputmode="numeric" name="students_1jan" required value="${esc(b.students_1jan ?? '')}"></label>
+    <label>Your weekly membership fee ($)<input type="number" min="0" step="0.01" inputmode="decimal" name="fee_weekly" value="${esc(b.fee_weekly ?? '')}"><small class="muted">Your main membership, per week. Used to show what each milestone is worth to you.</small></label>
+    <label class="check"><input type="checkbox" name="share_revenue"${b.share_revenue ? ' checked' : ''}> Add my weekly revenue too (only MAM sees it, and never with your name to other schools)</label>
+    <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
+}
+// A school's own numbers page.
+function vNums(arg) {
+  const list = schoolsOf(S.me.id).map(x => x.s).filter(s => s.status !== 'ended' && can(s.id, 'numbers'));
+  if (!list.length) return head('My numbers') + '<div class="card"><p>Your school’s owner keeps the weekly numbers.</p></div>';
+  const s = pickSchool(list, arg), sid = s.id, fl = flagsOf(sid);
+  return head('My numbers', esc(brandOf(sid)), `${schoolSwitch(list, sid, 'nums')}${s.connection !== 'native' ? `<button class="btn" data-act="kpi-new" data-id="${sid}">Add a week</button>` : ''}<button class="btn" data-act="base-new" data-id="${sid}">Starting point and fee</button>`) +
+    numsNudge(sid) +
+    `<div class="grid two">${stageCard(sid)}<div class="stack">${sinceJan(sid)}<div class="card stack"><h2>Last 12 weeks</h2>${numsChart(sid)}</div></div></div>
+    <div class="card stack gap-top"><h2>You against MAM’s schools</h2>${benchTable(sid)}</div>
+    <div class="card stack gap-top"><h2>${fl.length ? 'Worth a look' : 'On track'}</h2>${fl.length ? `<div class="list">${fl.map(x => `<div class="item"><span class="grow"><b>${esc(x.t)}</b><br><span class="muted small">${esc(x.help)}</span></span>${x.act ? `<button class="btn sm" data-act="${x.act}" data-id="${sid}">Add</button>` : `<a class="btn sm" href="${x.href}">Open</a>`}</div>`).join('')}</div>` : '<p class="muted">Nothing off track in the last 8 weeks. Keep the numbers coming.</p>'}</div>
+    <div class="card stack gap-top"><h2>Every week</h2>${numbersTable(sid, 12)}</div>`;
+}
+// MAM's view: every school's numbers, what's off track first.
+function vDash() {
+  const act = S.schools.filter(s => s.status === 'active'), lw = lastWeek();
+  const rows = act.map(s => ({ s, n: nowStudents(s.id), b: baseOf(s.id), k4: kpiSums(s.id, 4), k8: kpiSums(s.id), fl: flagsOf(s.id), inLast: !numsDue(s.id) }))
+    .sort((a, b) => b.fl.length - a.fl.length || (b.n || 0) - (a.n || 0));
+  const inCount = rows.filter(r => r.inLast).length, stages = STAGES.map((_, i) => rows.filter(r => r.n != null && stageOf(r.n).i === i).length);
+  const share = r => (r.b && r.b.share_revenue ? kpisOf(r.s.id).filter(x => x.revenue != null).slice(0, 4).reduce((t, x) => t + Number(x.revenue), 0) : null);
+  return head('Numbers', 'Every school’s weekly numbers, stage and benchmarks. What’s off track comes first.') +
+    `<div class="kpis">${[[`${inCount} of ${act.length}`, `Schools with last week in (${fmtShort(lw)})`], ...stages.map((c, i) => [c, stageName(i)])].map(([v, t]) => `<div class="kpi"><b>${v}</b><span>${esc(t)}</span></div>`).join('')}</div>
+    <div class="card stack gap-top"><h2>Benchmarks across MAM schools</h2>${benchTable(null)}</div>
+    <div class="card gap-top"><div class="tablewrap"><table class="nums"><thead><tr><th>School</th><th>Stage</th><th>Active</th><th>Since 1 Jan</th><th>Starts / stops (4 wks)</th><th>Came / joined (8 wks)</th><th>Revenue (4 wks)</th><th>Last week</th><th>Off track</th></tr></thead><tbody>
+    ${rows.map(r => { const d = r.b && r.b.students_1jan != null && r.n != null ? r.n - r.b.students_1jan : null, rev = share(r);
+      return `<tr><td><a href="#school/${r.s.id}">${esc(r.s.name)}</a></td><td>${r.n == null ? '–' : 'Stage ' + (stageOf(r.n).i + 1)}</td><td>${r.n ?? '–'}</td>
+      <td>${d == null ? '–' : (d > 0 ? '+' : '') + d}</td><td>${r.k4.weeks ? `${r.k4.j} / ${r.k4.c}` : '–'}</td><td>${pct(r.k8.show_rate)} / ${pct(r.k8.join_rate)}</td>
+      <td>${rev == null ? '<span class="muted">Not shared</span>' : wholeDollars(rev)}</td><td>${r.inLast ? pill('In') : pill('Missing', 'warn')}</td>
+      <td>${r.fl.length ? r.fl.map(x => `<div class="small">${esc(x.t)}</div>`).join('') : '<span class="muted small">On track</span>'}</td></tr>`; }).join('')}
+    </tbody></table></div></div>`;
+}
+
 // ---------- weekly numbers form ----------
 function kpiForm(sid) {
   const wk = monday(addDays(today(), -7)), cur = kpisOf(sid).find(k => k.week_start === wk) || {};
   modal('Weekly numbers', `<form data-form="kpi" data-id="${sid}" class="stack">
     <label>Week starting (Monday)<input type="date" name="week_start" value="${wk}" step="7" required data-act="kpi-week"></label>
     <div class="numgrid">${NUMS.map(([f, t]) => `<label>${t}<input type="number" min="0" inputmode="numeric" name="${f}" value="${esc(cur[f] ?? '')}"></label>`).join('')}</div>
+    ${(baseOf(sid) || {}).share_revenue ? `<label>Revenue this week ($, only MAM sees it)<input type="number" min="0" step="0.01" inputmode="decimal" name="revenue" value="${esc(cur.revenue ?? '')}"></label>` : ''}
     <label>Anything worth knowing about this week (optional)<input name="note" value="${esc(cur.note || '')}"></label>
     <p class="muted small">Counts for that Monday to Sunday. Leave a box empty if you don’t know it. Saving the same week again replaces it.</p>
     <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
@@ -1447,7 +1593,7 @@ function vHub(arg) {
       <p class="hsub">Business Mastery gives you the brain to build it yourself. Want it done for you? Plug in our systems.</p>
       <div class="row gap-top"><span class="pill">${esc(brandOf(sid))}</span>${right}</div></div>
       <img class="hlogo" src="img/mam-logo.png" alt="Martial Arts Mentors"></div>` +
-    (owner ? guideNudge(sid) : '') + quickBanner(sid) +
+    numsNudge(sid) + (can(sid, 'numbers') ? stageCard(sid, true) : '') + (owner ? guideNudge(sid) : '') + quickBanner(sid) +
     `<section class="hframe"><p class="hframe-l">Systems + people = your complete business</p>
       <div class="hwrap"><div class="hring">
         <svg class="hlines" viewBox="0 0 1100 880" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>
@@ -4671,8 +4817,8 @@ function vAddons(arg) {
 // ---------- draw ----------
 function draw() {
   const [want, arg, arg2] = location.hash.slice(1).split('/');
-  const views = isMam() ? { clients: vClients, actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, addons: () => vAddons(arg), school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2) }
-    : { hub: () => vHub(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), lessons: () => vLessons(arg, arg2), grading: () => vGrading(arg, arg2), kc: () => vKc(arg), addons: () => vAddons(arg), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
+  const views = isMam() ? { clients: vClients, dash: vDash, actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, addons: () => vAddons(arg), school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2) }
+    : { hub: () => vHub(arg), nums: () => vNums(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), lessons: () => vLessons(arg, arg2), grading: () => vGrading(arg, arg2), kc: () => vKc(arg), addons: () => vAddons(arg), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
   views.setup = () => vSetup(arg);
   Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg), practice: vPractice, pcall: () => vPracticeCall(arg) });
   if (isMam()) Object.assign(views, { courses: vCourses, course: () => vCourse(arg), templates: vTemplates, hubadmin: vHubAdmin });
@@ -4767,6 +4913,7 @@ const ACT = {
     await busy(el, async () => { await DB.update('actions', { id: a.id }, { status: 'dropped' }); close(); await refresh(); });
   },
   'kpi-new': el => kpiForm(el.dataset.id),
+  'base-new': el => baseForm(el.dataset.id),
   'bm-tab': el => { S.bmTab = el.dataset.v; draw(); },
   'course-new': () => courseForm(),
   'course-edit': el => courseForm(S._c[el.dataset.id]),
@@ -4946,8 +5093,17 @@ const FORMS = {
     const row = { school_id: f.dataset.id, week_start: wk, note: d.note || null, source: 'typed', entered_by: S.me.id, entered_at: new Date().toISOString() };
     NUMS.forEach(([k]) => { row[k] = d[k] === '' ? null : Math.max(0, Math.round(Number(d[k]))); });
     if (NUMS.every(([k]) => row[k] == null)) throw new Error('Add at least one number.');
+    if ('revenue' in d) row.revenue = d.revenue === '' ? null : Math.max(0, Number(d.revenue));
     await DB.upsert('kpi_weekly', row, 'school_id,week_start');
     close(); await refresh(); toast('Numbers saved for the week of ' + fmtShort(wk));
+  },
+  async baseline(f, d) {
+    const n = Math.round(Number(d.students_1jan));
+    if (!(n >= 0)) throw new Error('Add how many active students you had on 1 January.');
+    const row = { school_id: f.dataset.id, year: curYear(), students_1jan: n, fee_weekly: d.fee_weekly === '' ? null : Math.max(0, Number(d.fee_weekly)),
+      share_revenue: !!d.share_revenue, updated_by: S.me.id, updated_at: new Date().toISOString() };
+    await DB.upsert('school_numbers', row, 'school_id,year');
+    close(); await refresh(); toast('Starting point saved');
   },
   async course(f, d) {
     const row = { title: d.title, summary: d.summary || '', program_key: d.program_key || null, pass_mark: Math.min(100, Math.max(1, Number(d.pass_mark) || 80)),

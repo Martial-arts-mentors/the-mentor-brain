@@ -645,7 +645,8 @@
    "note": null,
    "source": "typed",
    "entered_by": null,
-   "entered_at": "2026-10-13T08:00:00Z"
+   "entered_at": "2026-10-13T08:00:00Z",
+   "revenue": 5214.72
   },
   {
    "school_id": "1d226ae3-2f8d-4ba4-853a-c810b937b829",
@@ -660,7 +661,8 @@
    "note": null,
    "source": "typed",
    "entered_by": null,
-   "entered_at": "2026-10-20T08:00:00Z"
+   "entered_at": "2026-10-20T08:00:00Z",
+   "revenue": 5133.24
   },
   {
    "school_id": "1d226ae3-2f8d-4ba4-853a-c810b937b829",
@@ -675,7 +677,8 @@
    "note": null,
    "source": "typed",
    "entered_by": null,
-   "entered_at": "2026-10-27T08:00:00Z"
+   "entered_at": "2026-10-27T08:00:00Z",
+   "revenue": 5011.02
   },
   {
    "school_id": "1d226ae3-2f8d-4ba4-853a-c810b937b829",
@@ -690,7 +693,8 @@
    "note": null,
    "source": "typed",
    "entered_by": null,
-   "entered_at": "2026-11-03T08:00:00Z"
+   "entered_at": "2026-11-03T08:00:00Z",
+   "revenue": 4848.06
   },
   {
    "school_id": "1d226ae3-2f8d-4ba4-853a-c810b937b829",
@@ -705,7 +709,8 @@
    "note": null,
    "source": "typed",
    "entered_by": null,
-   "entered_at": "2026-11-10T08:00:00Z"
+   "entered_at": "2026-11-10T08:00:00Z",
+   "revenue": 4848.06
   },
   {
    "school_id": "1d226ae3-2f8d-4ba4-853a-c810b937b829",
@@ -720,7 +725,8 @@
    "note": null,
    "source": "typed",
    "entered_by": null,
-   "entered_at": "2026-11-17T08:00:00Z"
+   "entered_at": "2026-11-17T08:00:00Z",
+   "revenue": 4766.58
   },
   {
    "school_id": "1d226ae3-2f8d-4ba4-853a-c810b937b829",
@@ -735,7 +741,8 @@
    "note": null,
    "source": "typed",
    "entered_by": null,
-   "entered_at": "2026-11-24T08:00:00Z"
+   "entered_at": "2026-11-24T08:00:00Z",
+   "revenue": 4766.58
   },
   {
    "school_id": "1d226ae3-2f8d-4ba4-853a-c810b937b829",
@@ -750,7 +757,8 @@
    "note": null,
    "source": "typed",
    "entered_by": null,
-   "entered_at": "2026-12-01T08:00:00Z"
+   "entered_at": "2026-12-01T08:00:00Z",
+   "revenue": 4603.62
   },
   {
    "school_id": "1d226ae3-2f8d-4ba4-853a-c810b937b829",
@@ -765,7 +773,8 @@
    "note": null,
    "source": "typed",
    "entered_by": null,
-   "entered_at": "2026-12-08T08:00:00Z"
+   "entered_at": "2026-12-08T08:00:00Z",
+   "revenue": 4562.88
   },
   {
    "school_id": "1d226ae3-2f8d-4ba4-853a-c810b937b829",
@@ -780,7 +789,8 @@
    "note": null,
    "source": "typed",
    "entered_by": null,
-   "entered_at": "2026-12-15T08:00:00Z"
+   "entered_at": "2026-12-15T08:00:00Z",
+   "revenue": 4522.14
   },
   {
    "school_id": "70da3cf4-0b16-4a6a-9743-f28376af0450",
@@ -10971,5 +10981,34 @@
  ],
  "kc_setup": [],
  "kc_plans": [],
- "pay_accounts": []
+ "pay_accounts": [],
+ "school_numbers": [
+  {
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "year": 2026,
+   "students_1jan": 9,
+   "fee_weekly": null,
+   "share_revenue": false,
+   "updated_by": null,
+   "updated_at": "2026-01-12T08:00:00Z"
+  },
+  {
+   "school_id": "1d226ae3-2f8d-4ba4-853a-c810b937b829",
+   "year": 2026,
+   "students_1jan": 135,
+   "fee_weekly": 42,
+   "share_revenue": true,
+   "updated_by": null,
+   "updated_at": "2026-01-12T08:00:00Z"
+  },
+  {
+   "school_id": "70da3cf4-0b16-4a6a-9743-f28376af0450",
+   "year": 2026,
+   "students_1jan": 58,
+   "fee_weekly": 38,
+   "share_revenue": false,
+   "updated_by": null,
+   "updated_at": "2026-01-12T08:00:00Z"
+  }
+ ]
 }

@@ -16,6 +16,8 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u0009\u000b-\u001f]/g, " ").trim().slice(0, n);
+// The visitor's real address, set by Cloudflare in front of Supabase. x-forwarded-for can be made up, so it isn't used.
+const ipOf = (req: Request) => clean(req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip"), 60) || "unknown";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const sha = async (s: string) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
@@ -69,12 +71,13 @@ Deno.serve(async (req) => {
 
   // ---------- sign in with the code from the front desk ----------
   if (act === "redeem") {
-    const ip = clean((req.headers.get("x-forwarded-for") ?? "").split(",")[0], 60) || "unknown";
-    const hour = new Date(Math.floor(now.getTime() / 36e5) * 36e5).toISOString();
-    const { data: tr } = await db.from("mh_tries").select("n").eq("ip", ip).eq("hour", hour).maybeSingle();
-    if ((tr?.n ?? 0) >= 12) return json({ ok: false, error: "Too many tries. Wait an hour, or ask the front desk for a new code." }, 429);
+    // Every try is counted before the code is looked at: 12 wrong ones an hour from one connection, 60 an hour at one school.
+    const ip = ipOf(req), where = atSlug?.school_id ?? "any";
+    const slow = () => json({ ok: false, error: "Too many tries. Wait an hour, or ask the front desk for a new code." }, 429);
+    if ((await db.rpc("take_try", { p_what: "code", p_ip: ip, p_limit: 12 })).data !== true) return slow();
+    if ((await db.rpc("take_try", { p_what: "codes at", p_ip: where, p_limit: 60 })).data !== true) return slow();
     const code = String(b.code ?? "").replace(/\D/g, "");
-    const fail = async (error: string) => { await db.from("mh_tries").upsert({ ip, hour, n: (tr?.n ?? 0) + 1 }, { onConflict: "ip,hour" }); return json({ ok: false, error }, 400); };
+    const fail = (error: string) => json({ ok: false, error }, 400);
     if (code.length !== 8) return fail("Type the 8 numbers from your code.");
     const { data: c } = await db.from("mh_codes").select("*").eq("code_hash", await sha("mh:" + code)).maybeSingle();
     if (!c || c.used_at || Date.parse(c.expires_at) < now.getTime() || (atSlug && c.school_id !== atSlug.school_id)) return fail("That code isn't right or has expired. Ask the front desk for a new one.");
@@ -89,6 +92,7 @@ Deno.serve(async (req) => {
     if (!used?.length) return fail("That code has already been used. Ask the front desk for a new one.");
     const token = hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
     await db.from("mh_devices").insert({ school_id: c.school_id, family_id: c.family_id, token_hash: await sha(token), device: clean(b.device, 40) || null });
+    await Promise.all([db.rpc("give_try_back", { p_what: "code", p_ip: ip }), db.rpc("give_try_back", { p_what: "codes at", p_ip: where })]);
     return json({ ok: true, token });
   }
 

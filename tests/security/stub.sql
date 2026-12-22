@@ -1,0 +1,13 @@
+create role anon; create role authenticated; create role service_role bypassrls; create role supabase_auth_admin;
+create schema auth; create schema storage; create schema extensions;
+create table auth.users(id uuid primary key default gen_random_uuid(), email text);
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claims',true)::jsonb->>'sub','')::uuid $$;
+create function auth.jwt() returns jsonb language sql stable as $$ select nullif(current_setting('request.jwt.claims',true),'')::jsonb $$;
+create function auth.role() returns text language sql stable as $$ select current_user::text $$;
+create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text); alter table storage.objects enable row level security;
+grant usage on schema public,auth,storage to anon,authenticated,service_role; grant all on storage.objects to authenticated;
+alter default privileges in schema public grant all on tables to anon,authenticated,service_role;
+alter default privileges in schema public grant all on functions to anon,authenticated,service_role;
+alter default privileges in schema public grant all on sequences to anon,authenticated,service_role;
+create schema cron; create table cron.job(jobname text); create function cron.schedule(text,text,text) returns bigint language sql as 'select 1::bigint'; create function cron.unschedule(text) returns boolean language sql as 'select true';

@@ -11,6 +11,8 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u0009\u000b-\u001f]/g, " ").trim().slice(0, n);
+// The visitor's real address, set by Cloudflare in front of Supabase. x-forwarded-for can be made up, so it isn't used.
+const ipOf = (req: Request) => clean(req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip"), 60) || "unknown";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const OFF = { ok: false, error: "Private lessons aren't open for online booking right now. Please contact the school." };
@@ -106,10 +108,6 @@ Deno.serve(async (req) => {
   if (act !== "book") return json({ ok: false, error: "Unknown request." }, 400);
 
   // slow down anyone filling the school's list with junk
-  const ip = "lessons:" + (clean((req.headers.get("x-forwarded-for") ?? "").split(",")[0], 60) || "unknown");
-  const hour = new Date(Math.floor(Date.now() / 36e5) * 36e5).toISOString();
-  const { data: tr } = await db.from("mh_tries").select("n").eq("ip", ip).eq("hour", hour).maybeSingle();
-  if ((tr?.n ?? 0) >= 5) return json({ ok: false, error: "Too many bookings from this connection. Please try again later or call the school." }, 429);
 
   const ty = Number.isInteger(Number(b.type)) ? p.types[Number(b.type)] : undefined;
   const student = clean(b.student_name, 120), parent = clean(b.parent_name, 120), mobile = clean(b.mobile, 30), email = clean(b.email, 200).toLowerCase(), age = Math.round(Number(b.student_age));
@@ -121,8 +119,8 @@ Deno.serve(async (req) => {
   if (b.agree !== true) return json({ ok: false, error: "Tick the box to agree to the rules." }, 400);
   const s = freeTimes(p, teachers, busy, ty.minutes, now).find((x) => x.date === clean(b.date, 10) && x.time === clean(b.time, 5) && x.who === String(b.who ?? ""));
   if (!s) return json({ ok: false, error: "Sorry, that time has just been taken. Please choose another." }, 409);
-  await db.from("mh_tries").upsert({ ip, hour, n: (tr?.n ?? 0) + 1 }, { onConflict: "ip,hour" });
 
+  if ((await db.rpc("take_try", { p_what: "lessons", p_ip: ipOf(req), p_limit: 5 })).data !== true) return json({ ok: false, error: "Too many bookings from this connection. Please try again later or call the school." }, 429);
   const { data: token, error } = await db.rpc("pl_book", { p_school: sid, p_row: { person_id: s.who, on_date: s.date, start_time: s.time, end_time: s.end, lesson: ty, student_name: student,
     student_age: age >= 1 && age <= 99 ? String(age) : "", parent_name: parent, mobile, email, notes: clean(b.notes, 2000) } });
   if (error) return /taken/.test(error.message || "") ? json({ ok: false, error: "Sorry, that time has just been taken. Please choose another." }, 409) : json({ ok: false, error: "Couldn't save. Please try again." }, 500);

@@ -355,8 +355,8 @@ function vSchool(id) {
           <span class="grow"><span class="t">${esc(fmtD(cl.call_date))}</span><span class="s">${esc((S._p[cl.coach_id] || {}).name || '')}${cl.summary ? ' · ' + esc(cl.summary.split('\n')[0]).slice(0, 110) : ''}</span></span>
           ${cl.status === 'open' ? pill('Open', 'warn') : pill('Done')}</a>`).join('') || '<div class="empty">No calls yet.</div>'}</div></div>
       <div class="card stack"><h2>Team</h2><div class="list">${team.map(x => `<div class="item"><span class="grow"><span class="t">${esc(x.p.name)}</span><span class="s">${esc(x.p.email)}</span></span>${pill(SROLE[x.role])}
-          <button class="link" data-act="sp-remove" data-school="${id}" data-person="${x.p.id}">Remove</button></div>`).join('') || '<div class="empty">Nobody added yet.</div>'}</div>
-        <div><button class="btn sm" data-act="sp-add" data-id="${id}">Add someone to this school</button></div>
+          ${isSuper() ? `<button class="link" data-act="sp-remove" data-school="${id}" data-person="${x.p.id}">Remove</button>` : ''}</div>`).join('') || '<div class="empty">Nobody added yet.</div>'}</div>
+        ${isSuper() ? `<div><button class="btn sm" data-act="sp-add" data-id="${id}">Add someone to this school</button></div>` : '<p class="muted small">The school’s owner adds their own staff. Only a super admin can add or change an owner.</p>'}
         <h3>In MAM’s GHL</h3>
         ${g ? `<div class="item"><span class="grow"><span class="t">${esc(g.name || g.email || g.id)}</span><span class="s">${esc([g.email, g.phone].filter(Boolean).join(' · '))}</span>
             ${g.tags.length ? `<span class="row tags">${g.tags.slice(0, 8).map(t => pill(t)).join('')}</span>` : ''}</span><button class="link" data-act="ghl-unlink" data-id="${id}">Unlink</button></div>`
@@ -886,13 +886,14 @@ function vPeople() {
     `<div class="card"><div class="list">${rows || '<div class="empty">Nobody yet.</div>'}</div></div>`;
 }
 function personForm(p = {}) {
-  const self = S.me && p.id === S.me.id;
+  const self = S.me && p.id === S.me.id, boss = !isSuper() && ['owner', 'admin'].includes(p.mam_role); // only a super admin changes MAM owners and admins, and sign-in emails
   modal(p.id ? p.name : 'Add a person', `<form data-form="person" data-id="${p.id || ''}" class="stack">
-    <div class="two"><label>Name<input name="name" required value="${esc(p.name)}"></label><label>Email<input type="email" name="email" required value="${esc(p.email)}"${p.user_id ? ' readonly' : ''}></label></div>
+    <div class="two"><label>Name<input name="name" required value="${esc(p.name)}"></label><label>Email<input type="email" name="email" required value="${esc(p.email)}"${p.user_id || (p.id && !isSuper()) ? ' readonly' : ''}></label></div>
     <label>Mobile<input name="mobile" value="${esc(p.mobile)}"></label>
-    <label>MAM role<select name="mam_role"${self ? ' disabled' : ''}><option value="">Not MAM staff</option>${opts(MAMROLE, p.mam_role || '')}</select></label>
-    ${p.id && !self ? `<label class="check"><input type="checkbox" name="active"${p.active ? ' checked' : ''}> Can sign in</label>` : ''}
+    <label>MAM role<select name="mam_role"${self || boss ? ' disabled' : ''}><option value="">Not MAM staff</option>${opts(isSuper() || self || boss ? MAMROLE : { coach: MAMROLE.coach }, p.mam_role || '')}</select></label>
+    ${p.id && !self && !boss ? `<label class="check"><input type="checkbox" name="active"${p.active ? ' checked' : ''}> Can sign in</label>` : ''}
     ${p.id && !self && isSuper() ? `<label class="check"><input type="checkbox" name="super"${p.super ? ' checked' : ''}> Super admin: can open every school as its owner (MAM owners only)</label>` : ''}
+    ${boss && !self ? '<p class="muted small">Only a super admin can change a MAM owner or admin’s role, or turn them off.</p>' : ''}
     ${self ? '<p class="muted small">You can’t change your own role or turn yourself off.</p>' : ''}
     <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
 }
@@ -1561,9 +1562,9 @@ function guideBody(sid, k) {
   if (k === 'team') { const staff = teamOf(sid);
     return `<div class="stack"><div class="list">${staff.map(x => { const msg = inviteText(sid, x.p), me = x.p.id === S.me.id; return `<div class="item"><span class="grow"><span class="t">${esc(x.p.name)}${me ? ' (you)' : ''}</span><span class="s">${esc(roleLabel(x))} · ${esc(x.p.email)}${x.p.user_id || me ? '' : ' · not signed in yet'}</span></span>
         ${me ? '' : `${x.p.mobile ? `<a class="btn sm" href="sms:${esc(x.p.mobile.replace(/[^\d+]/g, ''))}?&body=${encodeURIComponent(msg)}">Text invite</a>` : ''}<a class="btn sm" href="mailto:${esc(x.p.email)}?subject=${encodeURIComponent('You’re on the team at ' + brandOf(sid))}&body=${encodeURIComponent(msg)}">Email invite</a>
-        ${x.role !== 'owner' && permBoss(sid) ? `<button class="btn sm" data-act="access-edit" data-school="${sid}" data-person="${x.p.id}">Change access</button>` : ''}${x.role !== 'owner' ? `<button class="link" data-act="staff-remove" data-school="${sid}" data-person="${x.p.id}">Take off</button>` : ''}`}</div>`; }).join('')}</div>
-      <form data-form="staff" data-id="${sid}" class="stack gadd"><b>Add someone</b><div class="two"><label>Name<input name="name" required></label><label>Role<select name="role">${opts({ instructor: 'Instructor', desk: 'Front desk', admin: 'Admin (can change everything)', ...(permBoss(sid) ? Object.fromEntries(rolesOf(sid).map(r => ['role:' + r.id, r.name])) : {}) }, 'instructor')}</select></label></div>
-        <div class="two"><label>Email (they sign in with it)<input name="email" type="email" required></label><label>Mobile (for a text invite)<input name="mobile" type="tel"></label></div><div><button class="btn" type="submit">Add to the team</button></div></form>
+        ${x.role !== 'owner' && permBoss(sid) ? `<button class="btn sm" data-act="access-edit" data-school="${sid}" data-person="${x.p.id}">Change access</button>` : ''}${x.role !== 'owner' && canTeam(sid) ? `<button class="link" data-act="staff-remove" data-school="${sid}" data-person="${x.p.id}">Take off</button>` : ''}`}</div>`; }).join('')}</div>
+      ${canTeam(sid) ? `<form data-form="staff" data-id="${sid}" class="stack gadd"><b>Add someone</b><div class="two"><label>Name<input name="name" required></label><label>Role<select name="role">${opts({ instructor: 'Instructor', desk: 'Front desk', admin: 'Admin (can change everything)', ...(permBoss(sid) ? Object.fromEntries(rolesOf(sid).map(r => ['role:' + r.id, r.name])) : {}) }, 'instructor')}</select></label></div>
+        <div class="two"><label>Email (they sign in with it)<input name="email" type="email" required></label><label>Mobile (for a text invite)<input name="mobile" type="tel"></label></div><div><button class="btn" type="submit">Add to the team</button></div></form>` : '<p class="muted small">The school’s owner adds their own team.</p>'}
       <div class="row"><button class="btn pri" data-act="guide-skip" data-k="team">${staff.length > 1 ? 'Done, carry on' : 'Do this later'}</button></div></div>`; }
   if (k === 'hubs') return `<div class="stack">${Object.keys(QUICK).filter(x => hasSys(sid, x)).map(x => `<div class="item"><span class="grow"><span class="t">${esc(sysName(x))}</span><span class="s">${esc(QUICK[x].what.split('. ')[0])}.</span></span>
       ${quickDone(sid, x) ? pill('Set up', 'ok') : `<button class="btn sm pri" data-act="quick-all" data-school="${sid}" data-k="${x}" data-guide="1">Use MAM’s defaults</button><a class="btn sm" href="#quick/${sid}/${x}">Choose myself</a>`}</div>`).join('')}
@@ -1748,7 +1749,9 @@ function teamTab(sid) {
       ${boss ? `<button class="btn sm" data-act="role-edit" data-school="${sid}" data-id="${r.id}">Edit</button>` : ''}</div>`).join('')}</div></div>`;
 }
 // Who may change permissions: the school's owner, or MAM's owners and admins. The database checks the same (perm_owner).
-const permBoss = sid => isMamAdmin() || schoolRole(sid) === 'owner';
+const permBoss = sid => isSuper() || schoolRole(sid) === 'owner';
+// Who can put people on a school's team: its own owner and admins, or the super admin. Not other MAM staff.
+const canTeam = sid => isSuper() || ['owner', 'admin'].includes(schoolRole(sid));
 function permSum(x) {
   const p = permsOfRow(x); if (!p) return 'Everything';
   const areas = PERMS[0][1].filter(([k]) => p.includes(k)).length, mg = PERMS[1][1].filter(([k]) => p.includes(k)).map(x => x[1]);
@@ -4592,6 +4595,8 @@ function stripeCard(sid) {
       <div><dt>Card payments</dt><dd>${a.card_on ? 'On' : 'Off'}</dd></div><div><dt>Linked</dt><dd>${esc(fmtD(String(a.connected_at || '').slice(0, 10)) || '–')}</dd></div></dl>
     <p class="muted small">${a.card_on ? `Families see a “Pay by card” button on their ${what}. Paid bookings are marked paid here by themselves.` : 'Card payments are off: families use the payment pages you set in each add-on instead.'}</p>
     ${canPay ? `<div class="row"><button class="btn${a.card_on ? '' : ' pri'}" data-act="pay-card" data-school="${sid}" data-on="${a.card_on ? '' : '1'}">${a.card_on ? 'Turn card payments off' : 'Turn card payments on'}</button><a class="btn" href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Open Stripe</a><button class="btn" data-act="pay-status" data-school="${sid}">Check again</button></div>` : ''}`;
+  const extra = (S.pay_sessions || []).filter(x => x.school_id === sid && x.extra);
+  if (extra.length) body = `<p class="note"><b>Paid twice.</b> ${extra.length === 1 ? 'A booking was' : extra.length + ' bookings were'} already paid when a card payment came in (${esc(extra.map(x => '$' + (x.amount_cents / 100).toFixed(2) + ' on ' + fmtD(String(x.paid_at || x.created_at).slice(0, 10))).join(', '))}). Refund the extra one in Stripe.</p>` + body;
   return `<div class="card stack"><div class="row between"><h2>Card payments (Stripe)</h2>${a ? pill(a.charges_enabled ? (a.card_on ? 'Taking payments' : 'Linked') : 'Not finished', a.charges_enabled && a.card_on ? 'ok' : '') : pill('Not linked')}</div>${body}</div>`;
 }
 async function payReload() { S.pay_accounts = (await DB.all('pay_accounts').catch(() => [])).filter(a => isMam() || mySchoolIds().includes(a.school_id)); draw(); }
@@ -4611,7 +4616,8 @@ async function payAfterLoad() {
       await payReload(); const a = payAcct(saved.school); toast(a && a.charges_enabled ? 'Stripe is linked. Turn card payments on when you’re ready.' : back === 'again' ? 'That link ran out. Tap “Finish on Stripe” to carry on.' : 'Stripe still needs a few details. Tap “Finish on Stripe” to carry on.'); } }
   let paid = 0;
   for (const a of (S.pay_accounts || []).filter(a => a.charges_enabled && can(a.school_id, 'payments'))) { try { const r = await DB.fn('mb-stripe', { act: 'sync', school: a.school_id }); paid += (r && r.paid) || 0; } catch (_) {} }
-  if (paid) await refresh();
+  if ((S.pay_accounts || []).length) S.pay_sessions = await DB.all('pay_sessions').catch(() => []);
+  if (paid) await refresh(); else if ((S.pay_sessions || []).some(x => x.extra)) draw();
 }
 
 // ---------- add-ons: every module a school can add, in one place ----------
@@ -4897,7 +4903,8 @@ const FORMS = {
   async person(f, d) {
     const row = { name: d.name, email: d.email.toLowerCase(), mobile: d.mobile || null };
     const self = S.me && f.dataset.id === S.me.id;
-    if (!self) { row.mam_role = d.mam_role || null; if (f.dataset.id) row.active = !!d.active; }
+    const boss = !isSuper() && ['owner', 'admin'].includes((S._p[f.dataset.id] || {}).mam_role);
+    if (!self && !boss) { row.mam_role = d.mam_role || null; if (f.dataset.id) row.active = !!d.active; }
     if (!self && f.dataset.id && isSuper()) { row.super = !!d.super; if (row.super && row.mam_role !== 'owner') throw new Error('Only a MAM owner can be a super admin. Set their MAM role to Owner first.'); }
     if (f.dataset.id) await DB.update('people', { id: f.dataset.id }, row); else await DB.insert('people', row);
     close(); await refresh(); toast('Saved');

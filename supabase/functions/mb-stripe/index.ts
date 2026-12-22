@@ -15,6 +15,8 @@ import { createClient, SupabaseClient } from "jsr:@supabase/supabase-js@2";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
+// The visitor's real address, set by Cloudflare in front of Supabase. x-forwarded-for can be made up, so it isn't used.
+const ipOf = (req: Request) => clean(req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip"), 60) || "unknown";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Where Stripe may send people back to: the hub's own addresses only.
 const ORIGINS = ["https://hub.martialartsmentors.com", "https://the-mentor-brain.pages.dev", ...String(Deno.env.get("SITE_ORIGINS") ?? "").split(",").map((x) => x.trim()).filter(Boolean)];
@@ -22,13 +24,13 @@ const okBack = (u: string) => { try { const x = new URL(u); return ORIGINS.inclu
 const KEY = () => Deno.env.get("STRIPE_SECRET_KEY") ?? "";
 const MODULE: Record<string, string> = { grading: "grading", camp: "holiday_camp", lessons: "private_lessons", party: "birthday_party" };
 
-async function stripe(path: string, params?: Record<string, string>, method = "POST", account?: string) {
+async function stripe(path: string, params?: Record<string, string>, method = "POST", account?: string, once?: string) {
   const res = await fetch("https://api.stripe.com/v1/" + path, {
-    method, headers: { Authorization: `Bearer ${KEY()}`, ...(account ? { "Stripe-Account": account } : {}), ...(params ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) },
+    method, headers: { Authorization: `Bearer ${KEY()}`, ...(account ? { "Stripe-Account": account } : {}), ...(once ? { "Idempotency-Key": once } : {}), ...(params ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) },
     body: params ? new URLSearchParams(params) : undefined,
   });
   const body = await res.json();
-  if (!res.ok) throw new Error(body?.error?.message ?? `Stripe answered ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(body?.error?.message ?? `Stripe answered ${res.status}`), { code: body?.error?.code ?? body?.error?.type });
   return body;
 }
 
@@ -76,9 +78,8 @@ Deno.serve(async (req) => {
   const settle = async (sid: string, kind: string, ref: string, cs: string, acct: string) => {
     const s = await stripe("checkout/sessions/" + encodeURIComponent(cs), undefined, "GET", acct);
     if (s.payment_status !== "paid" || s.metadata?.ref !== ref || s.metadata?.school !== sid) return false;
-    const now = new Date().toISOString(), col = kind === "party" ? "deposit_paid_at" : "paid_at", table = { grading: "gr_entries", camp: "hc_bookings", lessons: "pl_lessons", party: "bp_bookings" }[kind]!;
-    await db.from(table).update({ [col]: now }).eq("id", ref).eq("school_id", sid).is(col, null);
-    await db.from("pay_sessions").update({ status: "paid", paid_at: now }).eq("session_id", cs);
+    const { error } = await db.rpc("pay_settle", { p_session: cs });
+    if (error) throw new Error(error.message);
     return true;
   };
 
@@ -127,7 +128,8 @@ Deno.serve(async (req) => {
         let paid = 0;
         for (const p of open ?? []) { try { if (await settle(sid, p.kind, p.ref_id, p.session_id, a.stripe_account)) paid++; } catch (_) { /* try again next time */ } }
         await db.from("pay_sessions").update({ status: "expired" }).eq("school_id", sid).eq("status", "open").lt("created_at", since);
-        return json({ ok: true, paid });
+        const { count: extra } = await db.from("pay_sessions").select("id", { count: "exact", head: true }).eq("school_id", sid).eq("extra", true);
+        return json({ ok: true, paid, extra: extra ?? 0 });
       }
     } catch (e) { return json({ ok: false, error: "Stripe said: " + (e as Error).message }, 502); }
     return json({ ok: true, live, account: a ? { linked: true, ready: a.charges_enabled, details: a.details_submitted, card_on: a.card_on, mode: a.mode, since: a.connected_at, id_end: a.stripe_account.slice(-4) } : null });
@@ -163,11 +165,7 @@ Deno.serve(async (req) => {
     const back = String(b.back ?? "");
     if (!okBack(back)) return json({ ok: false, error: "This link isn't right." }, 400);
     // slow down anyone starting payments over and over
-    const ip = "stripe:" + (clean((req.headers.get("x-forwarded-for") ?? "").split(",")[0], 60) || "unknown");
-    const hour = new Date(Math.floor(Date.now() / 36e5) * 36e5).toISOString();
-    const { data: tr } = await db.from("mh_tries").select("n").eq("ip", ip).eq("hour", hour).maybeSingle();
-    if ((tr?.n ?? 0) >= 30) return json({ ok: false, error: "Too many tries. Please try again later or call the school." }, 429);
-    await db.from("mh_tries").upsert({ ip, hour, n: (tr?.n ?? 0) + 1 }, { onConflict: "ip,hour" });
+    if ((await db.rpc("take_try", { p_what: "stripe", p_ip: ipOf(req), p_limit: 30 })).data !== true) return json({ ok: false, error: "Too many tries. Please try again later or call the school." }, 429);
     const sep = back.includes("?") ? "&" : "?", meta = { kind, ref: it.ref, school: sid };
     const params: Record<string, string> = {
       mode: "payment", "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": "aud", "line_items[0][price_data][unit_amount]": String(it.cents),
@@ -175,8 +173,32 @@ Deno.serve(async (req) => {
       ...Object.fromEntries(Object.entries(meta).flatMap(([k, v]) => [["metadata[" + k + "]", v], ["payment_intent_data[metadata][" + k + "]", v]])),
       ...(it.email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(it.email) ? { customer_email: it.email } : {}),
     };
-    const cs = await stripe("checkout/sessions", params, "POST", a!.stripe_account);
-    await db.from("pay_sessions").insert({ school_id: sid, kind, ref_id: it.ref, session_id: cs.id, amount_cents: it.cents });
-    return json({ ok: true, url: cs.url });
+    // One open payment page per booking. Going back and paying again, or tapping twice, gets the same page.
+    for (let go = 0; go < 4; go++) {
+      const { data: had } = await db.from("pay_sessions").select("session_id, amount_cents, status").eq("kind", kind).eq("ref_id", it.ref).eq("school_id", sid);
+      const open = (had ?? []).find((x) => x.status === "open");
+      if (open) {
+        const o = await stripe("checkout/sessions/" + open.session_id, undefined, "GET", a!.stripe_account);
+        if (o.payment_status === "paid") { await settle(sid, kind, it.ref, open.session_id, a!.stripe_account); return json({ ok: false, paid: true, error: "This is already paid. Thank you." }, 409); }
+        if (o.status === "complete") {
+          const pi = o.payment_intent ? await stripe("payment_intents/" + o.payment_intent, undefined, "GET", a!.stripe_account) : null;
+          if (["requires_payment_method", "canceled"].includes(pi?.status)) { await db.from("pay_sessions").update({ status: "expired" }).eq("session_id", open.session_id).eq("status", "open"); continue; } // it didn't go through
+          return json({ ok: false, error: "Your payment is still going through. Please check back later, or contact the school." }, 409);
+        }
+        if (o.status === "open" && open.amount_cents === it.cents && o.url) return json({ ok: true, url: o.url });
+        // The price changed: close the old page first. If it was paid just then, Stripe refuses and we look again.
+        if (o.status === "open") { try { await stripe(`checkout/sessions/${open.session_id}/expire`, {}, "POST", a!.stripe_account); } catch (_) { continue; } }
+        await db.from("pay_sessions").update({ status: "expired" }).eq("session_id", open.session_id).eq("status", "open");
+        continue;
+      }
+      // The same key for the same attempt: Stripe makes one page even if this is asked twice at the same moment.
+      let cs;
+      try { cs = await stripe("checkout/sessions", params, "POST", a!.stripe_account, `mam-${kind}-${it.ref}-${it.cents}-${(had ?? []).length}`); }
+      catch (e) { if (!/idempotency/.test(String((e as { code?: string }).code))) throw e; await new Promise((r) => setTimeout(r, 600)); continue; }
+      const { error } = await db.from("pay_sessions").insert({ school_id: sid, kind, ref_id: it.ref, session_id: cs.id, amount_cents: it.cents });
+      if (!error || (error.code === "23505" && /session_id/.test(error.message))) return json({ ok: true, url: cs.url });
+      if (error.code !== "23505") throw new Error("the payment couldn't be saved"); // never hand out a page we haven't kept a record of
+    }
+    return json({ ok: false, error: "Please wait a moment and try again." }, 409);
   } catch (e) { return json({ ok: false, error: "Couldn't start the payment. Please try again or contact the school. (" + clean((e as Error).message, 200) + ")" }, 502); }
 });

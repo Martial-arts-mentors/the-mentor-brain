@@ -11,6 +11,8 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u0009\u000b-\u001f]/g, " ").trim().slice(0, n);
+// The visitor's real address, set by Cloudflare in front of Supabase. x-forwarded-for can be made up, so it isn't used.
+const ipOf = (req: Request) => clean(req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip"), 60) || "unknown";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const OFF = { ok: false, error: "Holiday camp bookings aren't open online right now. Please contact the school." };
 // The starter rules, as site/app.js CAMP_DEFAULTS, until the school saves its own.
@@ -64,10 +66,6 @@ Deno.serve(async (req) => {
   if (act !== "book") return json({ ok: false, error: "Unknown request." }, 400);
 
   // slow down anyone filling the school's list with junk
-  const ip = "camp:" + (clean((req.headers.get("x-forwarded-for") ?? "").split(",")[0], 60) || "unknown");
-  const hour = new Date(Math.floor(Date.now() / 36e5) * 36e5).toISOString();
-  const { data: tr } = await db.from("mh_tries").select("n").eq("ip", ip).eq("hour", hour).maybeSingle();
-  if ((tr?.n ?? 0) >= 5) return json({ ok: false, error: "Too many bookings from this connection. Please try again later or call the school." }, 429);
 
   const c = (camps ?? []).find((x: Camp) => x.id === String(b.camp ?? "")) as Camp | undefined;
   if (!c) return json({ ok: false, error: "This camp isn't taking bookings now." }, 400);
@@ -81,9 +79,9 @@ Deno.serve(async (req) => {
   if (mobile.replace(/\D/g, "").length < 8) return json({ ok: false, error: "Add your mobile number." }, 400);
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, error: "Check your email address." }, 400);
   if (b.agree !== true) return json({ ok: false, error: "Tick the box to agree to the camp rules." }, 400);
-  await db.from("mh_tries").upsert({ ip, hour, n: (tr?.n ?? 0) + 1 }, { onConflict: "ip,hour" });
 
   const total = each(c, days.length) * kids.length;
+  if ((await db.rpc("take_try", { p_what: "camp", p_ip: ipOf(req), p_limit: 5 })).data !== true) return json({ ok: false, error: "Too many bookings from this connection. Please try again later or call the school." }, 429);
   const { data: token, error } = await db.rpc("hc_book", { p_camp: c.id, p_row: { kids, days, total, parent_name: parent, mobile, email, pickup: clean(b.pickup, 300), notes: clean(b.notes, 2000), photo_ok: b.photo_ok === true } });
   if (error) {
     const m = /full:(\d{4}-\d{2}-\d{2})/.exec(error.message || "");

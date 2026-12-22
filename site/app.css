@@ -553,8 +553,9 @@ fieldset.perm-g{border:1px solid var(--line,#2a2a2a);border-radius:10px;padding:
 .nudge.must{background:var(--brand-soft);color:var(--ink);border:1px solid var(--lime)}
 .stagebar{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:center;margin:0 0 14px;padding:10px 14px;border:1px solid var(--line-2);border-radius:var(--r);background:var(--panel);color:var(--ink);text-decoration:none}
 .stagebar:hover{border-color:var(--lime)}.stagebar .muted{grid-column:1/-1}
-.bar{height:8px;border-radius:99px;background:var(--panel-2);overflow:hidden}.bar i{display:block;height:100%;background:var(--lime);border-radius:99px}
-.bar.big{height:14px}
+.sbar{display:block;height:8px;border-radius:99px;background:var(--panel-2);overflow:hidden}.sbar i{display:block;height:100%;background:var(--lime);border-radius:99px}
+.sbar.big{height:14px}
+.dasht td,.dasht th{white-space:nowrap}.dasht td:last-child,.dasht th:last-child{text-align:left;white-space:normal;min-width:260px}
 .stagecard h2.big{font:400 30px/1.05 var(--display);text-transform:uppercase;margin:0}
 .bignum{font:400 52px/1 var(--display);color:var(--lime)}
 .nchart{width:100%;height:auto;display:block}

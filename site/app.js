@@ -492,6 +492,8 @@ function flagsOf(sid) {
   if (numsDue(sid)) f.push({ t: 'Last week’s numbers aren’t in yet', help: 'Add them: about 2 minutes', act: 'kpi-new' });
   if (s.b >= 3 && s.show_rate < 0.8) f.push({ t: `Trials that came: ${pct(s.show_rate)} (benchmark 80%)`, help: 'Sales Lab practice: the booking call', href: '#practice' });
   if (s.sh >= 3 && s.join_rate < 0.8) f.push({ t: `Joined after a trial: ${pct(s.join_rate)} (benchmark 80%)`, help: 'Sales Lab practice: closing after the trial', href: '#practice' });
+  const B = bench().stops_month;
+  if (B && s.stops_month != null && s.weeks >= 4 && s.stops_month > B.median * 1.5) f.push({ t: `Stops running higher than most MAM schools (${(s.stops_month * 100).toFixed(1)}% a month, middle ${(B.median * 100).toFixed(1)}%)`, help: 'Retention: hold and cancel saves', href: '#addons' });
   if (s4.weeks >= 3 && s4.c > s4.j) f.push({ t: `More stops than starts in the last 4 weeks (${s4.j} in, ${s4.c} out)`, help: 'Retention: hold and cancel saves', href: '#addons' });
   const now = k[0], then = k.find(x => x.week_start <= addDays(now ? now.week_start : today(), -28));
   if (now && then && now.active_students < then.active_students) f.push({ t: `Active students down ${then.active_students - now.active_students} in 4 weeks`, help: 'Talk it through on your next call', href: '#school' });
@@ -524,9 +526,9 @@ function stageCard(sid, compact = false) {
   if (to && s.netWeek > 0) { const wks = Math.ceil((to - n) / s.netWeek), when = addDays(today(), wks * 7); pace = `At your pace (+${s.netWeek.toFixed(1)} a week) you reach ${to} around ${MONTHS[parse(when).getMonth()]} ${when.slice(0, 4)}.`; }
   else if (to && s.weeks >= 3) pace = `You need more starts than stops each week to move toward ${to}.`;
   const money = to && b && b.fee_weekly ? ` At ${to} students and ${wholeDollars(b.fee_weekly)} a week, that’s about ${wholeDollars(to * b.fee_weekly * 52 / 12)} a month.` : '';
-  if (compact) return `<a class="stagebar" href="#nums/${sid}"><span><b>${esc(stageName(st.i))}</b> · ${n} active now${to ? ` · next milestone ${to}` : ''}</span><span class="bar"><i style="width:${(done * 100).toFixed(0)}%"></i></span><span class="muted small">${esc(pace)}</span></a>`;
+  if (compact) return `<a class="stagebar" href="#nums/${sid}"><span><b>${esc(stageName(st.i))}</b> · ${n} active now${to ? ` · next milestone ${to}` : ''}</span><span class="sbar"><i style="width:${(done * 100).toFixed(0)}%"></i></span><span class="muted small">${esc(pace)}</span></a>`;
   return `<div class="card stack stagecard"><p class="hkick">Your stage</p><h2 class="big">${esc(stageName(st.i))}</h2>
-    <div class="bar big"><i style="width:${(done * 100).toFixed(0)}%"></i></div>
+    <div class="sbar big"><i style="width:${(done * 100).toFixed(0)}%"></i></div>
     <div class="row between small"><span>${st.from}</span><b>${n} active now</b><span>${to ?? ''}</span></div>
     <p>${to ? `Next milestone: <b>${to} students</b>. ` : 'You’re in the top stage. '}${esc(pace)}${esc(money)}</p>
     <p class="muted small">Stages: ${STAGES.map((_, i) => stageName(i).replace(/^Stage \d+: /, '')).join(' → ')}.</p></div>`;
@@ -542,7 +544,7 @@ function benchTable(sid) {
   const B = bench(), s = sid ? kpiSums(sid) : null;
   const rows = [['show_rate', 'Trials that came', 0.8], ['join_rate', 'Joined after a trial', 0.8], ['net_month', 'Growth a month (starts less stops)', null], ['stops_month', 'Stops a month', null]];
   const fmt = (m, v) => (v == null ? '–' : m.endsWith('month') ? (v * 100).toFixed(1) + '%' : pct(v));
-  const off = (m, v, b) => v != null && b && (m === 'stops_month' ? v > b.median : v < b.median);
+  const off = (m, v, b) => v != null && (m === 'show_rate' || m === 'join_rate' ? v < 0.8 : m === 'stops_month' ? !!b && v > b.median * 1.5 : false);
   return `<div class="tablewrap"><table class="nums bench"><thead><tr><th>Last 8 weeks</th>${sid ? '<th>You</th>' : ''}<th>MAM schools (middle)</th><th>Top quarter</th><th>Benchmark</th></tr></thead><tbody>
     ${rows.map(([m, t, target]) => { const b = B[m], v = s && s[m]; return `<tr><td>${t}</td>${sid ? `<td class="${off(m, v, b) ? 'err b' : 'b'}">${fmt(m, v)}</td>` : ''}<td>${b ? fmt(m, b.median) : '–'}</td><td>${b ? fmt(m, b.top) : '–'}</td><td>${target ? pct(target) : '–'}</td></tr>`; }).join('')}
   </tbody></table></div><p class="muted small">Shown as the middle and the top quarter of MAM’s schools, never any one school’s numbers. A measure shows once 3 schools have it.</p>`;
@@ -586,7 +588,7 @@ function vDash() {
   return head('Numbers', 'Every school’s weekly numbers, stage and benchmarks. What’s off track comes first.') +
     `<div class="kpis">${[[`${inCount} of ${act.length}`, `Schools with last week in (${fmtShort(lw)})`], ...stages.map((c, i) => [c, stageName(i)])].map(([v, t]) => `<div class="kpi"><b>${v}</b><span>${esc(t)}</span></div>`).join('')}</div>
     <div class="card stack gap-top"><h2>Benchmarks across MAM schools</h2>${benchTable(null)}</div>
-    <div class="card gap-top"><div class="tablewrap"><table class="nums"><thead><tr><th>School</th><th>Stage</th><th>Active</th><th>Since 1 Jan</th><th>Starts / stops (4 wks)</th><th>Came / joined (8 wks)</th><th>Revenue (4 wks)</th><th>Last week</th><th>Off track</th></tr></thead><tbody>
+    <div class="card gap-top"><div class="tablewrap"><table class="nums dasht"><thead><tr><th>School</th><th>Stage</th><th>Active</th><th>Since 1 Jan</th><th>Starts / stops (4 wks)</th><th>Came / joined (8 wks)</th><th>Revenue (4 wks)</th><th>Last week</th><th>Off track</th></tr></thead><tbody>
     ${rows.map(r => { const d = r.b && r.b.students_1jan != null && r.n != null ? r.n - r.b.students_1jan : null, rev = share(r);
       return `<tr><td><a href="#school/${r.s.id}">${esc(r.s.name)}</a></td><td>${r.n == null ? '–' : 'Stage ' + (stageOf(r.n).i + 1)}</td><td>${r.n ?? '–'}</td>
       <td>${d == null ? '–' : (d > 0 ? '+' : '') + d}</td><td>${r.k4.weeks ? `${r.k4.j} / ${r.k4.c}` : '–'}</td><td>${pct(r.k8.show_rate)} / ${pct(r.k8.join_rate)}</td>

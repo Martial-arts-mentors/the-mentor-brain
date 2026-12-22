@@ -1687,7 +1687,7 @@ function vHub(arg) {
     ? `<div class="hnode hcrm" ${pos(i)}><span class="htxt"><b>Your CRM</b><span>Plugs in. Not built or run by MAM.</span></span></div>`
     : tile(h, pos(i))).join('');
   const right = `${schoolSwitch(list, sid, 'hub')}${owner ? `<a class="btn" href="#plans/${sid}">Plans and billing</a>` : ''}${helpBtn('hub')}`;
-  return `<div class="hhero"><div><p class="hkick">Business Mastery · The MAM Hub</p><h1>One brain. Every system your school runs.</h1>
+  return `<div class="hhero"><div><p class="hkick">Business Mastery · The MAM Hub</p><h1>One brain. <span class="hl">Every system your school runs.</span></h1>
       <p class="hsub">Business Mastery gives you the brain to build it yourself. Want it done for you? Plug in our systems.</p>
       <div class="row gap-top"><span class="pill">${esc(brandOf(sid))}</span>${right}</div></div>
       <img class="hlogo" src="img/mam-logo.png" alt="Martial Arts Mentors"></div>` +

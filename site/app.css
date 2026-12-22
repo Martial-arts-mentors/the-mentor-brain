@@ -625,6 +625,19 @@ body.touring .main{padding-bottom:260px}
 .cm-sugg{display:grid;gap:4px;padding:10px 12px;border-radius:10px;background:var(--brand-soft);font-size:13.5px}.cm-sugg a{color:var(--accent-ink, var(--ink))}
 .cm-search{max-width:240px}
 .chip.on{background:var(--lime);color:var(--brand-ink);border-color:var(--lime)}
+/* "Navy panels": white pages, with the side menu, the headline and the brain map on navy, as martialartsmentors.com pops */
+[data-mix="1"] .side{background:var(--navy);border-right-color:var(--navy);color:var(--on-navy)}
+[data-mix="1"] .side .nav a{color:var(--on-navy-2)}[data-mix="1"] .side .nav a:hover{background:var(--navy-2)}
+[data-mix="1"] .side .nav a.on{background:var(--navy-soft);color:#fff;box-shadow:inset 3px 0 0 var(--gold)}
+[data-mix="1"] .side .logo .tiny,[data-mix="1"] .side .me .muted,[data-mix="1"] .side .me .tiny{color:var(--gold)}[data-mix="1"] .side .me{border-top-color:var(--navy-line)}[data-mix="1"] .side .me a,[data-mix="1"] .side .me button{color:var(--on-navy-2)}
+[data-mix="1"] .mtop{background:var(--navy);color:#fff;border-bottom-color:var(--navy)}
+[data-mix="1"] .hhero{background:radial-gradient(120% 140% at 85% 0%,var(--navy-2),var(--navy) 60%);color:var(--on-navy);border-radius:20px;padding:26px 28px 24px}
+[data-mix="1"] .hhero h1{color:#fff}[data-mix="1"] .hhero .hl{color:var(--gold)}[data-mix="1"] .hhero .hkick{color:var(--gold)}[data-mix="1"] .hhero .hsub{color:var(--on-navy-2)}
+[data-mix="1"] .hhero .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}[data-mix="1"] .hhero .pill{background:rgba(255,255,255,.1);color:#fff}
+[data-mix="1"] .hframe{background:var(--navy);border-color:var(--navy);--card:var(--navy-2);--ink:#f1f3f5;--ink-2:#c3c8d0;--ink-3:#8f96a3;--line-2:var(--navy-line);--line:var(--navy-line);
+  --brand-soft:var(--navy-soft);--line-on:var(--gold);--line-off:var(--navy-off);--glow:var(--navy-glow);--accent-ink:var(--gold);--core-ink:var(--gold);--core:var(--gold);color:var(--ink)}
+[data-mix="1"] .hframe-l{background:var(--gold);color:var(--navy);border-radius:99px;padding:5px 12px;top:-12px}
+[data-mix="1"] .hframe .hcrm{background:transparent}[data-mix="1"] .hframe .hpeople{border-top-color:var(--navy-line)}
 /* The "Design the look" panel (look.js, previews only) */
 .lookpanel{position:fixed;top:12px;right:12px;z-index:10001;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line-2);border-radius:14px;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.25);font-size:14px}
 .lookpanel h3{margin:0 0 8px;font:600 16px/1.2 system-ui,sans-serif}.lookpanel h4{margin:12px 0 6px;font:600 12px/1 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3)}

@@ -5279,7 +5279,11 @@ function authScreen(msg = '') {
 }
 async function signIn(f) {
   const btn = f.querySelector('button');
-  await busy(btn, async () => { const email = formData(f).email.toLowerCase(); await DB.auth.link(email); codeScreen(email); });
+  const email = formData(f).email.toLowerCase();
+  btn.disabled = true;
+  try { await DB.auth.link(email); codeScreen(email); }
+  catch (e) { codeScreen(email, e.message || String(e)); } // the code from an earlier email can still be typed in
+  finally { btn.disabled = false; }
 }
 // After the email goes: the link signs in in the browser; the code signs in right here, which is what the app on a
 // phone's home screen needs (an emailed link opens in the browser, not in the installed app).

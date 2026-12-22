@@ -49,6 +49,7 @@
         async session() { return (await sb.auth.getSession()).data.session; },
         async link(email) { const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } }); 
           // an address that isn't in the hub looks the same as one that is
+          if (error && /rate limit|too many/i.test(error.message)) throw new Error('MAM Hub has sent as many sign-in emails as it can this hour. Use the code in your newest sign-in email, or try again in an hour.');
           if (error && !/database error saving|signups? not allowed|isn.t in MAM Hub/i.test(error.message)) throw new Error(error.message); },
         async verify(email, token) { const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' }); if (error) throw new Error(error.message); },
         async out() { await sb.auth.signOut(); },

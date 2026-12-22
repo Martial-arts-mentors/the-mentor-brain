@@ -46,6 +46,7 @@
       auth: {
         async session() { return (await sb.auth.getSession()).data.session; },
         async link(email) { const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } }); if (error) throw new Error(error.message); },
+        async verify(email, token) { const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' }); if (error) throw new Error(error.message); },
         async out() { await sb.auth.signOut(); },
         on(fn) { sb.auth.onAuthStateChange((ev) => fn(ev)); }
       }

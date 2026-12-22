@@ -5203,6 +5203,7 @@ document.addEventListener('submit', async e => {
   const f = e.target.closest('form[data-form]'); if (!f) return;
   e.preventDefault();
   if (f.dataset.form === 'signin') return signIn(f);
+  if (f.dataset.form === 'signcode') return signCode(f);
   const btn = f.querySelector('[type=submit]');
   await busy(btn, () => FORMS[f.dataset.form](f, formData(f)));
 });
@@ -5236,7 +5237,26 @@ function authScreen(msg = '') {
 }
 async function signIn(f) {
   const btn = f.querySelector('button');
-  await busy(btn, async () => { await DB.auth.link(formData(f).email.toLowerCase()); authScreen('Check your email for the sign-in link. You can close this tab.'); });
+  await busy(btn, async () => { const email = formData(f).email.toLowerCase(); await DB.auth.link(email); codeScreen(email); });
+}
+// After the email goes: the link signs in in the browser; the code signs in right here, which is what the app on a
+// phone's home screen needs (an emailed link opens in the browser, not in the installed app).
+function codeScreen(email, msg = '') {
+  $('#app').innerHTML = `<div class="auth"><div class="card stack auth-card">
+    <div class="logo"><img src="img/icon.svg" alt=""><div><b>MAM Hub</b><div class="tiny">Martial Arts Mentors</div></div></div>
+    <p class="note">We’ve emailed <b>${esc(email)}</b>. Tap the link in it, or type the code from it here.</p>
+    ${msg ? `<p class="err">${esc(msg)}</p>` : ''}
+    <form data-form="signcode" data-email="${esc(email)}" class="stack"><label>Code from the email<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required></label>
+      <button class="btn pri" type="submit">Sign in</button></form>
+    <button class="link" type="button" onclick="location.reload()">Use a different email</button></div></div>`;
+  const i = $('input[name=code]'); if (i) i.focus();
+}
+async function signCode(f) {
+  const btn = f.querySelector('button'), email = f.dataset.email, code = formData(f).code.replace(/\D/g, '');
+  btn.disabled = true;
+  try { await DB.auth.verify(email, code); }
+  catch (e) { return codeScreen(email, 'That code didn’t work. Check it, or ask for a new one.'); }
+  if (!S.me) boot(); // usually the sign-in event has already started it
 }
 // The loading screen in index.html: shown for at least one full beat, then faded out.
 const splashFrom = performance.now();

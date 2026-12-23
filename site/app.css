@@ -734,3 +734,4 @@ a.hn-r{text-decoration:none}
 .eyebrow{font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gold,#b8912a)}
 .cb h3,.cb-up h3{margin:.1rem 0 0}.cb-price{white-space:nowrap}
 .cb-week summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:.4rem;align-items:baseline}.cb-week .facts{margin:.5rem 0 0}
+.cb-talk{background:var(--card2,#fbf7ec);border:1px solid var(--gold,#e2c36b)}.cb-talk textarea{width:100%}.cb-file{cursor:pointer}

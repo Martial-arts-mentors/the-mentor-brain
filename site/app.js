@@ -6001,7 +6001,9 @@ Object.assign(ACT, {
   'cb-view': el => cbView(el.dataset.id),
   'cb-buy': el => busy(el, async () => {
     const r = await DB.fn('mb-billing', { act: 'checkout', school_id: el.dataset.id, price_ref: el.dataset.price, return_url: location.origin + location.pathname });
-    if (!r.ok) throw new Error(r.error); location.href = r.url; }),
+    if (!r.ok) throw new Error(r.error);
+    if (DB.demo) { await refresh(); await cbReload(); draw(); toast('Curriculum Builder added (sample, nothing charged)'); return; }
+    location.href = r.url; }),
   'cb-add': el => busy(el, async () => {
     const b = (S.cbuilds || []).find(x => x.id === el.dataset.id), rp = $('#cb-replace');
     const r = await DB.fn('mb-curriculum', { act: 'add', school_id: b.school_id, build_id: b.id, replace: !!(rp && rp.checked) });

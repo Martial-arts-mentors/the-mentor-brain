@@ -710,3 +710,12 @@ body.touring .main{padding-bottom:260px}
   .shell{display:block}.main{padding:0;max-width:none}.recap{box-shadow:none;border:0;max-width:none}
   .rc-head,.rc-win{-webkit-print-color-adjust:exact;print-color-adjust:exact}.rc-points li,.rc-work li,.rc-two,.rc-note,.rc-next{break-inside:avoid}
 }
+/* Banners on the 2027 look (Mark, 23 Dec): white with a gold edge; navy stays on the side menu and the brain map only */
+[data-mix="1"] .hhero,[data-mix="1"] .ih-hero{background:var(--card);color:var(--ink);border:1px solid var(--line);border-left:6px solid var(--gold);box-shadow:var(--sh)}
+[data-mix="1"] .hhero h1,[data-mix="1"] .ih-hero h2{color:var(--navy)}
+[data-mix="1"] .hhero .hl{color:color-mix(in srgb,var(--gold) 70%,#7a5a00)}
+[data-mix="1"] .hhero .hsub,[data-mix="1"] .ih-hero p{color:var(--ink-2)}
+[data-mix="1"] .hhero .hkick,[data-mix="1"] .ih-eye{color:color-mix(in srgb,var(--gold) 60%,#6b4e00)}
+[data-mix="1"] .hhero .btn,[data-mix="1"] .ih-hero .btn{background:var(--card);color:var(--ink);border-color:var(--line-2)}
+[data-mix="1"] .hhero .pill{background:var(--panel-2);color:var(--ink)}
+[data-mix="1"] .ih-val{background:var(--panel);border-color:var(--gold)}[data-mix="1"] .ih-val small{color:var(--ink-3)}[data-mix="1"] .ih-val b{color:var(--navy)}

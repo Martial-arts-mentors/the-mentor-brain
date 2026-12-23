@@ -78,6 +78,9 @@ async function load() {
     S.courses, S.modules, S.lessons, S.questions, S.enrol, S.requests, S.lp, S.qr, S.certs, S.scen, S.pword, S.pcalls] = got;
   S._s = Object.fromEntries(S.schools.map(s => [s.id, s]));
   S.snum = await DB.all('school_numbers').catch(() => []);
+  S.recs = isMam() ? await DB.all('call_recordings').catch(() => []) : [];
+  pushCheck().then(() => { if (S.view === 'mat') draw(); });
+  S.actBy = {};
   [S.cm, S.cmr] = await Promise.all([DB.all('cm_posts').catch(() => []), DB.all('cm_replies').catch(() => [])]);
   S.bench = isMam() || DB.demo ? null : await DB.rpc('kpi_benchmarks').then(r => Object.fromEntries((r || []).map(x => [x.metric, { median: Number(x.median), top: Number(x.top), schools: x.schools }]))).catch(() => null);
   S.roles = await DB.all('school_roles').catch(() => []);
@@ -236,11 +239,11 @@ addEventListener('appinstalled', () => { installEvt = null; if (S.me) { draw(); 
 
 // ---------- shell ----------
 const NAV_MAM = [['clients', 'Clients'], ['dash', 'Numbers'], ['actions', 'Actions'], ['mat', 'Community'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['addons', 'Add-ons'], ['hubadmin', 'Hub content'], ['practice', 'Practice'], ['templates', 'Templates'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
-const PARENT = { cpost: 'mat', setup: 'clients', school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice', tpl: 'clients' };
+const PARENT = { recap: 'clients', team: 'clients', cpost: 'mat', setup: 'clients', school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice', tpl: 'clients' };
 // Each add-on a school has switched on gets its own place in the menu (built ones only), after "Add-ons".
 const ADDON_NAV = [['birthday_party', 'party', 'Birthday parties'], ['holiday_camp', 'camp', 'Holiday camps'], ['private_lessons', 'lessons', 'Private lessons'], ['grading', 'grading', 'Gradings'], ['kids_curriculum', 'kc', 'Kids curriculum']];
 const addonNav = () => ADDON_NAV.filter(([key]) => schoolsOf(S.me.id).some(x => x.s.status !== 'ended' && hasSys(x.s.id, key) && can(x.s.id, key))).map(([, k, t]) => [k, t]);
-const PARENT_SCHOOL = { cpost: 'mat', fam: 'ahub', setup: 'hub', plans: 'hub', quick: 'hub', tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
+const PARENT_SCHOOL = { recap: 'school', team: 'school', cpost: 'mat', fam: 'ahub', setup: 'hub', plans: 'hub', quick: 'hub', tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
 function shell(inner) {
   const nav = isMam() ? NAV_MAM.concat(isSuper() ? [['super', 'Super admin']] : []) : [['hub', 'My Hub'], ...(hubSchools('instructor_hub').length ? [['ihub', 'Instructor Hub']] : []), ...(hubSchools('admin_hub').length ? [['ahub', 'Admin Hub']] : []),
     ...addonNav(), ['addons', 'Add-ons'], ['school', 'My school'], ['mat', 'Community'], ...(schoolsOf(S.me.id).some(x => x.s.status !== 'ended' && can(x.s.id, 'numbers')) ? [['nums', 'My numbers']] : []), ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
@@ -250,11 +253,11 @@ function shell(inner) {
     <label>View as <select data-act="view-as">${opts({ mam: 'MAM owner', owner: 'School owner' }, DB.viewingAs())}</select></label>
     <button data-act="demo-reset">Reset demo</button><button data-tour="start" class="tour-go">Take the tour</button></div>` : '';
   // Phones: a top bar with the page name, a tab bar with the main pages, and "More" for the rest and the account.
-  const badge = k => k === 'actions' && overdue ? overdue : k === 'courses' && asking ? asking : 0;
+  const cmN = cmUnread(), badge = k => k === 'actions' && overdue ? overdue : k === 'courses' && asking ? asking : k === 'mat' && cmN ? cmN : 0;
   const SHORT = { party: 'Parties', camp: 'Camps', lessons: 'Privates', bm: 'Mastery', connections: 'Connect', ihub: 'Instructors', ahub: 'Front desk', hubadmin: 'Hub' };
   const tabs = nav.slice(0, 4), rest = nav.slice(4), restBadge = rest.some(([k]) => badge(k));
   const here = (nav.find(([k]) => k === on) || [, 'MAM Hub'])[1];
-  const mobile = `<header class="mtop"><img src="img/icon.svg" alt=""><b>${esc(here)}</b></header>
+  const mobile = `<header class="mtop"><img src="img/mam-logo.png" alt=""><b>${esc(here)}</b></header>
     <nav class="mbar" aria-label="Main">${tabs.map(([k, t]) => `<a href="#${k}" class="${on === k ? 'on' : ''}"${on === k ? ' aria-current="page"' : ''}>${icon(k)}<span>${esc(SHORT[k] || t)}</span>${badge(k) ? `<b class="count">${badge(k)}</b>` : ''}</a>`).join('')}
       <button type="button" data-act="more" class="${rest.some(([k]) => k === on) ? 'on' : ''}" aria-expanded="false" aria-controls="msheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>More</span>${restBadge ? '<b class="count dot"></b>' : ''}</button></nav>
     <div class="mshade" data-act="more"></div>
@@ -266,8 +269,8 @@ function shell(inner) {
       ${installBtn('btn install')}
     </div>`;
   return `<div class="shell">${mobile}<nav class="side" aria-label="Main">
-    <div class="logo"><img src="img/icon.svg" alt=""><div><b>MAM Hub</b><div class="tiny">Martial Arts Mentors</div></div></div>
-    <div class="nav">${nav.map(([k, t]) => `<a href="#${k}" class="${on === k ? 'on' : ''}">${icon(k)}<span>${t}</span>${k === 'actions' && overdue ? `<b class="count" title="Overdue">${overdue}</b>` : ''}${k === 'courses' && asking ? `<b class="count" title="Asking for access">${asking}</b>` : ''}</a>`).join('')}</div>
+    <div class="logo"><img src="img/mam-logo.png" alt=""><div><b>MAM Hub</b><div class="tiny">Martial Arts Mentors</div></div></div>
+    <div class="nav">${nav.map(([k, t]) => `<a href="#${k}" class="${on === k ? 'on' : ''}">${icon(k)}<span>${t}</span>${badge(k) ? `<b class="count" title="${k === 'actions' ? 'Overdue' : k === 'courses' ? 'Asking for access' : isMam() ? 'Open questions' : 'New replies'}">${badge(k)}</b>` : ''}</a>`).join('')}</div>
     <div class="me"><div class="b">${esc(S.me.name)}</div><div class="muted tiny">${esc(MAMROLE[S.me.mam_role] || 'School team')}</div>
       ${DB.demo ? '' : '<button class="link" data-act="sign-out">Sign out</button>'}${installBtn('link install')}</div>
   </nav><main class="main">${demoBar}${superBar()}${inner}</main></div>`;
@@ -360,8 +363,8 @@ function vSchool(id) {
     <div class="grid two gap-top">
       <div class="card stack"><h2>Coaching calls</h2><div class="list">${callsOf(id).map(cl => `<a class="item tap" href="#call/${cl.id}">
           <span class="grow"><span class="t">${esc(fmtD(cl.call_date))}</span><span class="s">${esc((S._p[cl.coach_id] || {}).name || '')}${cl.summary ? ' · ' + esc(cl.summary.split('\n')[0]).slice(0, 110) : ''}</span></span>
-          ${cl.status === 'open' ? pill('Open', 'warn') : pill('Done')}</a>`).join('') || '<div class="empty">No calls yet.</div>'}</div></div>
-      <div class="card stack"><h2>Team</h2><div class="list">${team.map(x => `<div class="item"><span class="grow"><span class="t">${esc(x.p.name)}</span><span class="s">${esc(x.p.email)}</span></span>${pill(SROLE[x.role])}
+          ${cl.recap_status === 'draft' ? pill('Recap to check', 'warn') : cl.recap_status === 'approved' ? pill('Recap shared', 'ok') : ''}${cl.status === 'open' ? pill('Open', 'warn') : pill('Done')}</a>`).join('') || '<div class="empty">No calls yet.</div>'}</div></div>
+      <div class="card stack"><div class="row between"><h2>Team</h2><a class="btn sm" href="#team/${id}">What everyone’s doing</a></div><div class="list">${team.map(x => `<div class="item"><span class="grow"><a class="t" href="#team/${id}/${x.p.id}">${esc(x.p.name)}</a><span class="s">${esc(x.p.email)}</span></span>${pill(SROLE[x.role])}
           <button class="link" data-act="sp-remove" data-school="${id}" data-person="${x.p.id}">Remove</button></div>`).join('') || '<div class="empty">Nobody added yet.</div>'}</div>
         <div><button class="btn sm" data-act="sp-add" data-id="${id}">Add someone to this school</button></div>
         <h3>In MAM’s GHL</h3>
@@ -401,6 +404,7 @@ function vCall(id) {
           ${open ? `<form data-form="quick-action" data-id="${id}" class="quick"><input name="title" placeholder="What needs doing" required aria-label="Action">
             <select name="side" aria-label="Who">${opts(SIDE, 'school')}</select><input type="date" name="due" value="${addDays(cl.call_date, 7)}" aria-label="Due">
             <button class="btn" type="submit">Add</button></form>` : ''}</div>
+        ${recapCard(cl)}
         <div class="card stack"><h2>Summary for the school</h2>
           <textarea rows="6" data-act="summary" data-id="${id}" placeholder="What the owner sees on their page once the call is finished." ${open ? '' : 'readonly'}>${esc(cl.summary || '')}</textarea>
           <p class="muted small">Only finished calls and their summary are visible to the school. Notes stay with MAM.</p></div>
@@ -660,7 +664,7 @@ function vMat(tab) {
         <form data-form="cm-answer" data-id="${p.id}" class="stack"><textarea name="body" rows="5" placeholder="Your answer. Draft from MAM’s material fills this in for you to edit."></textarea>
           <div class="row"><button class="btn" type="button" data-act="cm-draft" data-id="${p.id}">Draft from MAM’s material</button><button class="btn pri" type="submit">Post the answer</button><button class="btn" type="button" data-act="cm-call" data-id="${p.id}">Bring to Thursday’s call</button></div></form></div>`).join('') || '<div class="empty">The queue is clear.</div>'}</div>`;
   }
-  return head('Community', 'Business Mastery schools, helping each other. Mentor answers are marked.') + nav + `<div class="gap-top">${body}</div>`;
+  return head('Community', 'Business Mastery schools, helping each other. Mentor answers are marked.') + pushBanner() + nav + `<div class="gap-top">${body}</div>`;
 }
 function vCPost(id) {
   const p = (S.cm || []).find(x => x.id === id);
@@ -717,6 +721,7 @@ function schoolForm(s = {}) {
     <div class="two"><label>Coach<select name="coach_id"><option value="">No coach yet</option>${coaches.map(p => `<option value="${p.id}"${p.id === s.coach_id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
       <label>Business Mastery week<input type="number" min="1" name="bm_week" value="${esc(s.bm_week || '')}"></label></div>
     <label>Weekly numbers<select name="connection">${opts({ none: CONN.none, native: CONN.native }, s.connection === 'native' ? 'native' : 'none')}</select><small class="muted">From their School OS fills them in from the roll each week.</small></label>
+    <label>1:1 Zoom meeting ID<input name="zoom_meeting_id" inputmode="numeric" value="${esc(s.zoom_meeting_id || '')}" placeholder="e.g. 812 3456 7890"><small class="muted">The school’s recurring 1:1 meeting, so its recordings come to this school and the recap is drafted.</small></label>
     <label>Notes<textarea name="notes" rows="3">${esc(s.notes)}</textarea></label>
     <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div>
   </form>`;
@@ -1021,7 +1026,7 @@ function vCert(id) {
   const x = S.certs.find(c => c.id === id); if (!x) return head('Certificate not found', '', '', ['learn', 'Courses']);
   const p = S._p[x.person_id] || {}, c = S._c[x.course_id] || {};
   return `<div class="noprint">${head('Certificate', '', '<button class="btn pri" data-act="print">Print or save as PDF</button>', isMam() ? ['course/' + x.course_id, c.title] : ['learn/' + x.course_id, c.title])}</div>
-    <div class="cert"><img src="img/icon.svg" alt="" class="cert-logo"><div class="cert-small">Martial Arts Mentors</div><div class="cert-small">This certifies that</div>
+    <div class="cert"><img src="img/mam-logo.png" alt="" class="cert-logo"><div class="cert-small">Martial Arts Mentors</div><div class="cert-small">This certifies that</div>
       <div class="cert-name">${esc(p.name)}</div><div class="cert-small">has completed</div><div class="cert-course">${esc(c.title)}</div>
       <div class="cert-small">on ${esc(fmtD(x.issued_at.slice(0, 10)))}</div><div class="cert-code">Certificate ${esc(x.code)}</div></div>`;
 }
@@ -1160,6 +1165,7 @@ function vConnections() {
         <span class="muted small">${S.ghlContacts.length.toLocaleString()} contacts copied${g.last_pull ? ', last pull ' + esc(ago(g.last_pull)) : ''}. ${linked} of ${S.schools.length} schools linked to a contact (link one on the school’s page).</span></div>
       <p class="muted small">Orders in GHL can give course access: see Billing below.</p></div>
     ${billingConnections()}
+    ${zoomCard()}
     <div class="card stack gap-top"><h2>Claude (call summaries)</h2>
       <p class="muted small">“Suggest summary and actions” on a call sends that call’s notes, the school’s open actions and its last 8 weeks of numbers to Claude,
       and shows what it suggests. Nothing is saved until the coach ticks it. The key is the Supabase secret <code>ANTHROPIC_API_KEY</code>.</p></div>`;
@@ -1580,7 +1586,7 @@ function vMySchool() {
         <div class="grid two">
           <div class="card stack"><h2>Your actions</h2><div class="list">${acts.map(a => actionRow(a)).join('') || '<div class="empty">Nothing open. Nice.</div>'}</div>
             ${mamActs.length ? `<h3>MAM is doing</h3><div class="list">${mamActs.map(a => actionRow(a, { tick: false })).join('')}</div>` : ''}</div>
-          <div class="card stack"><h2>From your calls</h2>${calls.map(x => `<div class="callsum"><div class="b">${esc(fmtD(x.call_date))}</div><p class="pre">${esc(x.summary || 'No summary written.')}</p></div>`).join('') || '<div class="empty">No calls yet.</div>'}</div>
+          <div class="card stack"><h2>From your calls</h2>${calls.map(x => `<div class="callsum"><div class="b">${esc(fmtD(x.call_date))}</div><p class="pre">${esc(x.summary || (x.recap && x.recap.one_sentence) || 'No summary written.')}</p>${canSeeRecap(x) ? `<a class="btn sm" href="#recap/${x.id}">Open the full recap</a>` : ''}</div>`).join('') || '<div class="empty">No calls yet.</div>'}</div>
         </div>
         <div class="card stack gap-top"><div class="row between"><h2>Weekly numbers</h2>${native ? '<span class="muted small">From the School OS</span>' : canNums ? `<button class="btn sm" data-act="kpi-new" data-id="${s.id}">Add a week</button>` : ''}</div>${numbersTable(s.id)}</div>
         ${canNums ? `<div class="gap-top">${trainingCard(s.id)}</div><div class="gap-top">${stripeCard(s.id)}</div>` : ''}
@@ -2005,7 +2011,7 @@ function scoreTab(sid, hub) {
 }
 function teamTab(sid) {
   const boss = permBoss(sid), roles = rolesOf(sid);
-  return trainedCard(sid) + `<div class="card stack gap-top"><div class="row between"><h2>Team</h2><button class="btn sm" data-act="guide-open" data-k="team" data-school="${sid}">Add or invite staff</button></div>
+  return trainedCard(sid) + `<div class="card stack gap-top"><div class="row between"><h2>Team</h2><span class="row">${canSeeTeam(sid) ? `<a class="btn sm" href="#team/${sid}">What everyone’s doing</a>` : ''}<button class="btn sm" data-act="guide-open" data-k="team" data-school="${sid}">Add or invite staff</button></span></div>
     <div class="list">${teamOf(sid).map(x => { const last = S.hkpis.filter(k => k.school_id === sid && k.person_id === x.p.id).map(k => k.week_start).sort().pop(); return `<div class="item"><span class="grow"><span class="t">${esc(x.p.name)}</span><span class="s">${esc(roleLabel(x))} · ${esc(permSum(x))}${last ? ' · last scorecard ' + esc(fmtShort(last)) : ''}</span></span>
       ${boss && x.role !== 'owner' ? `<button class="btn sm" data-act="access-edit" data-school="${sid}" data-person="${x.p.id}">Change access</button>` : ''}</div>`; }).join('')}</div>
     ${boss ? '' : '<p class="muted small">Only the owner can change what people can do.</p>'}</div>
@@ -4915,26 +4921,233 @@ function vAddons(arg) {
 // ---------- draw ----------
 function draw() {
   const [want, arg, arg2] = location.hash.slice(1).split('/');
-  const views = isMam() ? { clients: vClients, dash: vDash, mat: () => vMat(arg), cpost: () => vCPost(arg), actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, addons: () => vAddons(arg), school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2) }
-    : { hub: () => vHub(arg), nums: () => vNums(arg), mat: () => vMat(arg), cpost: () => vCPost(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), lessons: () => vLessons(arg, arg2), grading: () => vGrading(arg, arg2), kc: () => vKc(arg), addons: () => vAddons(arg), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
+  const views = isMam() ? { clients: vClients, dash: vDash, mat: () => vMat(arg), cpost: () => vCPost(arg), actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, addons: () => vAddons(arg), school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2), recap: () => vRecap(arg), team: () => vTeamAct(arg, arg2) }
+    : { hub: () => vHub(arg), nums: () => vNums(arg), mat: () => vMat(arg), cpost: () => vCPost(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), lessons: () => vLessons(arg, arg2), grading: () => vGrading(arg, arg2), kc: () => vKc(arg), recap: () => vRecap(arg), team: () => vTeamAct(arg, arg2), addons: () => vAddons(arg), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
   views.setup = () => vSetup(arg);
   Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg), practice: vPractice, pcall: () => vPracticeCall(arg) });
   if (isMam()) Object.assign(views, { courses: vCourses, course: () => vCourse(arg), templates: vTemplates, hubadmin: vHubAdmin });
   if (isMam() && isSuper()) views.super = vSuper;
   views.tpl = () => vInstall(arg);
-  S.view = views[want] && (want !== 'school' || !isMam() || arg) && (want !== 'week' || (arg && arg2)) && (!['course', 'lesson', 'quiz', 'cert', 'pcall', 'tpl', 'setup', 'plans', 'quick', 'cpost'].includes(want) || arg) && (want !== 'quick' || arg2) && (want !== 'fam' || arg2) ? want : Object.keys(views)[0];
+  S.view = views[want] && (want !== 'school' || !isMam() || arg) && (want !== 'week' || (arg && arg2)) && (!['course', 'lesson', 'quiz', 'cert', 'pcall', 'tpl', 'setup', 'plans', 'quick', 'cpost', 'recap'].includes(want) || arg) && (want !== 'team' || !isMam() || arg) && (want !== 'quick' || arg2) && (want !== 'fam' || arg2) ? want : Object.keys(views)[0];
   if (S.view !== 'quiz' || (S.quizShown && S.quizShown.module_id !== arg)) S.quizShown = null;
   if (S.view === 'lesson' && S._viewed !== location.hash) { S._viewed = location.hash; logView(arg); }
   if (S.view !== 'lesson') S._viewed = null;
   if (S.view !== 'pcall') hush();
+  if ((S.view === 'mat' || S.view === 'cpost') && S.me) { try { localStorage.setItem(cmSeenKey(), new Date().toISOString()); } catch (_) {} }
   const lg = $('#rpLog'); if (lg) lg.scrollTop = lg.scrollHeight;
   const scroll = window.scrollY;
   $('#app').innerHTML = shell(views[S.view]());
   document.querySelectorAll('form[data-live]').forEach(deskLive);
   if (S.view === S._lastView && S.arg === arg + '/' + arg2) window.scrollTo(0, scroll);
   S._lastView = S.view; S.arg = arg + '/' + arg2;
+  track();
 }
 async function refresh() { await load(); draw(); }
+
+// ---------- team activity: who at a school is using what ----------
+// Every page a school's people open is noted (activity), next to what the hub already records: lessons, quizzes,
+// certificates, practice calls, Business Mastery work and Community posts. MAM sees every school; at a school, the owner
+// and anyone allowed to see everyone's records see their own team. People see their own.
+const AREA = { hub: 'My Hub', nums: 'My numbers', mat: 'Community', cpost: 'Community', school: 'My school', week: 'Business Mastery', os: 'School OS',
+  ihub: 'Instructor Hub', ahub: 'Admin Hub', fam: 'Admin Hub', quick: 'Admin Hub', party: 'Birthday parties', camp: 'Holiday camps', lessons: 'Private lessons',
+  grading: 'Gradings', kc: 'Kids curriculum', addons: 'Add-ons', plans: 'Add-ons', setup: 'Setup', learn: 'Courses', lesson: 'Courses', quiz: 'Courses',
+  cert: 'Courses', practice: 'Sales Lab practice', pcall: 'Sales Lab practice', recap: 'Call recaps', team: 'Team activity', tpl: 'Templates' };
+const tracked = {};
+function track() {
+  if (!S.me || isMam() || actAs()) return;
+  const h = location.hash || '#hub', now = Date.now();
+  const sids = schoolsOf(S.me.id).map(x => x.s.id); if (!sids.length) return;
+  const arg = h.slice(1).split('/')[1], sid = sids.includes(arg) ? arg : sids[0];
+  const add = (area, label, ref) => DB.insert('activity', { person_id: S.me.id, school_id: sid, area, label: label.slice(0, 160), ref: ref ? ref.slice(0, 200) : null }).catch(() => {});
+  try { if (!sessionStorage.getItem('mam-signed-in')) { sessionStorage.setItem('mam-signed-in', '1'); add('Signed in', 'Opened MAM Hub', null); } } catch (_) {}
+  if (tracked[h] && now - tracked[h] < 10 * 60000) return; // the same page again within 10 minutes isn't a new visit
+  tracked[h] = now;
+  const el = $('main h1') || $('main h2'), area = AREA[S.view] || 'Other';
+  const t = el ? el.textContent.replace(/\s+/g, ' ').trim() : area;
+  add(area, t === area ? area : `${area}: ${t}`, h);
+}
+const canSeeTeam = sid => isMam() || can(sid, 'records');
+function actLoad(sid) {
+  S.actBy = S.actBy || {};
+  if (S.actBy[sid]) return S.actBy[sid];
+  S.actBy[sid] = 'loading';
+  DB.all('activity', { eq: { school_id: sid }, gte: { at: addDays(today(), -60) }, order: 'at.desc' })
+    .then(r => { S.actBy[sid] = r; draw(); }).catch(() => { S.actBy[sid] = []; draw(); });
+  return 'loading';
+}
+// Everything one person did, newest first: [{ at, what, area, kind }]
+function personEvents(sid, pid, acts) {
+  const ev = [], since = addDays(today(), -60);
+  const L = Object.fromEntries((S.lessons || []).map(l => [l.id, l])), M = Object.fromEntries((S.modules || []).map(m => [m.id, m]));
+  acts.filter(a => a.person_id === pid).forEach(a => ev.push({ at: a.at, what: a.area === 'Signed in' ? 'Opened MAM Hub' : a.label.replace(a.area + ': ', ''), area: a.area, kind: a.area === 'Signed in' ? 'in' : 'open' }));
+  (S.lp || []).filter(x => x.person_id === pid).forEach(x => {
+    const t = (L[x.lesson_id] || {}).title || 'a lesson', c = (S._c[x.course_id] || {}).title || 'Courses';
+    if (x.done_at) ev.push({ at: x.done_at, what: `Finished “${t}”`, area: c, kind: 'done' });
+    else ev.push({ at: x.last_viewed_at, what: `Watched “${t}”${x.views > 1 ? ` (${x.views} times)` : ''}`, area: c, kind: 'open' });
+  });
+  (S.qr || []).filter(x => x.person_id === pid).forEach(x => ev.push({ at: x.taken_at, what: `Quiz: ${(M[x.module_id] || {}).title || 'a module'}, ${x.score}/${x.total}${x.passed ? ', passed' : ', not yet'}`, area: (S._c[x.course_id] || {}).title || 'Courses', kind: x.passed ? 'done' : 'try' }));
+  (S.certs || []).filter(x => x.person_id === pid).forEach(x => ev.push({ at: x.issued_at, what: `Certificate: ${(S._c[x.course_id] || {}).title || 'a course'}`, area: 'Courses', kind: 'done' }));
+  (S.pcalls || []).filter(x => x.person_id === pid).forEach(x => ev.push({ at: x.scored_at || x.created_at, what: `Practised “${x.title}”${x.status === 'scored' ? `: ${x.score}/100` : ' (not finished)'}`, area: 'Sales Lab practice', kind: x.status === 'scored' ? 'done' : 'try' }));
+  (S.bmProg || []).filter(x => x.school_id === sid && (x.updated_by === pid || x.implemented_by === pid)).forEach(x => ev.push({ at: x.implemented_by === pid && x.implemented_at ? x.implemented_at : x.updated_at,
+    what: `Business Mastery week ${x.week}: ${x.status === 'implemented' && x.implemented_by === pid ? 'marked implemented' : 'worked on it'}`, area: 'Business Mastery', kind: x.status === 'implemented' ? 'done' : 'try' }));
+  (S.cm || []).filter(x => x.author_id === pid && !x.hidden).forEach(x => ev.push({ at: x.created_at, what: `${x.kind === 'question' ? 'Asked the mentors' : x.kind === 'win' ? 'Shared a win' : 'Posted'}: “${x.title}”`, area: 'Community', kind: 'done' }));
+  (S.cmr || []).filter(x => x.author_id === pid).forEach(x => ev.push({ at: x.created_at, what: `Replied in “${((S.cm || []).find(p => p.id === x.post_id) || {}).title || 'a thread'}”`, area: 'Community', kind: 'done' }));
+  return ev.filter(e => e.at && e.at.slice(0, 10) >= since).sort((a, b) => b.at.localeCompare(a.at));
+}
+function personStats(sid, pid, acts) {
+  const ev = personEvents(sid, pid, acts), d7 = addDays(today(), -7), d30 = addDays(today(), -30);
+  const last = ev.length ? ev[0].at : null, in30 = ev.filter(e => e.at.slice(0, 10) >= d30);
+  const areas = {}; in30.forEach(e => { if (e.area !== 'Signed in') areas[e.area] = (areas[e.area] || 0) + 1; });
+  return { ev, last, days30: new Set(in30.map(e => e.at.slice(0, 10))).size, opened7: ev.filter(e => e.kind === 'open' && e.at.slice(0, 10) >= d7).length,
+    done30: in30.filter(e => e.kind === 'done').length, areas: Object.entries(areas).sort((a, b) => b[1] - a[1]) };
+}
+function vTeamAct(sid, pid) {
+  if (!isMam() && !sid) sid = (schoolsOf(S.me.id).find(x => can(x.s.id, 'records')) || {}).s?.id;
+  const s = S._s[sid], back = isMam() ? ['school/' + sid, (s || {}).name || 'School'] : ['school', 'My school'];
+  if (!s || !canSeeTeam(sid)) return head('Team activity', '', '', back) + '<div class="card"><p>Only the owner, and people the owner lets see everyone’s records, can see this.</p></div>';
+  const acts = actLoad(sid);
+  if (acts === 'loading') return head('Team activity', esc(s.name), '', back) + '<div class="card"><p class="muted">Loading…</p></div>';
+  const team = teamOf(sid);
+  if (pid) {
+    const x = team.find(y => y.p.id === pid); if (!x) return head('Not on this team', '', '', ['team/' + sid, 'Team activity']);
+    const st = personStats(sid, pid, acts), max = st.areas.length ? st.areas[0][1] : 1;
+    const days = {}; st.ev.slice(0, 300).forEach(e => { const d = e.at.slice(0, 10); (days[d] = days[d] || []).push(e); });
+    const row = e => `<li class="ta-ev ${e.kind}"><span class="ta-t">${esc(new Date(e.at).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }))}</span><span class="grow">${esc(e.what)}</span>${pill(e.area)}</li>`;
+    return head(x.p.name, `${esc(roleLabel(x))} · ${esc(s.name)}${st.last ? ' · last active ' + esc(ago(st.last)) : ' · not active in the last 60 days'}`, '', ['team/' + sid, 'Team activity']) +
+      `<div class="ta-tiles"><div><small>Days active</small><b>${st.days30}</b><span>in the last 30 days</span></div><div><small>Pages opened</small><b>${st.opened7}</b><span>in the last 7 days</span></div>
+        <div><small>Finished or passed</small><b>${st.done30}</b><span>lessons, quizzes, practice, posts (30 days)</span></div></div>
+      <div class="grid two gap-top"><div class="card stack"><h2>Where their time goes</h2><p class="muted small">Last 30 days</p>
+        ${st.areas.map(([a, n]) => `<div class="ta-bar"><span>${esc(a)}</span><i style="--w:${Math.round(n / max * 100)}%"></i><b>${n}</b></div>`).join('') || '<div class="empty">Nothing in the last 30 days.</div>'}</div>
+        <div class="card stack"><h2>Training</h2>${(() => { const rows = S.courses.filter(c => accessOf(pid, c.id) || progressOf(pid, c.id).started).map(c => ({ c, pr: progressOf(pid, c.id) }));
+          return rows.length ? `<div class="list">${rows.map(({ c, pr }) => `<div class="item"><span class="grow"><span class="t">${esc(c.title)}</span><span class="s">${pr.last ? 'last opened ' + esc(ago(pr.last)) : 'not started'}${pr.cert ? ' · certificate' : ''}</span></span>${bar(pr.pct)} <b>${pr.pct}%</b></div>`).join('')}</div>` : '<div class="empty">No courses yet.</div>'; })()}</div></div>
+      <div class="card stack gap-top"><h2>What they did</h2><p class="muted small">The last 60 days, newest first. Opening the same page again within 10 minutes counts once.</p>
+        ${Object.entries(days).map(([d, xs]) => `<h3 class="ta-day">${esc(fmtD(d))}</h3><ul class="ta-list">${xs.map(row).join('')}</ul>`).join('') || '<div class="empty">Nothing yet.</div>'}</div>`;
+  }
+  const rows = team.map(x => ({ x, st: personStats(sid, x.p.id, acts) })).sort((a, b) => (b.st.last || '').localeCompare(a.st.last || ''));
+  const quiet = rows.filter(r => !r.st.last || r.st.last.slice(0, 10) < addDays(today(), -14));
+  return head('Team activity', `${esc(s.name)} · who is using the hub, and for what`, '', back) +
+    (quiet.length ? `<div class="nudge"><b>${plural(quiet.length, 'person hasn’t', 'people haven’t')} been in the hub for two weeks:</b> ${esc(quiet.map(r => r.x.p.name).join(', '))}.</div>` : '') +
+    `<div class="card gap-top"><div class="tablewrap"><table class="nums ta-table"><thead><tr><th>Person</th><th>Last active</th><th>Days active (30)</th><th>Pages (7 days)</th><th>Finished (30)</th><th>Mostly in</th></tr></thead><tbody>
+    ${rows.map(({ x, st }) => `<tr><td><a href="#team/${sid}/${x.p.id}"><b>${esc(x.p.name)}</b></a><br><span class="muted small">${esc(roleLabel(x))}</span></td>
+      <td>${st.last ? `<span class="${st.last.slice(0, 10) < addDays(today(), -14) ? 'err' : ''}">${esc(ago(st.last))}</span>` : '<span class="err">Not yet</span>'}</td>
+      <td>${st.days30}</td><td>${st.opened7}</td><td>${st.done30}</td><td>${esc(st.areas.slice(0, 2).map(a => a[0]).join(', ') || '–')}</td></tr>`).join('')}</tbody></table></div>
+    <p class="muted small gap-top">Tap a name for everything they opened and finished. ${isMam() ? 'The school’s owner sees the same for their own team.' : 'Your team can see their own activity, and that you can see it.'}</p></div>`;
+}
+
+// ---------- 1:1 recaps ----------
+// After a 1:1, Claude writes the recap from the Zoom transcript (automatic, through mb-zoom-hook) or the coach's notes
+// ("Write the recap"). The coach reads, edits and approves it; then the school sees it and its owner gets a notification.
+const recapOf = cl => (cl && cl.recap) || null;
+const canSeeRecap = cl => cl && cl.recap && (isMam() || (cl.status === 'done' && cl.recap_status === 'approved'));
+function vRecap(id) {
+  const cl = (S.calls || []).find(c => c.id === id);
+  if (!canSeeRecap(cl)) return head('Recap', '', '', isMam() ? ['clients', 'Clients'] : ['school', 'My school']) + '<div class="card"><p>This recap isn’t ready yet.</p></div>';
+  const r = cl.recap, s = S._s[cl.school_id] || {}, coach = S._p[cl.coach_id] || {}, owner = ownerOf(s.id) || {}, first = String(owner.name || '').split(' ')[0];
+  const work = S.actions.filter(a => a.call_id === id && a.side === 'school');
+  const L = xs => (xs || []).filter(Boolean);
+  const bar = isMam() ? `<div class="rc-bar noprint"><span>${cl.recap_status === 'approved' ? pill('Shared with the school', 'ok') : pill('Draft: only MAM can see this', 'warn')}
+      <span class="muted small">Written from the ${r.from === 'recording' ? 'Zoom recording' : 'coach’s notes'}${cl.recap_at ? ' · ' + esc(ago(cl.recap_at)) : ''}</span></span>
+      <span class="row"><button class="btn" data-act="recap-edit" data-id="${id}">Edit</button><button class="btn" data-act="call-recap" data-id="${id}">Write it again</button>
+      <button class="btn" data-act="recap-print">Save as PDF</button>${cl.recap_status !== 'approved' ? `<button class="btn pri" data-act="recap-approve" data-id="${id}">Approve and share</button>` : ''}</span></div>`
+    : `<div class="rc-bar noprint"><span class="muted small">From your 1:1 with ${esc(coach.name || 'your MAM coach')}</span><button class="btn" data-act="recap-print">Save as PDF</button></div>`;
+  const tiles = L(r.headline).slice(0, 3);
+  return bar + `<article class="recap">
+    <header class="rc-head"><img src="img/mam-logo.png" alt=""><div><div class="rc-eye">1:1 coaching recap · ${esc(fmtD(cl.call_date))}</div><h1>${esc(s.name || '')}</h1>
+      <p>Prepared for ${esc(owner.name || 'the owner')} · Coach: ${esc(coach.name || 'MAM')}</p></div></header>
+    ${tiles.length ? `<div class="rc-tiles">${tiles.map(t => `<div><small>${esc(t.label)}</small><b>${esc(t.value)}</b><span>${esc(t.note)}</span></div>`).join('')}</div>` : ''}
+    <div class="rc-body">
+      ${r.letter ? `<p class="rc-dear">Hi ${esc(first || 'there')},</p><p>${esc(r.letter)}</p>` : ''}
+      ${r.quote ? `<blockquote class="rc-quote"><small>In your words</small>“${esc(r.quote)}”<cite>${esc(owner.name || '')}, ${esc(fmtD(cl.call_date))}</cite></blockquote>` : ''}
+      ${r.win && r.win.title ? `<section class="rc-win"><small>Win of the week</small><h2>${esc(r.win.title)}</h2><p>${esc(r.win.body)}</p></section>` : ''}
+      ${L(r.points).length ? `<h2 class="rc-h">What we worked on</h2><ol class="rc-points">${r.points.map(p => `<li><b>${esc(p.title)}.</b> ${esc(p.body)}</li>`).join('')}</ol>` : ''}
+      ${r.insight ? `<div class="rc-note"><small>Key insight</small><p>${esc(r.insight)}</p></div>` : ''}
+      ${L(r.numbers).length ? `<h2 class="rc-h">The numbers</h2><table class="rc-num">${r.numbers.map(n => `<tr><td>${esc(n.label)}</td><th>${esc(n.value)}</th><td class="muted">${esc(n.note)}</td></tr>`).join('')}</table>${r.unclear ? `<p class="muted small">${esc(r.unclear)}</p>` : ''}` : ''}
+      ${L(r.money_work).length ? `<h2 class="rc-h">Your work before next time</h2><p class="muted small">${cl.recap_status === 'approved' ? 'These are on your actions in MAM Hub: tick them off as you go.' : 'When this is approved, these become the school’s actions in MAM Hub.'}</p>
+        <ul class="rc-work">${r.money_work.map(w => { const a = work.find(x => x.title === w.title); return `<li class="${a && a.status === 'done' ? 'done' : ''}">${a ? `<input type="checkbox" data-act="tick" data-id="${a.id}"${a.status === 'done' ? ' checked' : ''} aria-label="Done">` : '<span class="rc-box"></span>'}<span><b>${esc(w.title)}.</b> ${esc(w.body)}</span></li>`; }).join('')}</ul>` : ''}
+      ${L(r.bring_next).length || L(r.next_agenda).length ? `<div class="rc-two">${L(r.bring_next).length ? `<div><h3>Bring to our next call</h3><ul>${r.bring_next.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+        ${L(r.next_agenda).length ? `<div><h3>Next call’s agenda</h3><ul>${r.next_agenda.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}</div>` : ''}
+      ${r.rx ? `<div class="rc-rx"><small>Your focus</small><p>${esc(r.rx)}</p></div>` : ''}
+      ${L(r.follow_ups).length ? `<h3>What MAM will do</h3><ul class="rc-fu">${r.follow_ups.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${r.one_sentence ? `<div class="rc-note"><small>In one sentence</small><p>${esc(r.one_sentence)}</p></div>` : ''}
+      ${r.next_session ? `<div class="rc-next"><small>Next call</small><b>${esc(r.next_session)}</b></div>` : ''}
+    </div><footer class="rc-foot">Martial Arts Mentors · Confidential to ${esc(s.name || 'your school')}</footer></article>`;
+}
+const linesOf = v => String(v || '').split('\n').map(x => x.trim()).filter(Boolean);
+const titledIn = v => linesOf(v).map(l => { const i = l.indexOf(':'); return i > 0 ? { title: l.slice(0, i).trim(), body: l.slice(i + 1).trim() } : { title: l, body: '' }; });
+const tilesIn = v => linesOf(v).map(l => { const [label, value, note] = l.split('|').map(x => (x || '').trim()); return { label: label || '', value: value || '', note: note || '' }; });
+function recapForm(id) {
+  const cl = S.calls.find(c => c.id === id), r = cl.recap || {};
+  const ta = (n, label, v, rows = 3, hint = '') => `<label>${label}<textarea name="${n}" rows="${rows}">${esc(v || '')}</textarea>${hint ? `<small class="muted">${hint}</small>` : ''}</label>`;
+  const T = xs => (xs || []).map(x => x.body ? `${x.title}: ${x.body}` : x.title).join('\n'), N = xs => (xs || []).map(x => [x.label, x.value, x.note].join(' | ')).join('\n');
+  modal('Edit the recap', `<form data-form="recap-edit" data-id="${id}" class="stack">
+    ${ta('headline', 'Top tiles', N(r.headline), 3, 'One a line: label | value | note. Up to three.')}
+    ${ta('letter', 'Opening paragraph', r.letter, 5)}${ta('quote', 'In their words (their exact words, or leave empty)', r.quote, 2)}
+    <div class="two"><label>Win of the week<input name="win_title" value="${esc((r.win || {}).title || '')}"></label>${ta('win_body', 'The win, in a few lines', (r.win || {}).body, 3)}</div>
+    ${ta('points', 'What we worked on', T(r.points), 7, 'One a line: Title: what to do.')}${ta('insight', 'Key insight', r.insight, 2)}
+    ${ta('numbers', 'The numbers', N(r.numbers), 4, 'One a line: label | value | note.')}${ta('unclear', 'Anything not clear on the recording', r.unclear, 2)}
+    ${ta('money_work', 'Their work before next time', T(r.money_work), 5, 'One a line: Title: detail. These become the school’s actions when you approve.')}
+    <div class="two">${ta('bring_next', 'Bring to the next call', (r.bring_next || []).join('\n'), 4, 'One a line.')}${ta('next_agenda', 'Next call’s agenda', (r.next_agenda || []).join('\n'), 4, 'One a line.')}</div>
+    ${ta('rx', 'Their focus (one sentence)', r.rx, 2)}${ta('follow_ups', 'What MAM will do', (r.follow_ups || []).join('\n'), 3, 'One a line.')}
+    ${ta('one_sentence', 'In one sentence', r.one_sentence, 2)}<label>Next call<input name="next_session" value="${esc(r.next_session || '')}"></label>
+    <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`, true);
+}
+function recapCard(cl) {
+  const rec = (S.recs || []).filter(x => x.call_id === cl.id).sort((a, b) => b.created_at.localeCompare(a.created_at))[0], r = cl.recap;
+  return `<div class="card stack"><div class="row between"><h2>Recap for the school</h2>${r ? (cl.recap_status === 'approved' ? pill('Shared', 'ok') : pill('Draft', 'warn')) : ''}</div>
+    ${rec ? `<p class="muted small">Zoom recording received${rec.minutes ? `, ${rec.minutes} minutes` : ''}${rec.transcript ? `, ${plural(rec.transcript.split(/\s+/).length, 'word')} of transcript` : ''}.${rec.status === 'failed' ? ` <span class="err">${esc(rec.error || 'It couldn’t be read.')}</span>` : ''}</p>` : '<p class="muted small">No Zoom recording for this call. The recap is written from your notes.</p>'}
+    ${r ? `<p class="pre">${esc(r.one_sentence || '')}</p><div class="row"><a class="btn pri" href="#recap/${cl.id}">${cl.recap_status === 'approved' ? 'Open the recap' : 'Check and approve'}</a><button class="btn" data-act="call-recap" data-id="${cl.id}">Write it again</button></div>`
+      : `<div><button class="btn pri" data-act="call-recap" data-id="${cl.id}">Write the recap</button></div><p class="muted small">Claude writes it in MAM’s recap layout: the win, what you worked on, the numbers, their work before next time, what to bring and the next call. You check it before the school sees it.</p>`}</div>`;
+}
+function zoomCard() {
+  const unmatched = (S.recs || []).filter(x => x.status === 'unmatched' || x.status === 'failed').sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 10);
+  const linked = S.schools.filter(s => s.zoom_meeting_id).length;
+  const url = (window.MB_CONFIG || {}).supabaseUrl ? (window.MB_CONFIG.supabaseUrl + '/functions/v1/mb-zoom-hook') : 'https://<project>.supabase.co/functions/v1/mb-zoom-hook';
+  return `<div class="card stack gap-top"><h2>Zoom (1:1 recaps)</h2>
+    <p class="muted small">When a 1:1’s transcript is ready, Zoom sends it here. MAM Hub finds the school, opens that day’s call, and Claude drafts the recap. The coach gets a notification to check it. ${plural(linked, 'school has', 'schools have')} a 1:1 meeting ID set (Edit school).</p>
+    ${unmatched.length ? `<h3>Recordings that need a school</h3><div class="list">${unmatched.map(x => `<div class="item"><span class="grow"><span class="t">${esc(x.topic || 'Zoom meeting')}</span><span class="s">${esc(fmtWhen(x.started_at || x.created_at))}${x.minutes ? ` · ${x.minutes} min` : ''}${x.error ? ' · ' + esc(x.error) : ''}</span></span>
+      ${x.transcript ? `<select data-act="zoom-pick" data-id="${x.id}" aria-label="School"><option value="">Pick the school…</option>${S.schools.filter(s => s.status !== 'ended').map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select>` : ''}</div>`).join('')}</div>` : ''}
+    <details><summary>How to connect Zoom</summary><ol class="small">
+      <li>Zoom account settings: turn on <b>Cloud recording</b> and <b>Create audio transcript</b> (a paid plan; Business or higher has transcripts).</li>
+      <li>On marketplace.zoom.us, an admin builds a <b>General app</b> (or webhook-only app). Under <b>Event subscriptions</b> add this address: <code>${esc(url)}</code>, and the event <b>Recording › Recording transcript files have completed</b>. Turn on <b>Include a download token</b>.</li>
+      <li>Copy the app’s <b>Secret Token</b> into Supabase › Edge Functions › Secrets as <code>ZOOM_WEBHOOK_SECRET</code>, then press <b>Validate</b> in Zoom.</li>
+      <li>For each school, put its 1:1 meeting ID in Edit school. Calls with the school’s name in the meeting topic are matched too.</li></ol></details></div>`;
+}
+
+// ---------- notifications ----------
+// Phones and computers get a notification for replies to their posts and threads, mentor answers and approvals,
+// a ready recap, and (MAM) new questions. On iPhone this works once MAM Hub is added to the Home Screen.
+const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function pushState() { if (!pushOK()) return isIOS() && !standalone() ? 'install' : 'no'; return Notification.permission === 'granted' ? (S.pushOn ? 'on' : 'granted') : Notification.permission === 'denied' ? 'blocked' : 'ask'; }
+async function pushCheck() { try { if (!pushOK()) return; const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); S.pushOn = !!sub; } catch (_) {} }
+function pushBanner() {
+  if (DB.demo) return `<div class="nudge noti"><span class="grow"><b>Notifications</b> · Members get one when someone replies to them, when a mentor answers, and when a recap is ready.${isMam() ? ' Mentors get one for every new question.' : ''} (Turned on from the live app.)</span></div>`;
+  const st = pushState(); if (st === 'on' || st === 'no') return '';
+  if (st === 'install') return `<div class="nudge noti"><span class="grow"><b>Get notifications on your iPhone:</b> add MAM Hub to your Home Screen first, then open it from there and turn them on.</span><button class="btn sm" data-act="install">How</button></div>`;
+  if (st === 'blocked') return `<div class="nudge noti"><span class="grow"><b>Notifications are blocked</b> for MAM Hub in this browser’s settings. Allow them there to hear about replies and answers.</span></div>`;
+  return `<div class="nudge noti"><span class="grow"><b>Know when someone replies.</b> Turn on notifications for replies, mentor answers and your call recaps.</span><button class="btn sm pri" data-act="push-on">Turn on</button></div>`;
+}
+const b64u = s => { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from([...b].map(c => c.charCodeAt(0))); };
+async function pushOn() {
+  if (await Notification.requestPermission() !== 'granted') { draw(); throw new Error('Notifications weren’t allowed.'); }
+  const k = await DB.fn('mb-push', { act: 'key' }); if (!k.ok) throw new Error(k.error || 'No key');
+  const reg = await navigator.serviceWorker.ready;
+  const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(k.key) });
+  const j = sub.toJSON();
+  await DB.upsert('push_subscriptions', { person_id: S.me.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, device: (isIOS() ? 'iPhone' : navigator.platform || 'Browser').slice(0, 40) }, 'endpoint');
+  S.pushOn = true;
+}
+const pushEvent = (kind, id) => { if (!DB.demo && id) DB.fn('mb-push', { act: 'event', kind, id }).catch(() => {}); };
+// The unread count on Community: replies in your threads since you last looked (MAM: open questions).
+const cmSeenKey = () => 'mam-cm-seen-' + (S.me || {}).id;
+function cmUnread() {
+  if (!S.me || !S.cm) return 0;
+  if (isMam()) return S.cm.filter(p => p.kind === 'question' && p.status === 'open' && !p.hidden).length;
+  let seen = ''; try { seen = localStorage.getItem(cmSeenKey()) || ''; } catch (_) {}
+  const mine = new Set(S.cm.filter(p => p.author_id === S.me.id).map(p => p.id));
+  (S.cmr || []).forEach(r => { if (r.author_id === S.me.id) mine.add(r.post_id); });
+  return (S.cmr || []).filter(r => mine.has(r.post_id) && r.author_id !== S.me.id && r.created_at > seen).length;
+}
 
 // ---------- actions ----------
 const ACT = {
@@ -5015,7 +5228,7 @@ const ACT = {
   'cm-space': el => { S.cmSpace = el.dataset.v; draw(); },
   'cm-draft': el => { const p = S.cm.find(x => x.id === el.dataset.id), t = el.closest('form').elements.body; t.value = cmDraft(p); t.focus(); },
   'cm-call': el => busy(el, async () => { await DB.update('cm_posts', { id: el.dataset.id }, { status: 'call' }); await cmReload(); toast('Moved to Thursday’s call'); }),
-  'cm-approve': el => busy(el, async () => { const r = S.cmr.find(x => x.id === el.dataset.id); await DB.update('cm_replies', { id: r.id }, { approved: !r.approved, approved_by: r.approved ? null : S.me.id }); await cmReload(); }),
+  'cm-approve': el => busy(el, async () => { const r = S.cmr.find(x => x.id === el.dataset.id); await DB.update('cm_replies', { id: r.id }, { approved: !r.approved, approved_by: r.approved ? null : S.me.id }); if (!r.approved) pushEvent('cm_approve', r.id); await cmReload(); }),
   'cm-hide': el => busy(el, async () => { const p = S.cm.find(x => x.id === el.dataset.id); await DB.update('cm_posts', { id: p.id }, { hidden: !p.hidden }); await cmReload(); }),
   'cm-feature': el => busy(el, async () => { const p = S.cm.find(x => x.id === el.dataset.id); await DB.update('cm_posts', { id: p.id }, { featured: !p.featured }); await cmReload(); toast(p.featured ? 'Taken off the case studies' : 'Marked as a case study'); }),
   'base-new': el => baseForm(el.dataset.id),
@@ -5156,7 +5369,7 @@ async function bmFlush(sid, week) {
 const FORMS = {
   async school(f, d) {
     const row = { name: d.name, city: d.city || null, started: d.started || null, plan: d.plan, status: d.status, coach_id: d.coach_id || null,
-      bm_week: d.bm_week ? Number(d.bm_week) : null, connection: d.connection, notes: d.notes || null };
+      bm_week: d.bm_week ? Number(d.bm_week) : null, connection: d.connection, notes: d.notes || null, zoom_meeting_id: (d.zoom_meeting_id || '').replace(/\D/g, '') || null };
     if (f.dataset.id) await DB.update('schools', { id: f.dataset.id }, row); else { const s = await DB.insert('schools', row); close(); await load(); return go('school/' + s.id); }
     close(); await refresh(); toast('Saved');
   },
@@ -5206,12 +5419,13 @@ const FORMS = {
     const k = f.dataset.k, sid = d.school_id || ((schoolsOf(S.me.id)[0] || {}).s || {}).id || null;
     if (hasEmoji(d.title + ' ' + (d.body || ''))) throw new Error('Take out the emoji: they can’t be saved.');
     const row = await DB.insert('cm_posts', { kind: k, space: d.space || null, title: d.title, body: d.body || '', school_id: sid, author_id: S.me.id, status: 'open', last_at: new Date().toISOString() });
+    pushEvent('cm_post', row.id);
     close(); await cmReload(); go('cpost/' + row.id); toast(k === 'question' ? 'Sent to the mentors. Answered Thursday.' : 'Posted');
   },
   async 'cm-reply'(f, d) {
     const p = S.cm.find(x => x.id === f.dataset.id), mentor = isMam() && p.kind === 'question';
     if (hasEmoji(d.body)) throw new Error('Take out the emoji: they can’t be saved.');
-    await DB.insert('cm_replies', { post_id: p.id, author_id: S.me.id, body: d.body, is_mentor: mentor });
+    const rr = await DB.insert('cm_replies', { post_id: p.id, author_id: S.me.id, body: d.body, is_mentor: mentor }); pushEvent('cm_reply', rr && rr.id);
     // the database moves the post up by itself (cm_bump); members can't change a post, so only MAM (and the demo) write here
     if (mentor) await DB.update('cm_posts', { id: p.id }, { status: 'answered', last_at: new Date().toISOString() });
     else if (DB.demo || isMam()) await DB.update('cm_posts', { id: p.id }, { last_at: new Date().toISOString() });
@@ -5219,7 +5433,7 @@ const FORMS = {
   },
   async 'cm-answer'(f, d) {
     if (!d.body || d.body.includes('[Your answer]')) throw new Error('Write the answer first (replace [Your answer]).');
-    await DB.insert('cm_replies', { post_id: f.dataset.id, author_id: S.me.id, body: d.body, is_mentor: true });
+    const rr = await DB.insert('cm_replies', { post_id: f.dataset.id, author_id: S.me.id, body: d.body, is_mentor: true }); pushEvent('cm_reply', rr && rr.id);
     await DB.update('cm_posts', { id: f.dataset.id }, { status: 'answered', last_at: new Date().toISOString() });
     await cmReload(); toast('Answered, and saved to the library');
   },
@@ -5420,6 +5634,54 @@ function vSuper() {
 document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.liveQ; if (!k) return; S[k] = e.target.value; const at = e.target.selectionStart; draw(); const el = document.querySelector(`[data-live-q="${k}"]`); if (el) { el.focus(); el.setSelectionRange(at, at); } });
 
 Object.assign(ACT, HUB_ACT); Object.assign(FORMS, HUB_FORMS);
+// 1:1 recaps, team activity and notifications
+Object.assign(ACT, {
+  'call-recap': el => busy(el, async () => {
+    const cl = S.calls.find(c => c.id === el.dataset.id);
+    if (cl.recap && !confirm('Write the recap again? Your edits to this one will be replaced.')) return;
+    clearTimeout(saveTimer); if (cl.notes) await DB.update('calls', { id: cl.id }, { notes: cl.notes, summary: cl.summary || null });
+    toast('Claude is writing the recap…');
+    const r = await DB.fn('mb-ai', { act: 'call_recap', call_id: cl.id });
+    if (!r.ok) throw new Error(r.error || 'The recap wasn’t written');
+    await load(); go('recap/' + cl.id); toast('Recap drafted. Check it before sharing.');
+  }),
+  'recap-edit': el => recapForm(el.dataset.id),
+  'recap-print': () => window.print(),
+  'recap-approve': el => {
+    const cl = S.calls.find(c => c.id === el.dataset.id), s = S._s[cl.school_id], n = (cl.recap.money_work || []).length, o = ownerOf(s.id);
+    modal('Share this recap with ' + s.name + '?', `<form data-form="recap-approve" data-id="${cl.id}" class="stack">
+      <p>${esc(o ? o.name : 'The owner')} and the school’s admins will see it on their page, and get a notification on their phone if they’ve turned them on.</p>
+      ${n ? `<label class="check"><input type="checkbox" name="acts" checked><span>Add the ${plural(n, 'piece', 'pieces')} of work as the school’s actions, due in two weeks</span></label>` : ''}
+      ${cl.status === 'open' ? '<p class="muted small">This also finishes the call.</p>' : ''}
+      <div class="row"><button class="btn pri" type="submit">Approve and share</button><button class="btn" type="button" data-act="close">Not yet</button></div></form>`);
+  },
+  'push-on': el => busy(el, async () => { await pushOn(); draw(); toast('Notifications on for this device'); }),
+});
+Object.assign(FORMS, {
+  async 'recap-edit'(f, d) {
+    const cl = S.calls.find(c => c.id === f.dataset.id);
+    if (hasEmoji(Object.values(d).join(' '))) throw new Error('Take out the emoji: they can’t be saved.');
+    const recap = { ...(cl.recap || {}), headline: tilesIn(d.headline).slice(0, 3), letter: d.letter || '', quote: d.quote || '', win: { title: d.win_title || '', body: d.win_body || '' },
+      points: titledIn(d.points), insight: d.insight || '', numbers: tilesIn(d.numbers), unclear: d.unclear || '', money_work: titledIn(d.money_work),
+      bring_next: linesOf(d.bring_next), next_agenda: linesOf(d.next_agenda), rx: d.rx || '', follow_ups: linesOf(d.follow_ups), one_sentence: d.one_sentence || '', next_session: d.next_session || '' };
+    await DB.update('calls', { id: cl.id }, { recap });
+    close(); await refresh(); toast('Recap saved');
+  },
+  async 'recap-approve'(f, d) {
+    const cl = S.calls.find(c => c.id === f.dataset.id), now = new Date().toISOString();
+    if (d.acts) {
+      const have = new Set(S.actions.filter(a => a.call_id === cl.id).map(a => a.title));
+      for (const w of (cl.recap.money_work || []).filter(w => !have.has(w.title)))
+        await DB.insert('actions', { title: w.title, side: 'school', due: addDays(today(), 14), school_id: cl.school_id, call_id: cl.id, status: 'open', created_by: S.me.id });
+    }
+    const patch = { recap_status: 'approved', recap_by: S.me.id, summary: cl.summary || cl.recap.one_sentence || null };
+    if (cl.status === 'open') Object.assign(patch, { status: 'done', finished_at: now, notes: cl.notes, bm_week_after: cl.bm_week_after });
+    await DB.update('calls', { id: cl.id }, patch);
+    if (cl.status === 'open' && cl.bm_week_after) await DB.update('schools', { id: cl.school_id }, { bm_week: cl.bm_week_after });
+    pushEvent('recap', cl.id);
+    close(); await refresh(); toast('Shared with ' + S._s[cl.school_id].name);
+  },
+});
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el || el.tagName === 'SELECT' || el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') return;
   const fn = ACT[el.dataset.act]; if (fn) { e.preventDefault(); fn(el); }
@@ -5436,6 +5698,11 @@ document.addEventListener('change', async e => {
       await DB.update('actions', { id: a.id }, el.checked ? { status: 'done', done_at: new Date().toISOString(), done_by: S.me.id } : { status: 'open', done_at: null, done_by: null });
       await refresh(); toast(el.checked ? 'Done' : 'Back to open');
     });
+  }
+  if (el.dataset.act === 'zoom-pick' && el.value) {
+    const s = S._s[el.value]; if (!confirm(`Put this recording on ${s.name}'s calls and have Claude draft the recap?`)) { el.value = ''; return; }
+    await busy(el, async () => { const r = await DB.fn('mb-ai', { act: 'recording_match', rec_id: el.dataset.id, school_id: el.value }); await load();
+      if (!r.ok) { draw(); toast(r.error || 'The recap wasn’t written'); return; } go('recap/' + r.call_id); toast('Recap drafted. Check it before sharing.'); });
   }
   if (el.dataset.act === 'p-level') S.pLevel = el.value;
   if (el.dataset.act === 'os-school') { S.osQ = ''; go('os/' + el.value); }
@@ -5504,7 +5771,7 @@ window.addEventListener('beforeunload', e => { if ((saveTimer || bmTimer) && $('
 // ---------- sign-in ----------
 function authScreen(msg = '') {
   $('#app').innerHTML = `<div class="auth"><div class="card stack auth-card">
-    <div class="logo"><img src="img/icon.svg" alt=""><div><b>MAM Hub</b><div class="tiny">Martial Arts Mentors</div></div></div>
+    <div class="logo"><img src="img/mam-logo.png" alt=""><div><b>MAM Hub</b><div class="tiny">Martial Arts Mentors</div></div></div>
     ${msg ? `<p class="note">${msg}</p>` : ''}
     <form data-form="signin" class="stack"><label>Your email<input type="email" name="email" required autocomplete="email"></label>
       <button class="btn pri" type="submit">Email me a sign-in link</button></form>

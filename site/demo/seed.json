@@ -314,13 +314,125 @@
    "call_date": "2026-12-10",
    "status": "done",
    "notes": "Holiday camp planning for January. Numbers solid.\n- Book 3 staff for camp week 1\n- Send camp page to all families",
-   "summary": "We planned your January holiday camp (week 34) and looked at your numbers, which are solid.\n\nNext steps:\n- Book 3 staff for camp week 1\n- Send the camp page to all families",
+   "summary": "You are up 18 students this year and converting well, and you left with a plan to fill January camp from your own families and hold students over the break.",
    "bm_week_before": 33,
    "bm_week_after": 34,
    "minutes": 45,
    "created_by": "37ea5557-fbab-47b3-bdf0-e8943960ac6e",
    "created_at": "2026-12-10T09:00:00Z",
-   "finished_at": "2026-12-10T09:45:00Z"
+   "finished_at": "2026-12-10T09:45:00Z",
+   "recap": {
+    "from": "recording",
+    "headline": [
+     {
+      "label": "Active students",
+      "value": "116",
+      "note": "up from 98 on 1 January"
+     },
+     {
+      "label": "Holiday camp",
+      "value": "Week 1 planned",
+      "note": "14 to 16 January, 3 staff"
+     },
+     {
+      "label": "Trials this month",
+      "value": "11 booked",
+      "note": "8 showed, 5 joined"
+     }
+    ],
+    "letter": "Your numbers are solid going into the break. You are at 116 active students, up 18 since January, and five of the eight trials who showed this month joined. Today we planned the January holiday camp so it fills from your own families first, and we worked on keeping the students you have through the holidays.",
+    "quote": "If we fill camp from our own families, it pays for January.",
+    "win": {
+     "title": "Five of eight trials joined this month.",
+     "body": "You changed the end-of-trial conversation two weeks ago, and it is working: the parents who came in left with a start date, not a brochure. That is the best conversion you have had this year."
+    },
+    "points": [
+     {
+      "title": "Fill camp from your own families first",
+      "body": "Send the camp page to every current family before you advertise. Give them a week of early booking. Families who already trust you book faster and bring a friend."
+     },
+     {
+      "title": "Staff the first week now",
+      "body": "Book three staff for week one this week, so you are not finding people on the Friday before. Put the roster in the Instructor Hub so everyone sees it."
+     },
+     {
+      "title": "Hold, don't cancel, over the break",
+      "body": "Families who say they will come back in February should be offered a holiday hold, not a cancellation. Use the hold reason in the Admin Hub so you can follow them up on 2 February."
+     },
+     {
+      "title": "Keep the end-of-trial conversation",
+      "body": "Write down the exact words you use now and add them to your scripts, so your front desk uses the same ones when you are not there."
+     }
+    ],
+    "insight": "Your growth is coming from conversion, not more leads. Protect that over the break and January starts strong.",
+    "numbers": [
+     {
+      "label": "Active students",
+      "value": "116",
+      "note": "98 on 1 January"
+     },
+     {
+      "label": "Trials booked (month)",
+      "value": "11",
+      "note": ""
+     },
+     {
+      "label": "Trials showed",
+      "value": "8",
+      "note": ""
+     },
+     {
+      "label": "Joined",
+      "value": "5",
+      "note": "from the 8 who showed"
+     },
+     {
+      "label": "Stops (month)",
+      "value": "3",
+      "note": ""
+     }
+    ],
+    "unclear": "",
+    "money_work": [
+     {
+      "title": "Book 3 staff for camp week 1",
+      "body": "Before Friday, and add them to the roster."
+     },
+     {
+      "title": "Send the camp page to all families",
+      "body": "Current families first, with a week of early booking."
+     },
+     {
+      "title": "Offer a holiday hold to anyone stopping",
+      "body": "Use the hold reason so they are followed up on 2 February."
+     },
+     {
+      "title": "Add your end-of-trial words to the scripts",
+      "body": "So the front desk uses them too."
+     }
+    ],
+    "bring_next": [
+     "Camp bookings so far",
+     "How many families took a holiday hold",
+     "Your trial numbers for December"
+    ],
+    "next_agenda": [
+     "Camp results",
+     "January restart plan",
+     "Business Mastery week 34"
+    ],
+    "rx": "Fill camp from your own families and hold every student over the break.",
+    "follow_ups": [
+     "Send you the camp page template from the Hub",
+     "Check in on camp bookings next Wednesday"
+    ],
+    "one_sentence": "You are up 18 students this year and converting well, and you left with a plan to fill January camp from your own families and hold students over the break.",
+    "next_session": "Wednesday 7 January, 10am"
+   },
+   "recap_status": "approved",
+   "recap_at": "2026-12-10T11:20:00Z",
+   "recap_by": "37ea5557-fbab-47b3-bdf0-e8943960ac6e",
+   "source": "zoom"
   },
   {
    "id": "6d1ab278-e79e-4123-b6bb-97b0061cfdb1",
@@ -335,7 +447,12 @@
    "minutes": 45,
    "created_by": "46812adc-38fa-4b52-857a-d7c98acdb871",
    "created_at": "2026-11-27T09:00:00Z",
-   "finished_at": "2026-11-27T09:45:00Z"
+   "finished_at": "2026-11-27T09:45:00Z",
+   "recap": null,
+   "recap_status": "none",
+   "recap_at": null,
+   "recap_by": null,
+   "source": "manual"
   },
   {
    "id": "4107073f-4590-43e6-96b3-ede71a48fbd5",
@@ -350,7 +467,79 @@
    "minutes": 45,
    "created_by": "37ea5557-fbab-47b3-bdf0-e8943960ac6e",
    "created_at": "2026-12-04T09:00:00Z",
-   "finished_at": "2026-12-04T09:45:00Z"
+   "finished_at": "2026-12-04T09:45:00Z",
+   "recap": {
+    "from": "recording",
+    "headline": [
+     {
+      "label": "Active students",
+      "value": "58",
+      "note": "steady"
+     },
+     {
+      "label": "Stops",
+      "value": "4",
+      "note": "this month"
+     }
+    ],
+    "letter": "A steady month. Your numbers held, and we worked on the two families who stopped after the grading, and on getting your new instructor trained before January.",
+    "quote": "",
+    "win": {
+     "title": "Your new instructor ran the Saturday class on their own.",
+     "body": "Three weeks after starting, with good feedback from parents."
+    },
+    "points": [
+     {
+      "title": "Call the two families who stopped after grading",
+      "body": "Ask what changed, and offer a hold rather than a cancellation."
+     },
+     {
+      "title": "Finish the instructor training",
+      "body": "Two modules left in the Instructor Academy before January."
+     }
+    ],
+    "insight": "Retention after gradings is the gap to close.",
+    "numbers": [
+     {
+      "label": "Active students",
+      "value": "58",
+      "note": ""
+     },
+     {
+      "label": "Stops",
+      "value": "4",
+      "note": "2 after the grading"
+     }
+    ],
+    "unclear": "The fee for the new program was not clear on the recording.",
+    "money_work": [
+     {
+      "title": "Call the two families who stopped",
+      "body": "This week."
+     },
+     {
+      "title": "Finish the last two training modules",
+      "body": "Before 10 January."
+     }
+    ],
+    "bring_next": [
+     "What the two families said"
+    ],
+    "next_agenda": [
+     "Retention after gradings",
+     "January timetable"
+    ],
+    "rx": "Keep every student through the next grading.",
+    "follow_ups": [
+     "Send the post-grading call script"
+    ],
+    "one_sentence": "A steady month; the focus now is keeping students after gradings and finishing your new instructor's training.",
+    "next_session": ""
+   },
+   "recap_status": "draft",
+   "recap_at": "2026-12-04T10:10:00Z",
+   "recap_by": null,
+   "source": "zoom"
   }
  ],
  "actions": [
@@ -485,7 +674,7 @@
   {
    "school_id": "531a1251-71db-404f-b931-2821e113bef4",
    "week_start": "2026-10-05",
-   "active_students": 12,
+   "active_students": 112,
    "trials_booked": 3,
    "trials_shown": 3,
    "joined": 3,
@@ -500,7 +689,7 @@
   {
    "school_id": "531a1251-71db-404f-b931-2821e113bef4",
    "week_start": "2026-10-12",
-   "active_students": 12,
+   "active_students": 112,
    "trials_booked": 3,
    "trials_shown": 3,
    "joined": 3,
@@ -515,7 +704,7 @@
   {
    "school_id": "531a1251-71db-404f-b931-2821e113bef4",
    "week_start": "2026-10-19",
-   "active_students": 13,
+   "active_students": 113,
    "trials_booked": 3,
    "trials_shown": 3,
    "joined": 3,
@@ -530,7 +719,7 @@
   {
    "school_id": "531a1251-71db-404f-b931-2821e113bef4",
    "week_start": "2026-10-26",
-   "active_students": 14,
+   "active_students": 114,
    "trials_booked": 3,
    "trials_shown": 3,
    "joined": 3,
@@ -545,7 +734,7 @@
   {
    "school_id": "531a1251-71db-404f-b931-2821e113bef4",
    "week_start": "2026-11-02",
-   "active_students": 14,
+   "active_students": 114,
    "trials_booked": 3,
    "trials_shown": 3,
    "joined": 3,
@@ -560,7 +749,7 @@
   {
    "school_id": "531a1251-71db-404f-b931-2821e113bef4",
    "week_start": "2026-11-09",
-   "active_students": 14,
+   "active_students": 114,
    "trials_booked": 3,
    "trials_shown": 3,
    "joined": 3,
@@ -575,7 +764,7 @@
   {
    "school_id": "531a1251-71db-404f-b931-2821e113bef4",
    "week_start": "2026-11-16",
-   "active_students": 15,
+   "active_students": 115,
    "trials_booked": 3,
    "trials_shown": 3,
    "joined": 3,
@@ -590,7 +779,7 @@
   {
    "school_id": "531a1251-71db-404f-b931-2821e113bef4",
    "week_start": "2026-11-23",
-   "active_students": 16,
+   "active_students": 116,
    "trials_booked": 3,
    "trials_shown": 3,
    "joined": 3,
@@ -605,7 +794,7 @@
   {
    "school_id": "531a1251-71db-404f-b931-2821e113bef4",
    "week_start": "2026-11-30",
-   "active_students": 16,
+   "active_students": 116,
    "trials_booked": 3,
    "trials_shown": 3,
    "joined": 3,
@@ -620,7 +809,7 @@
   {
    "school_id": "531a1251-71db-404f-b931-2821e113bef4",
    "week_start": "2026-12-07",
-   "active_students": 16,
+   "active_students": 116,
    "trials_booked": 3,
    "trials_shown": 3,
    "joined": 3,
@@ -10986,8 +11175,8 @@
   {
    "school_id": "531a1251-71db-404f-b931-2821e113bef4",
    "year": 2026,
-   "students_1jan": 9,
-   "fee_weekly": null,
+   "students_1jan": 98,
+   "fee_weekly": 39,
    "share_revenue": false,
    "updated_by": null,
    "updated_at": "2026-01-12T08:00:00Z"
@@ -11262,6 +11451,1642 @@
    "approved_by": null,
    "hidden": false,
    "created_at": "2026-12-09T18:08:00Z"
+  }
+ ],
+ "call_recordings": [
+  {
+   "id": "9b1e0000-0000-4000-8000-000000000001",
+   "call_id": "a7a12086-668c-4bd2-869c-8c51e881e44c",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "zoom_meeting_id": "81234567890",
+   "zoom_uuid": "demo-1",
+   "topic": "Northside Karate 1:1",
+   "host_email": "coach@example.com",
+   "started_at": "2026-12-10T09:00:00Z",
+   "minutes": 45,
+   "transcript": "(sample transcript)",
+   "status": "drafted",
+   "error": null,
+   "created_at": "2026-12-10T10:00:00Z"
+  },
+  {
+   "id": "9b1e0000-0000-4000-8000-000000000002",
+   "call_id": null,
+   "school_id": null,
+   "zoom_meeting_id": "89900011122",
+   "zoom_uuid": "demo-2",
+   "topic": "Catch-up with Jordan",
+   "host_email": "coach@example.com",
+   "started_at": "2026-12-15T22:00:00Z",
+   "minutes": 32,
+   "transcript": "(sample transcript)",
+   "status": "unmatched",
+   "error": "No school has this meeting ID, and no school's name is in the topic.",
+   "created_at": "2026-12-15T23:00:00Z"
+  }
+ ],
+ "activity": [
+  {
+   "id": 1,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-12-16T15:02:00Z"
+  },
+  {
+   "id": 2,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Holiday camps",
+   "label": "Holiday camps",
+   "ref": null,
+   "at": "2026-12-16T08:14:00Z"
+  },
+  {
+   "id": 3,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Community",
+   "label": "Community",
+   "ref": null,
+   "at": "2026-12-16T08:33:00Z"
+  },
+  {
+   "id": 4,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Community",
+   "label": "Community",
+   "ref": null,
+   "at": "2026-12-16T08:42:00Z"
+  },
+  {
+   "id": 5,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Business Mastery",
+   "label": "Business Mastery: Week 34",
+   "ref": null,
+   "at": "2026-12-16T08:15:00Z"
+  },
+  {
+   "id": 6,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-12-15T16:06:00Z"
+  },
+  {
+   "id": 7,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Business Mastery",
+   "label": "Business Mastery: Week 34",
+   "ref": null,
+   "at": "2026-12-15T08:45:00Z"
+  },
+  {
+   "id": 8,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-12-14T16:00:00Z"
+  },
+  {
+   "id": 9,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Business Mastery",
+   "label": "Business Mastery: Week 34",
+   "ref": null,
+   "at": "2026-12-14T19:13:00Z"
+  },
+  {
+   "id": 10,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-12-13T19:09:00Z"
+  },
+  {
+   "id": 11,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "My Hub",
+   "label": "My Hub",
+   "ref": null,
+   "at": "2026-12-13T09:12:00Z"
+  },
+  {
+   "id": 12,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Community",
+   "label": "Community",
+   "ref": null,
+   "at": "2026-12-13T09:28:00Z"
+  },
+  {
+   "id": 13,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Admin Hub",
+   "label": "Admin Hub: Good morning, Alex",
+   "ref": null,
+   "at": "2026-12-13T09:44:00Z"
+  },
+  {
+   "id": 14,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "My Hub",
+   "label": "My Hub",
+   "ref": null,
+   "at": "2026-12-13T19:29:00Z"
+  },
+  {
+   "id": 15,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-12-12T19:02:00Z"
+  },
+  {
+   "id": 16,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Community",
+   "label": "Community",
+   "ref": null,
+   "at": "2026-12-12T19:50:00Z"
+  },
+  {
+   "id": 17,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-12-11T09:05:00Z"
+  },
+  {
+   "id": 18,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Community",
+   "label": "Community",
+   "ref": null,
+   "at": "2026-12-11T08:46:00Z"
+  },
+  {
+   "id": 19,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-12-10T08:09:00Z"
+  },
+  {
+   "id": 20,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Admin Hub",
+   "label": "Admin Hub: Good morning, Alex",
+   "ref": null,
+   "at": "2026-12-10T19:37:00Z"
+  },
+  {
+   "id": 21,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "My numbers",
+   "label": "My numbers",
+   "ref": null,
+   "at": "2026-12-10T16:47:00Z"
+  },
+  {
+   "id": 22,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-12-09T16:05:00Z"
+  },
+  {
+   "id": 23,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Business Mastery",
+   "label": "Business Mastery: Week 34",
+   "ref": null,
+   "at": "2026-12-09T09:54:00Z"
+  },
+  {
+   "id": 24,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Business Mastery",
+   "label": "Business Mastery: Week 34",
+   "ref": null,
+   "at": "2026-12-09T08:46:00Z"
+  },
+  {
+   "id": 25,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "My numbers",
+   "label": "My numbers",
+   "ref": null,
+   "at": "2026-12-09T19:41:00Z"
+  },
+  {
+   "id": 26,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-12-08T15:07:00Z"
+  },
+  {
+   "id": 27,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Community",
+   "label": "Community",
+   "ref": null,
+   "at": "2026-12-08T08:17:00Z"
+  },
+  {
+   "id": 28,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Community",
+   "label": "Community",
+   "ref": null,
+   "at": "2026-12-08T16:20:00Z"
+  },
+  {
+   "id": 29,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "My numbers",
+   "label": "My numbers",
+   "ref": null,
+   "at": "2026-12-08T09:41:00Z"
+  },
+  {
+   "id": 30,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-12-07T16:00:00Z"
+  },
+  {
+   "id": 31,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Community",
+   "label": "Community",
+   "ref": null,
+   "at": "2026-12-07T19:30:00Z"
+  },
+  {
+   "id": 32,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-12-06T15:05:00Z"
+  },
+  {
+   "id": 33,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Community",
+   "label": "Community",
+   "ref": null,
+   "at": "2026-12-06T16:14:00Z"
+  },
+  {
+   "id": 34,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "My Hub",
+   "label": "My Hub",
+   "ref": null,
+   "at": "2026-12-06T15:40:00Z"
+  },
+  {
+   "id": 35,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Holiday camps",
+   "label": "Holiday camps",
+   "ref": null,
+   "at": "2026-12-06T08:13:00Z"
+  },
+  {
+   "id": 36,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Holiday camps",
+   "label": "Holiday camps",
+   "ref": null,
+   "at": "2026-12-06T15:51:00Z"
+  },
+  {
+   "id": 37,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-12-05T19:07:00Z"
+  },
+  {
+   "id": 38,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Holiday camps",
+   "label": "Holiday camps",
+   "ref": null,
+   "at": "2026-12-05T16:52:00Z"
+  },
+  {
+   "id": 39,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "My numbers",
+   "label": "My numbers",
+   "ref": null,
+   "at": "2026-12-05T08:39:00Z"
+  },
+  {
+   "id": 40,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "My numbers",
+   "label": "My numbers",
+   "ref": null,
+   "at": "2026-12-05T09:49:00Z"
+  },
+  {
+   "id": 41,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-12-04T08:07:00Z"
+  },
+  {
+   "id": 42,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Business Mastery",
+   "label": "Business Mastery: Week 34",
+   "ref": null,
+   "at": "2026-12-04T15:18:00Z"
+  },
+  {
+   "id": 43,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-12-03T09:06:00Z"
+  },
+  {
+   "id": 44,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Admin Hub",
+   "label": "Admin Hub: Good morning, Alex",
+   "ref": null,
+   "at": "2026-12-03T08:20:00Z"
+  },
+  {
+   "id": 45,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Admin Hub",
+   "label": "Admin Hub: Good morning, Alex",
+   "ref": null,
+   "at": "2026-12-03T16:45:00Z"
+  },
+  {
+   "id": 46,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "My numbers",
+   "label": "My numbers",
+   "ref": null,
+   "at": "2026-12-03T09:37:00Z"
+  },
+  {
+   "id": 47,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Community",
+   "label": "Community",
+   "ref": null,
+   "at": "2026-12-03T15:55:00Z"
+  },
+  {
+   "id": 48,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-12-02T16:05:00Z"
+  },
+  {
+   "id": 49,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Business Mastery",
+   "label": "Business Mastery: Week 34",
+   "ref": null,
+   "at": "2026-12-02T09:15:00Z"
+  },
+  {
+   "id": 50,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Business Mastery",
+   "label": "Business Mastery: Week 34",
+   "ref": null,
+   "at": "2026-12-02T09:24:00Z"
+  },
+  {
+   "id": 51,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Holiday camps",
+   "label": "Holiday camps",
+   "ref": null,
+   "at": "2026-12-02T09:10:00Z"
+  },
+  {
+   "id": 52,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Admin Hub",
+   "label": "Admin Hub: Good morning, Alex",
+   "ref": null,
+   "at": "2026-12-02T19:21:00Z"
+  },
+  {
+   "id": 53,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-12-01T15:04:00Z"
+  },
+  {
+   "id": 54,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Business Mastery",
+   "label": "Business Mastery: Week 34",
+   "ref": null,
+   "at": "2026-12-01T16:44:00Z"
+  },
+  {
+   "id": 55,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-30T15:09:00Z"
+  },
+  {
+   "id": 56,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Business Mastery",
+   "label": "Business Mastery: Week 34",
+   "ref": null,
+   "at": "2026-11-30T19:49:00Z"
+  },
+  {
+   "id": 57,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Holiday camps",
+   "label": "Holiday camps",
+   "ref": null,
+   "at": "2026-11-30T08:39:00Z"
+  },
+  {
+   "id": 58,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Holiday camps",
+   "label": "Holiday camps",
+   "ref": null,
+   "at": "2026-11-30T19:35:00Z"
+  },
+  {
+   "id": 59,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-29T16:06:00Z"
+  },
+  {
+   "id": 60,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "My Hub",
+   "label": "My Hub",
+   "ref": null,
+   "at": "2026-11-29T16:50:00Z"
+  },
+  {
+   "id": 61,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Admin Hub",
+   "label": "Admin Hub: Good morning, Alex",
+   "ref": null,
+   "at": "2026-11-29T08:22:00Z"
+  },
+  {
+   "id": 62,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "My Hub",
+   "label": "My Hub",
+   "ref": null,
+   "at": "2026-11-29T09:38:00Z"
+  },
+  {
+   "id": 63,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Business Mastery",
+   "label": "Business Mastery: Week 34",
+   "ref": null,
+   "at": "2026-11-29T08:31:00Z"
+  },
+  {
+   "id": 64,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-28T19:00:00Z"
+  },
+  {
+   "id": 65,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "My Hub",
+   "label": "My Hub",
+   "ref": null,
+   "at": "2026-11-28T19:19:00Z"
+  },
+  {
+   "id": 66,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-27T19:01:00Z"
+  },
+  {
+   "id": 67,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Community",
+   "label": "Community",
+   "ref": null,
+   "at": "2026-11-27T08:14:00Z"
+  },
+  {
+   "id": 68,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Business Mastery",
+   "label": "Business Mastery: Week 34",
+   "ref": null,
+   "at": "2026-11-27T19:34:00Z"
+  },
+  {
+   "id": 69,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Business Mastery",
+   "label": "Business Mastery: Week 34",
+   "ref": null,
+   "at": "2026-11-27T15:32:00Z"
+  },
+  {
+   "id": 70,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-26T19:05:00Z"
+  },
+  {
+   "id": 71,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "My Hub",
+   "label": "My Hub",
+   "ref": null,
+   "at": "2026-11-26T08:41:00Z"
+  },
+  {
+   "id": 72,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Admin Hub",
+   "label": "Admin Hub: Good morning, Alex",
+   "ref": null,
+   "at": "2026-11-26T16:40:00Z"
+  },
+  {
+   "id": 73,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "My numbers",
+   "label": "My numbers",
+   "ref": null,
+   "at": "2026-11-26T08:19:00Z"
+  },
+  {
+   "id": 74,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "My Hub",
+   "label": "My Hub",
+   "ref": null,
+   "at": "2026-11-26T15:57:00Z"
+  },
+  {
+   "id": 75,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-25T15:07:00Z"
+  },
+  {
+   "id": 76,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Community",
+   "label": "Community",
+   "ref": null,
+   "at": "2026-11-25T08:23:00Z"
+  },
+  {
+   "id": 77,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Community",
+   "label": "Community",
+   "ref": null,
+   "at": "2026-11-25T15:19:00Z"
+  },
+  {
+   "id": 78,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-24T19:00:00Z"
+  },
+  {
+   "id": 79,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Holiday camps",
+   "label": "Holiday camps",
+   "ref": null,
+   "at": "2026-11-24T08:54:00Z"
+  },
+  {
+   "id": 80,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "My numbers",
+   "label": "My numbers",
+   "ref": null,
+   "at": "2026-11-24T19:33:00Z"
+  },
+  {
+   "id": 81,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Business Mastery",
+   "label": "Business Mastery: Week 34",
+   "ref": null,
+   "at": "2026-11-24T15:59:00Z"
+  },
+  {
+   "id": 82,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-23T09:08:00Z"
+  },
+  {
+   "id": 83,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Holiday camps",
+   "label": "Holiday camps",
+   "ref": null,
+   "at": "2026-11-23T09:49:00Z"
+  },
+  {
+   "id": 84,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Business Mastery",
+   "label": "Business Mastery: Week 34",
+   "ref": null,
+   "at": "2026-11-23T09:35:00Z"
+  },
+  {
+   "id": 85,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Holiday camps",
+   "label": "Holiday camps",
+   "ref": null,
+   "at": "2026-11-23T09:22:00Z"
+  },
+  {
+   "id": 86,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-22T19:07:00Z"
+  },
+  {
+   "id": 87,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Holiday camps",
+   "label": "Holiday camps",
+   "ref": null,
+   "at": "2026-11-22T08:11:00Z"
+  },
+  {
+   "id": 88,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "My numbers",
+   "label": "My numbers",
+   "ref": null,
+   "at": "2026-11-22T16:26:00Z"
+  },
+  {
+   "id": 89,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Business Mastery",
+   "label": "Business Mastery: Week 34",
+   "ref": null,
+   "at": "2026-11-22T19:32:00Z"
+  },
+  {
+   "id": 90,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-21T16:05:00Z"
+  },
+  {
+   "id": 91,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "My Hub",
+   "label": "My Hub",
+   "ref": null,
+   "at": "2026-11-21T09:16:00Z"
+  },
+  {
+   "id": 92,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Business Mastery",
+   "label": "Business Mastery: Week 34",
+   "ref": null,
+   "at": "2026-11-21T16:22:00Z"
+  },
+  {
+   "id": 93,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "My numbers",
+   "label": "My numbers",
+   "ref": null,
+   "at": "2026-11-21T09:40:00Z"
+  },
+  {
+   "id": 94,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-20T19:09:00Z"
+  },
+  {
+   "id": 95,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Admin Hub",
+   "label": "Admin Hub: Good morning, Alex",
+   "ref": null,
+   "at": "2026-11-20T15:51:00Z"
+  },
+  {
+   "id": 96,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-19T08:01:00Z"
+  },
+  {
+   "id": 97,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Holiday camps",
+   "label": "Holiday camps",
+   "ref": null,
+   "at": "2026-11-19T09:40:00Z"
+  },
+  {
+   "id": 98,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Business Mastery",
+   "label": "Business Mastery: Week 34",
+   "ref": null,
+   "at": "2026-11-19T16:50:00Z"
+  },
+  {
+   "id": 99,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "My numbers",
+   "label": "My numbers",
+   "ref": null,
+   "at": "2026-11-19T08:56:00Z"
+  },
+  {
+   "id": 100,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Admin Hub",
+   "label": "Admin Hub: Good morning, Alex",
+   "ref": null,
+   "at": "2026-11-19T16:35:00Z"
+  },
+  {
+   "id": 101,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-18T08:02:00Z"
+  },
+  {
+   "id": 102,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Business Mastery",
+   "label": "Business Mastery: Week 34",
+   "ref": null,
+   "at": "2026-11-18T08:19:00Z"
+  },
+  {
+   "id": 103,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Community",
+   "label": "Community",
+   "ref": null,
+   "at": "2026-11-18T16:51:00Z"
+  },
+  {
+   "id": 104,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-17T09:09:00Z"
+  },
+  {
+   "id": 105,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Holiday camps",
+   "label": "Holiday camps",
+   "ref": null,
+   "at": "2026-11-17T15:19:00Z"
+  },
+  {
+   "id": 106,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Community",
+   "label": "Community",
+   "ref": null,
+   "at": "2026-11-17T19:18:00Z"
+  },
+  {
+   "id": 107,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "My Hub",
+   "label": "My Hub",
+   "ref": null,
+   "at": "2026-11-17T08:56:00Z"
+  },
+  {
+   "id": 108,
+   "person_id": "2a45cd23-dd0e-4692-9396-1420554d5d05",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Holiday camps",
+   "label": "Holiday camps",
+   "ref": null,
+   "at": "2026-11-17T08:43:00Z"
+  },
+  {
+   "id": 109,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-12-15T09:06:00Z"
+  },
+  {
+   "id": 110,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Kids curriculum",
+   "label": "Kids curriculum",
+   "ref": null,
+   "at": "2026-12-15T08:26:00Z"
+  },
+  {
+   "id": 111,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Kids curriculum",
+   "label": "Kids curriculum",
+   "ref": null,
+   "at": "2026-12-15T15:42:00Z"
+  },
+  {
+   "id": 112,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-12-11T09:09:00Z"
+  },
+  {
+   "id": 113,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Courses",
+   "label": "Courses: Instructor Academy",
+   "ref": null,
+   "at": "2026-12-11T19:36:00Z"
+  },
+  {
+   "id": 114,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Kids curriculum",
+   "label": "Kids curriculum",
+   "ref": null,
+   "at": "2026-12-11T08:57:00Z"
+  },
+  {
+   "id": 115,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Courses",
+   "label": "Courses: Instructor Academy",
+   "ref": null,
+   "at": "2026-12-11T16:52:00Z"
+  },
+  {
+   "id": 116,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-12-09T19:08:00Z"
+  },
+  {
+   "id": 117,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Kids curriculum",
+   "label": "Kids curriculum",
+   "ref": null,
+   "at": "2026-12-09T19:19:00Z"
+  },
+  {
+   "id": 118,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Instructor Hub",
+   "label": "Instructor Hub: Good afternoon, Drew",
+   "ref": null,
+   "at": "2026-12-09T16:59:00Z"
+  },
+  {
+   "id": 119,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Kids curriculum",
+   "label": "Kids curriculum",
+   "ref": null,
+   "at": "2026-12-09T19:10:00Z"
+  },
+  {
+   "id": 120,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Kids curriculum",
+   "label": "Kids curriculum",
+   "ref": null,
+   "at": "2026-12-09T09:19:00Z"
+  },
+  {
+   "id": 121,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-12-07T16:09:00Z"
+  },
+  {
+   "id": 122,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Instructor Hub",
+   "label": "Instructor Hub: Good afternoon, Drew",
+   "ref": null,
+   "at": "2026-12-07T15:53:00Z"
+  },
+  {
+   "id": 123,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-12-05T19:08:00Z"
+  },
+  {
+   "id": 124,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Instructor Hub",
+   "label": "Instructor Hub: Good afternoon, Drew",
+   "ref": null,
+   "at": "2026-12-05T19:13:00Z"
+  },
+  {
+   "id": 125,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Kids curriculum",
+   "label": "Kids curriculum",
+   "ref": null,
+   "at": "2026-12-05T09:27:00Z"
+  },
+  {
+   "id": 126,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Instructor Hub",
+   "label": "Instructor Hub: Good afternoon, Drew",
+   "ref": null,
+   "at": "2026-12-05T08:42:00Z"
+  },
+  {
+   "id": 127,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Gradings",
+   "label": "Gradings",
+   "ref": null,
+   "at": "2026-12-05T19:11:00Z"
+  },
+  {
+   "id": 128,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-12-03T08:07:00Z"
+  },
+  {
+   "id": 129,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Kids curriculum",
+   "label": "Kids curriculum",
+   "ref": null,
+   "at": "2026-12-03T15:38:00Z"
+  },
+  {
+   "id": 130,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Gradings",
+   "label": "Gradings",
+   "ref": null,
+   "at": "2026-12-03T19:25:00Z"
+  },
+  {
+   "id": 131,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Courses",
+   "label": "Courses: Instructor Academy",
+   "ref": null,
+   "at": "2026-12-03T19:22:00Z"
+  },
+  {
+   "id": 132,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-12-01T16:02:00Z"
+  },
+  {
+   "id": 133,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Instructor Hub",
+   "label": "Instructor Hub: Good afternoon, Drew",
+   "ref": null,
+   "at": "2026-12-01T16:38:00Z"
+  },
+  {
+   "id": 134,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Courses",
+   "label": "Courses: Instructor Academy",
+   "ref": null,
+   "at": "2026-12-01T08:52:00Z"
+  },
+  {
+   "id": 135,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Kids curriculum",
+   "label": "Kids curriculum",
+   "ref": null,
+   "at": "2026-12-01T16:14:00Z"
+  },
+  {
+   "id": 136,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Kids curriculum",
+   "label": "Kids curriculum",
+   "ref": null,
+   "at": "2026-12-01T15:17:00Z"
+  },
+  {
+   "id": 137,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-27T09:05:00Z"
+  },
+  {
+   "id": 138,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Courses",
+   "label": "Courses: Instructor Academy",
+   "ref": null,
+   "at": "2026-11-27T09:39:00Z"
+  },
+  {
+   "id": 139,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Kids curriculum",
+   "label": "Kids curriculum",
+   "ref": null,
+   "at": "2026-11-27T08:35:00Z"
+  },
+  {
+   "id": 140,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-25T16:02:00Z"
+  },
+  {
+   "id": 141,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Kids curriculum",
+   "label": "Kids curriculum",
+   "ref": null,
+   "at": "2026-11-25T16:42:00Z"
+  },
+  {
+   "id": 142,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Gradings",
+   "label": "Gradings",
+   "ref": null,
+   "at": "2026-11-25T15:36:00Z"
+  },
+  {
+   "id": 143,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-23T09:05:00Z"
+  },
+  {
+   "id": 144,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Instructor Hub",
+   "label": "Instructor Hub: Good afternoon, Drew",
+   "ref": null,
+   "at": "2026-11-23T15:11:00Z"
+  },
+  {
+   "id": 145,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Courses",
+   "label": "Courses: Instructor Academy",
+   "ref": null,
+   "at": "2026-11-23T19:39:00Z"
+  },
+  {
+   "id": 146,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Gradings",
+   "label": "Gradings",
+   "ref": null,
+   "at": "2026-11-23T08:34:00Z"
+  },
+  {
+   "id": 147,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-21T15:08:00Z"
+  },
+  {
+   "id": 148,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Instructor Hub",
+   "label": "Instructor Hub: Good afternoon, Drew",
+   "ref": null,
+   "at": "2026-11-21T08:24:00Z"
+  },
+  {
+   "id": 149,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Instructor Hub",
+   "label": "Instructor Hub: Good afternoon, Drew",
+   "ref": null,
+   "at": "2026-11-21T08:26:00Z"
+  },
+  {
+   "id": 150,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Courses",
+   "label": "Courses: Instructor Academy",
+   "ref": null,
+   "at": "2026-11-21T08:59:00Z"
+  },
+  {
+   "id": 151,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-19T09:04:00Z"
+  },
+  {
+   "id": 152,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Gradings",
+   "label": "Gradings",
+   "ref": null,
+   "at": "2026-11-19T15:35:00Z"
+  },
+  {
+   "id": 153,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Kids curriculum",
+   "label": "Kids curriculum",
+   "ref": null,
+   "at": "2026-11-19T19:42:00Z"
+  },
+  {
+   "id": 154,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-17T19:07:00Z"
+  },
+  {
+   "id": 155,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Instructor Hub",
+   "label": "Instructor Hub: Good afternoon, Drew",
+   "ref": null,
+   "at": "2026-11-17T15:13:00Z"
+  },
+  {
+   "id": 156,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Kids curriculum",
+   "label": "Kids curriculum",
+   "ref": null,
+   "at": "2026-11-17T16:14:00Z"
+  },
+  {
+   "id": 157,
+   "person_id": "873c7535-96c1-4285-856e-249ce0a3ea42",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Courses",
+   "label": "Courses: Instructor Academy",
+   "ref": null,
+   "at": "2026-11-17T08:50:00Z"
+  },
+  {
+   "id": 158,
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-28T08:04:00Z"
+  },
+  {
+   "id": 159,
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "School OS",
+   "label": "School OS: Northside Karate",
+   "ref": null,
+   "at": "2026-11-28T08:26:00Z"
+  },
+  {
+   "id": 160,
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-25T08:07:00Z"
+  },
+  {
+   "id": 161,
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Birthday parties",
+   "label": "Birthday parties",
+   "ref": null,
+   "at": "2026-11-25T19:36:00Z"
+  },
+  {
+   "id": 162,
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-19T15:09:00Z"
+  },
+  {
+   "id": 163,
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Admin Hub",
+   "label": "Admin Hub: Good morning, Pat",
+   "ref": null,
+   "at": "2026-11-19T19:55:00Z"
+  },
+  {
+   "id": 164,
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "School OS",
+   "label": "School OS: Northside Karate",
+   "ref": null,
+   "at": "2026-11-19T08:20:00Z"
+  },
+  {
+   "id": 165,
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-16T15:00:00Z"
+  },
+  {
+   "id": 166,
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "School OS",
+   "label": "School OS: Northside Karate",
+   "ref": null,
+   "at": "2026-11-16T15:50:00Z"
+  },
+  {
+   "id": 167,
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Birthday parties",
+   "label": "Birthday parties",
+   "ref": null,
+   "at": "2026-11-16T19:58:00Z"
+  },
+  {
+   "id": 168,
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-13T09:04:00Z"
+  },
+  {
+   "id": 169,
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "School OS",
+   "label": "School OS: Northside Karate",
+   "ref": null,
+   "at": "2026-11-13T15:32:00Z"
+  },
+  {
+   "id": 170,
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Admin Hub",
+   "label": "Admin Hub: Good morning, Pat",
+   "ref": null,
+   "at": "2026-11-13T15:12:00Z"
+  },
+  {
+   "id": 171,
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Admin Hub",
+   "label": "Admin Hub: Good morning, Pat",
+   "ref": null,
+   "at": "2026-11-13T08:56:00Z"
+  },
+  {
+   "id": 172,
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "School OS",
+   "label": "School OS: Northside Karate",
+   "ref": null,
+   "at": "2026-11-13T19:40:00Z"
+  },
+  {
+   "id": 173,
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-10T09:07:00Z"
+  },
+  {
+   "id": 174,
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Sales Lab practice",
+   "label": "Sales Lab practice",
+   "ref": null,
+   "at": "2026-11-10T16:44:00Z"
+  },
+  {
+   "id": 175,
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Signed in",
+   "label": "Opened MAM Hub",
+   "ref": null,
+   "at": "2026-11-07T16:08:00Z"
+  },
+  {
+   "id": 176,
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "School OS",
+   "label": "School OS: Northside Karate",
+   "ref": null,
+   "at": "2026-11-07T09:31:00Z"
+  },
+  {
+   "id": 177,
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "School OS",
+   "label": "School OS: Northside Karate",
+   "ref": null,
+   "at": "2026-11-07T09:35:00Z"
+  },
+  {
+   "id": 178,
+   "person_id": "ed220b26-89a2-5553-8d1d-a91f1c12f566",
+   "school_id": "531a1251-71db-404f-b931-2821e113bef4",
+   "area": "Birthday parties",
+   "label": "Birthday parties",
+   "ref": null,
+   "at": "2026-11-07T08:18:00Z"
   }
  ]
 }

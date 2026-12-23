@@ -57,6 +57,8 @@ const ICON = {
   kc: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h5"/>',
   grading: '<circle cx="12" cy="9" r="5"/><path d="M8.5 12.5L7 21l5-2.5 5 2.5-1.5-8.5"/>',
   money: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
+  referrals: '<path d="M16 11l2 2 4-4"/><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/>',
+  refer: '<path d="M16 11l2 2 4-4"/><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/>',
   nurture: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   bm: '<path d="M4 5.5C6.5 4.3 9.5 4.3 12 6c2.5-1.7 5.5-1.7 8-.5V19c-2.5-1.2-5.5-1.2-8 .5-2.5-1.7-5.5-1.7-8-.5z"/><path d="M12 6v13.5"/>'
 };
@@ -105,6 +107,7 @@ async function load() {
   S.bmWeeks.sort((a, b) => a.week - b.week);
   S._w = Object.fromEntries(S.bmWeeks.map(w => [w.week, w]));
   [S.settings, S.ghlContacts] = isMam() ? await Promise.all([DB.all('settings'), DB.all('ghl_contacts')]) : [[], []];
+  S.refs = await DB.all('referrals').catch(() => []);
   S.mInv = isMam() ? await DB.all('mam_invoices').catch(() => []) : [];
   [S.nEmails, S.nSends, S.nPeople] = isMam() ? await Promise.all(['nurture_emails', 'nurture_sends', 'nurture_people'].map(t => DB.all(t).catch(() => []))) : [[], [], []];
   S._p = Object.fromEntries(S.people.map(p => [p.id, p]));
@@ -250,7 +253,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = 
 addEventListener('appinstalled', () => { installEvt = null; if (S.me) { draw(); toast('MAM Hub is on your home screen'); } });
 
 // ---------- shell ----------
-const NAV_MAM = [['clients', 'Clients'], ['dash', 'Numbers'], ['actions', 'Actions'], ['mat', 'Community'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['addons', 'Add-ons'], ['hubadmin', 'Hub content'], ['practice', 'Practice'], ['templates', 'Templates'], ['money', 'Money'], ['nurture', 'Nurture'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
+const NAV_MAM = [['clients', 'Clients'], ['dash', 'Numbers'], ['actions', 'Actions'], ['mat', 'Community'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['addons', 'Add-ons'], ['hubadmin', 'Hub content'], ['practice', 'Practice'], ['templates', 'Templates'], ['money', 'Money'], ['nurture', 'Nurture'], ['referrals', 'Referrals'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
 const PARENT = { recap: 'clients', team: 'clients', cpost: 'mat', setup: 'clients', school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice', tpl: 'clients' };
 // Each add-on a school has switched on gets its own place in the menu (built ones only), after "Add-ons".
 const ADDON_NAV = [['birthday_party', 'party', 'Birthday parties'], ['holiday_camp', 'camp', 'Holiday camps'], ['private_lessons', 'lessons', 'Private lessons'], ['grading', 'grading', 'Gradings'], ['kids_curriculum', 'kc', 'Kids curriculum']];
@@ -264,14 +267,14 @@ const pkMark = v => { try { localStorage.setItem('mam-passkey', v); } catch (e) 
 const pkBar = () => (canPasskey() && !pkSeen() ? `<div class="nudge row between"><span><b>Sign in with Face ID next time.</b> Add a passkey to this device and you won’t need an email to sign in.</span><span class="row"><button class="btn pri" data-act="pk-add">Add a passkey</button><button class="btn" data-act="pk-skip">Not now</button></span></div>` : '');
 function shell(inner) {
   const nav = isMam() ? NAV_MAM.concat(isSuper() ? [['super', 'Super admin']] : []) : [['hub', 'My Hub'], ...(hubSchools('instructor_hub').length ? [['ihub', 'Instructor Hub']] : []), ...(hubSchools('admin_hub').length ? [['ahub', 'Admin Hub']] : []),
-    ...addonNav(), ['addons', 'Add-ons'], ['school', 'My school'], ['mat', 'Community'], ...(schoolsOf(S.me.id).some(x => x.s.status !== 'ended' && can(x.s.id, 'numbers')) ? [['nums', 'My numbers']] : []), ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
+    ...addonNav(), ['addons', 'Add-ons'], ['school', 'My school'], ...(schoolsOf(S.me.id).some(x => x.s.status !== 'ended' && leads(x.s.id)) ? [['refer', 'Refer a school']] : []), ['mat', 'Community'], ...(schoolsOf(S.me.id).some(x => x.s.status !== 'ended' && can(x.s.id, 'numbers')) ? [['nums', 'My numbers']] : []), ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
   const on = isMam() ? (PARENT[S.view] || S.view) : (PARENT_SCHOOL[S.view] || S.view);
   const overdue = isMam() ? S.actions.filter(isOverdue).length : 0, asking = isMam() ? S.requests.filter(r => r.status === 'pending').length : 0;
   const demoBar = DB.demo ? `<div class="demo">Demo: sample schools and people, stored in this browser only. Nothing is sent.
     <label>View as <select data-act="view-as">${opts({ mam: 'MAM owner', owner: 'School owner' }, DB.viewingAs())}</select></label>
     <button data-act="demo-reset">Reset demo</button><button data-tour="start" class="tour-go">Take the tour</button></div>` : '';
   // Phones: a top bar with the page name, a tab bar with the main pages, and "More" for the rest and the account.
-  const cmN = cmUnread(), badge = k => k === 'actions' && overdue ? overdue : k === 'courses' && asking ? asking : k === 'mat' && cmN ? cmN : 0;
+  const cmN = cmUnread(), refN = isMam() ? (S.refs || []).filter(r => r.status === 'new' || r.reward === 'owed').length : 0, badge = k => k === 'referrals' && refN ? refN : k === 'actions' && overdue ? overdue : k === 'courses' && asking ? asking : k === 'mat' && cmN ? cmN : 0;
   const SHORT = { party: 'Parties', camp: 'Camps', lessons: 'Privates', bm: 'Mastery', connections: 'Connect', ihub: 'Instructors', ahub: 'Front desk', hubadmin: 'Hub' };
   const tabs = nav.slice(0, 4), rest = nav.slice(4), restBadge = rest.some(([k]) => badge(k));
   const here = (nav.find(([k]) => k === on) || [, 'MAM Hub'])[1];
@@ -4960,8 +4963,8 @@ const invitesBar = () => (S.myInvites || []).map(i => `<div class="card stack" r
   <div class="row"><button class="btn pri" data-act="invite-answer" data-v="yes" data-id="${i.id}">Join ${esc(i.school)}</button><button class="btn" data-act="invite-answer" data-v="no" data-id="${i.id}">No thanks</button></div></div>`).join('');
 function draw() {
   const [want, arg, arg2] = location.hash.slice(1).split('/');
-  const views = isMam() ? { clients: vClients, dash: vDash, mat: () => vMat(arg), cpost: () => vCPost(arg), actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, nurture: vNurture, money: vMoney, addons: () => vAddons(arg), school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2), recap: () => vRecap(arg), team: () => vTeamAct(arg, arg2) }
-    : { hub: () => vHub(arg), nums: () => vNums(arg), mat: () => vMat(arg), cpost: () => vCPost(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), lessons: () => vLessons(arg, arg2), grading: () => vGrading(arg, arg2), kc: () => vKc(arg), recap: () => vRecap(arg), team: () => vTeamAct(arg, arg2), addons: () => vAddons(arg), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
+  const views = isMam() ? { clients: vClients, dash: vDash, mat: () => vMat(arg), cpost: () => vCPost(arg), actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, referrals: vReferrals, nurture: vNurture, money: vMoney, addons: () => vAddons(arg), school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2), recap: () => vRecap(arg), team: () => vTeamAct(arg, arg2) }
+    : { hub: () => vHub(arg), refer: () => vRefer(arg), nums: () => vNums(arg), mat: () => vMat(arg), cpost: () => vCPost(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), lessons: () => vLessons(arg, arg2), grading: () => vGrading(arg, arg2), kc: () => vKc(arg), recap: () => vRecap(arg), team: () => vTeamAct(arg, arg2), addons: () => vAddons(arg), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
   views.setup = () => vSetup(arg);
   Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg), practice: vPractice, pcall: () => vPracticeCall(arg) });
   if (isMam()) Object.assign(views, { courses: vCourses, course: () => vCourse(arg), templates: vTemplates, hubadmin: vHubAdmin });
@@ -4987,7 +4990,7 @@ async function refresh() { await load(); draw(); }
 // Every page a school's people open is noted (activity), next to what the hub already records: lessons, quizzes,
 // certificates, practice calls, Business Mastery work and Community posts. MAM sees every school; at a school, the owner
 // and anyone allowed to see everyone's records see their own team. People see their own.
-const AREA = { hub: 'My Hub', nums: 'My numbers', mat: 'Community', cpost: 'Community', school: 'My school', week: 'Business Mastery', os: 'School OS',
+const AREA = { refer: 'Refer a school', hub: 'My Hub', nums: 'My numbers', mat: 'Community', cpost: 'Community', school: 'My school', week: 'Business Mastery', os: 'School OS',
   ihub: 'Instructor Hub', ahub: 'Admin Hub', fam: 'Admin Hub', quick: 'Admin Hub', party: 'Birthday parties', camp: 'Holiday camps', lessons: 'Private lessons',
   grading: 'Gradings', kc: 'Kids curriculum', addons: 'Add-ons', plans: 'Add-ons', setup: 'Setup', learn: 'Courses', lesson: 'Courses', quiz: 'Courses',
   cert: 'Courses', practice: 'Sales Lab practice', pcall: 'Sales Lab practice', recap: 'Call recaps', team: 'Team activity', tpl: 'Templates' };
@@ -5701,6 +5704,49 @@ Object.assign(ACT, {
   'money-void': el => busy(el, async () => { const i = (S.mInv || []).find(x => x.id === el.dataset.id) || {};
     if (!confirm(`Void ${aud(i.amount_cents)} for ${i.customer_name || i.customer_email || 'this client'} in Stripe? It can’t be undone and they won’t be asked to pay it.`)) return;
     const r = await DB.fn('mb-money-hook', { act: 'void', id: el.dataset.id }); if (!r.ok) throw new Error(r.error); await moneyReload(); toast('Voided in Stripe.'); })
+});
+// ---------- referrals (0042): schools refer school owners; each one that joins adds 30 days to the referrer's membership ----------
+const RSTAT = { new: ['New', 'warn'], contacted: ['Contacted', ''], joined: ['Joined', 'ok'], not_now: ['Not now', ''] };
+const RREW = { none: '', owed: '30 days owed', given: '30 days added' };
+function vRefer(arg) {
+  const list = schoolsOf(S.me.id).map(x => x.s).filter(s => s.status !== 'ended' && leads(s.id));
+  if (!list.length) return head('Refer a school') + '<div class="card"><p>The school’s owner or an admin can refer other schools.</p></div>';
+  const s = pickSchool(list, arg), sid = s.id, mine = (S.refs || []).filter(r => r.school_id === sid).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const earned = mine.filter(r => r.status === 'joined').reduce((t, r) => t + (r.reward_days || 0), 0);
+  return head('Refer a school', `Know a school owner who would get a lot out of Business Mastery? For every school you refer that joins, we add <b>30 days</b> to your membership.`, schoolSwitch(list, sid, 'refer'))
+    + `<form data-form="refer" data-school="${sid}" class="card stack"><h2>Who should we talk to?</h2>
+      <div class="grid two"><label>Their name<input name="name" required maxlength="120"></label><label>Their school<input name="school_name" maxlength="160"></label>
+      <label>Email<input type="email" name="email" maxlength="200"></label><label>Mobile<input type="tel" name="phone" maxlength="40"></label></div>
+      <label>Anything we should know? (optional)<textarea name="note" rows="2" maxlength="600" placeholder="How you know them, what they’re working on"></textarea></label>
+      <p class="muted small">Let them know you’ve passed on their details. Mark or Hakan will reach out personally.</p>
+      <div class="row"><button class="btn pri" type="submit">Send to MAM</button></div></form>`
+    + `<section class="card stack gap-top"><div class="row between"><h2>Your referrals</h2>${earned ? pill(`${earned} days earned`, 'ok') : ''}</div>
+      ${mine.length ? `<div class="list">${mine.map(r => `<div class="item"><span class="grow"><span class="t">${esc(r.name)}${r.school_name ? ' · ' + esc(r.school_name) : ''}</span><span class="s">${esc(fmtD(r.created_at.slice(0, 10)))}${RREW[r.reward] ? ' · ' + RREW[r.reward] : ''}</span></span>${pill(...RSTAT[r.status])}</div>`).join('')}</div>`
+        : '<div class="empty">None yet.</div>'}</section>`;
+}
+function vReferrals() {
+  const all = (S.refs || []).slice().sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const owed = all.filter(r => r.reward === 'owed'), open = all.filter(r => ['new', 'contacted'].includes(r.status)), done = all.filter(r => !open.includes(r) && !owed.includes(r));
+  const who = r => `<span class="t">${esc(r.name)}${r.school_name ? ' · ' + esc(r.school_name) : ''}</span><span class="s">${esc(['From ' + ((S._s[r.school_id] || {}).name || 'a school'), r.email, r.phone, fmtD(r.created_at.slice(0, 10))].filter(Boolean).join(' · '))}</span>${r.note ? `<span class="s">${esc(r.note)}</span>` : ''}`;
+  const btn = (r, v, t) => `<button class="btn sm" data-act="ref-set" data-id="${r.id}" data-v="${v}">${t}</button>`;
+  return head('Referrals', 'Schools referring school owners. Each referral that joins adds 30 days to the referring school’s membership.')
+    + (owed.length ? `<section class="card stack"><h2>Rewards to add</h2><p class="muted small">Add 30 days in Stripe (for example, push their next payment date out by 30 days), then mark it added.</p><div class="list">${owed.map(r => `<div class="item"><span class="grow"><span class="t">${esc((S._s[r.school_id] || {}).name || 'School')}: ${r.reward_days} days</span><span class="s">For referring ${esc(r.name)}${r.school_name ? ' (' + esc(r.school_name) + ')' : ''}</span></span><button class="btn sm pri" data-act="ref-given" data-id="${r.id}">Added</button></div>`).join('')}</div></section>` : '')
+    + `<section class="card stack${owed.length ? ' gap-top' : ''}"><h2>To follow up</h2>${open.length ? `<div class="list">${open.map(r => `<div class="item"><span class="grow">${who(r)}</span>${pill(...RSTAT[r.status])}${r.status === 'new' ? btn(r, 'contacted', 'Contacted') : ''}${btn(r, 'joined', 'Joined')}${btn(r, 'not_now', 'Not now')}</div>`).join('')}</div>` : '<div class="empty">No referrals waiting.</div>'}</section>`
+    + (done.length ? `<section class="card stack gap-top"><h2>Done</h2><div class="list">${done.map(r => `<div class="item"><span class="grow">${who(r)}</span>${pill(...RSTAT[r.status])}${r.reward === 'given' ? pill('30 days added', 'ok') : ''}</div>`).join('')}</div></section>` : '');
+}
+const refReload = async () => { S.refs = await DB.all('referrals').catch(() => []); draw(); };
+Object.assign(ACT, {
+  'ref-set': el => busy(el, async () => { if (el.dataset.v === 'joined' && !confirm('Mark as joined? The referring school then earns 30 days.')) return;
+    await DB.update('referrals', { id: el.dataset.id }, { status: el.dataset.v, handled_by: S.me.id }); await refReload(); }),
+  'ref-given': el => busy(el, async () => { const note = prompt('How was it added? (optional, e.g. next payment moved to 5 Feb)', ''); if (note === null) return;
+    await DB.update('referrals', { id: el.dataset.id }, { reward: 'given', reward_note: note || null, handled_by: S.me.id }); await refReload(); toast('Marked as added.'); })
+});
+Object.assign(FORMS, {
+  async refer(f, d) {
+    if (!d.email && !d.phone) throw new Error('Add an email or a mobile so we can reach them.');
+    const r = await DB.insert('referrals', { school_id: f.dataset.school, referred_by: S.me.id, name: d.name, school_name: d.school_name || null, email: (d.email || '').toLowerCase() || null, phone: d.phone || null, note: d.note || null });
+    pushEvent('referral', r && r.id); f.reset(); await refReload(); toast('Thanks! We’ll be in touch with them.');
+  }
 });
 // ---------- nurture emails (0037): Business Mastery members hear about the programs they don't have yet ----------
 // The hub decides who gets which email and when, from MAM's GHL tags, and sends it through MAM's GHL (mb-nurture-hook).

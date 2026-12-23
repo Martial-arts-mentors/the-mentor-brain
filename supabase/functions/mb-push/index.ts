@@ -62,6 +62,13 @@ Deno.serve(async (req) => {
       sent = await notify(db, (team ?? []).map((x) => x.person_id), { topic: "recaps", title: "Your call recap is ready",
         body: short((c.recap as Record<string, unknown> | null)?.one_sentence) || "Your coach has written up your 1:1.", url: "#recap/" + c.id, tag: "r-" + c.id });
     }
+  } else if (body.kind === "referral") {
+    // A school referred another school owner (0042): MAM staff hear straight away.
+    const { data: r } = await db.from("referrals").select("id, school_id, referred_by, name, school_name").eq("id", body.id).maybeSingle();
+    if (!r || r.referred_by !== me) return json({ ok: false, error: "Not your referral." }, 403);
+    const [{ data: staff }, { data: sc }] = await Promise.all([db.from("people").select("id").not("mam_role", "is", null).eq("active", true), db.from("schools").select("name").eq("id", r.school_id).maybeSingle()]);
+    sent = await notify(db, (staff ?? []).map((x) => x.id), { topic: "questions", title: `New referral from ${short(sc?.name, 50)}`,
+      body: short(`${r.name}${r.school_name ? ", " + r.school_name : ""}`), url: "#referrals", tag: "ref-" + r.id });
   } else return json({ ok: false, error: "Unknown event." }, 400);
   return json({ ok: true, sent });
 });

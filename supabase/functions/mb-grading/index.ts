@@ -10,6 +10,8 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, n);
+// The visitor's real address, set by Cloudflare in front of Supabase. x-forwarded-for can be made up, so it isn't used.
+const ipOf = (req: Request) => clean(req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip"), 60) || "unknown";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BAD = { ok: false, error: "This link isn't right. Please contact the school." };
 // Today where the school is (Australian schools by default).
@@ -55,11 +57,7 @@ Deno.serve(async (req) => {
   if (act === "reply") {
     if (!canReply(got)) return json({ ok: false, error: "It's too late to change your reply here. Please contact the school.", brand }, 409);
     // slow down anyone pressing it over and over
-    const ip = "grading:" + (clean((req.headers.get("x-forwarded-for") ?? "").split(",")[0], 60) || "unknown");
-    const hour = new Date(Math.floor(Date.now() / 36e5) * 36e5).toISOString();
-    const { data: tr } = await db.from("mh_tries").select("n").eq("ip", ip).eq("hour", hour).maybeSingle();
-    if ((tr?.n ?? 0) >= 20) return json({ ok: false, error: "Too many changes from this connection. Please try again later or call the school.", brand }, 429);
-    await db.from("mh_tries").upsert({ ip, hour, n: (tr?.n ?? 0) + 1 }, { onConflict: "ip,hour" });
+    if ((await db.rpc("take_try", { p_what: "grading", p_ip: ipOf(req), p_limit: 20 })).data !== true) return json({ ok: false, error: "Too many changes from this connection. Please try again later or call the school.", brand }, 429);
     const { error } = await db.from("gr_entries").update({ reply: b.yes === true ? "yes" : "no", replied_at: new Date().toISOString() }).eq("id", got.x.id);
     if (error) return json({ ok: false, error: "Couldn't save. Please try again.", brand }, 500);
     got = (await load())!;

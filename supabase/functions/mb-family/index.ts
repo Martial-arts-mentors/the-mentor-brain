@@ -14,6 +14,8 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u0009\u000b-\u001f]/g, " ").trim().slice(0, n);
+// The visitor's real address, set by Cloudflare in front of Supabase. x-forwarded-for can be made up, so it isn't used.
+const ipOf = (req: Request) => clean(req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip"), 60) || "unknown";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TABLE: Record<string, string> = { enrol: "fd_enrolments", hold: "fd_holds", cancel: "fd_cancels" };
 const DAYS30 = 30 * 864e5;
@@ -64,6 +66,25 @@ function missing(data: ReturnType<typeof cleanData>, form: ReturnType<typeof for
   return q ? "Answer: " + q.label : "";
 }
 const sigOk = (v: unknown) => typeof v === "string" && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(v) && v.length > 200 && v.length < 300000;
+
+// The same form sent twice (a double tap, going back, a slow phone) is done once: the second gets the first one's answer.
+// The page makes the key; without a good one the form still works.
+// deno-lint-ignore no-explicit-any
+async function once(db: any, scope: string, key: unknown, run: () => Promise<Response>) {
+  if (!UUID.test(String(key ?? ""))) return await run();
+  const k = scope + ":" + String(key).toLowerCase();
+  for (let i = 0; ; i++) {
+    const { data, error } = await db.rpc("once_start", { p_key: k });
+    if (error) return json({ ok: false, error: "Couldn't save. Please try again." }, 500);
+    if (data?.answer) return json(data.answer);
+    if (data?.go) break;
+    if (i > 20) return json({ ok: false, error: "Still sending. Please wait a moment and try again." }, 409);
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  let answer = null;
+  try { const res = await run(), body = await res.clone().json(); if (res.ok && body.ok) answer = body; return res; }
+  finally { await db.rpc("once_end", { p_key: k, p_answer: answer }); }
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -130,7 +151,8 @@ Deno.serve(async (req) => {
     if (b.agree !== true) return json({ ok: false, error: "Tick that you agree to the terms first." }, 400);
     const data = cleanData((b.data ?? {}) as Record<string, unknown>, form), miss = missing(data, form, false);
     if (miss) return json({ ok: false, error: miss }, 400);
-    const { error } = await db.from("fd_enrolments").update({ submitted: data, draft: data, status: "signed", signed_name, signature: b.signature, signed_at: now, photo_ok: form.fields.photo !== "off" && b.photo_ok === true }).eq("id", r.id);
+    const { data: did, error } = await db.from("fd_enrolments").update({ submitted: data, draft: data, status: "signed", signed_name, signature: b.signature, signed_at: now, photo_ok: form.fields.photo !== "off" && b.photo_ok === true }).eq("id", r.id).is("signed_at", null).select("id");
+    if (!error && !did?.length) return json({ ok: false, error: "This form is already signed. Thank you." }, 409);
     if (error) return json({ ok: false, error: "Couldn't save. Please try again." }, 500);
     const cfg = (conf0?.cfg ?? {}) as Record<string, any>;
     return json({ ok: true, billing: { name: cfg.billing_name || null, link: cfg.billing_link || null } });
@@ -139,12 +161,12 @@ Deno.serve(async (req) => {
   if (act === "sign" && k === "hold") {
     if (!r.within_terms && r.status !== "approved") return json({ ok: false, error: "The school needs to approve this hold before you sign. They'll be in touch." }, 409);
     if (!["pending", "approved"].includes(r.status)) return json({ ok: false, error: "This hold can't be signed now." }, 409);
-    await db.from("fd_holds").update({ status: "signed", signed_name, signature: b.signature, signed_at: now }).eq("id", r.id);
+    await db.from("fd_holds").update({ status: "signed", signed_name, signature: b.signature, signed_at: now }).eq("id", r.id).is("signed_at", null);
     return json({ ok: true });
   }
   if (act === "sign" && k === "cancel") {
     if (r.status !== "to_sign") return json({ ok: false, error: "This can't be signed now." }, 409);
-    await db.from("fd_cancels").update({ status: r.early_stop ? "pending" : "notice", notice_on: r.notice_on || now.slice(0, 10), signed_name, signature: b.signature, signed_at: now }).eq("id", r.id);
+    await db.from("fd_cancels").update({ status: r.early_stop ? "pending" : "notice", notice_on: r.notice_on || now.slice(0, 10), signed_name, signature: b.signature, signed_at: now }).eq("id", r.id).is("signed_at", null);
     return json({ ok: true });
   }
   return json({ ok: false, error: "Unknown request." }, 400);
@@ -181,11 +203,7 @@ async function join(db: any, req: Request, act: string, t: string, b: Record<str
       form: formOf(cfg) });
   }
   if (act !== "submit") return json({ ok: false, error: "Unknown request." }, 400);
-  // slow down anyone filling the school's list with junk
-  const ip = "join:" + (clean((req.headers.get("x-forwarded-for") ?? "").split(",")[0], 60) || "unknown");
-  const hour = new Date(Math.floor(Date.now() / 36e5) * 36e5).toISOString();
-  const { data: tr } = await db.from("mh_tries").select("n").eq("ip", ip).eq("hour", hour).maybeSingle();
-  if ((tr?.n ?? 0) >= 8) return json({ ok: false, error: "Too many forms from this connection. Please try again later or call the school." }, 429);
+  return await once(db, "join:" + sid, b.once, async () => {
   const signed_name = clean(b.signed_name, 120);
   if (signed_name.length < 2) return json({ ok: false, error: "Type your full name." }, 400);
   if (!sigOk(b.signature)) return json({ ok: false, error: "Sign in the box first." }, 400);
@@ -193,7 +211,7 @@ async function join(db: any, req: Request, act: string, t: string, b: Record<str
   const form = formOf(cfg), data = cleanData((b.data ?? {}) as Record<string, unknown>, form), miss = missing(data, form, true);
   data.students.forEach((s) => { s.id = null; });
   if (miss) return json({ ok: false, error: miss }, 400);
-  await db.from("mh_tries").upsert({ ip, hour, n: (tr?.n ?? 0) + 1 }, { onConflict: "ip,hour" });
+  if ((await db.rpc("take_try", { p_what: "join", p_ip: ipOf(req), p_limit: 8 })).data !== true) return json({ ok: false, error: "Too many forms from this connection. Please try again later or call the school." }, 429);
   const { data: fam, error: fe } = await db.from("fd_families").insert({ school_id: sid, first_name: data.first_name, last_name: data.last_name || null, mobile: data.mobile,
     email: data.email || null, address: data.address || null, emergency_name: data.emergency_name || null, emergency_phone: data.emergency_phone || null, heard: data.heard || null,
     notes: "Came in through the online joining form." }).select("id").single();
@@ -211,4 +229,5 @@ async function join(db: any, req: Request, act: string, t: string, b: Record<str
     terms_id: terms?.id ?? null, signed_name, signature: b.signature, signed_at: now, photo_ok: form.fields.photo !== "off" && b.photo_ok === true });
   if (error) return json({ ok: false, error: "Couldn't save. Please try again." }, 500);
   return json({ ok: true, billing });
+  });
 }

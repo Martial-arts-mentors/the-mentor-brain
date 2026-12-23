@@ -76,7 +76,8 @@ async function handle(body: Row) {
   if (recId) await db.from("call_recordings").update(row).eq("id", recId);
   else recId = (await db.from("call_recordings").insert(row).select("id").single()).data?.id;
 
-  const r = await draftRecap(db, call!.id);
+  const who = (call!.coach_id ?? coach ?? (staff ?? [])[0]?.id) as string;
+  const r = await draftRecap(db, call!.id, { person: who, ip: "zoom" });
   await db.from("call_recordings").update(r.ok ? { status: "drafted" } : { status: "failed", error: r.error }).eq("id", recId);
   await notify(db, [call!.coach_id ?? coach].filter(Boolean) as string[], r.ok
     ? { topic: "recaps", title: `Recap ready to check: ${school.name}`, body: String((r.recap as Row).one_sentence ?? "Read it, edit it, then share it with the school."), url: "#recap/" + call!.id, tag: "r-" + call!.id }

@@ -14,7 +14,14 @@ type Row = Record<string, unknown>;
 type Turn = { r: "parent" | "staff"; t: string };
 const s = (v: unknown) => String(v ?? "");
 const MODEL = "claude-opus-5-5";
-const PER_DAY = 20; // practice calls a person can start in a day
+const MAX_SAY = 25; // replies in one practice call
+const HOLD = { reply: 0.12, score: 0.25 }; // the most one answer could cost, held before it starts
+// The visitor's real address, set by Cloudflare in front of Supabase. x-forwarded-for can be made up, so it isn't used.
+const ipOf = (req: Request) => String(req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "").slice(0, 60) || "unknown";
+
+// What an answer cost in US dollars, from Claude's own count. If another model stepped in, count double to be safe.
+type Used = { model: string; usage: { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null } };
+const costOf = (m: Used) => ((m.usage.input_tokens + (m.usage.cache_creation_input_tokens ?? 0) * 1.25 + (m.usage.cache_read_input_tokens ?? 0) * 0.1) * 4 + m.usage.output_tokens * 20) / 1e6 * (m.model.startsWith(MODEL) ? 1 : 2);
 
 const LEVEL: Record<string, string> = {
   easy: "easy: friendly, and quick to agree when the staff member does the basics",
@@ -50,15 +57,32 @@ Deno.serve(async (req) => {
   if (!me) return json({ ok: false, error: "Sign in first." }, 401);
   if (!Deno.env.get("ANTHROPIC_API_KEY")) return json({ ok: false, error: "Call practice isn't switched on yet (no Claude key). Ask Martial Arts Mentors." });
   const b = (await req.json().catch(() => ({}))) as Row;
-  const client = new Anthropic();
+  const client = new Anthropic({ maxRetries: 1, timeout: 60_000 });
 
-  async function ask(system: string, messages: { role: "user" | "assistant"; content: string }[], effort: "low" | "medium", format?: Row) {
+  // Every call to Claude goes through here: the database checks the limits and holds the money first (ai_start), then the
+  // real cost is written down. Never call Claude any other way.
+  class Limit extends Error {}
+  let asked = false; // was Claude really asked
+  async function spend<T>(kind: "reply" | "score", call: Row, run: (settle: (m: Used) => void) => Promise<T>) {
+    const { data: go, error } = await db.rpc("ai_start", { p_person: me, p_school: call.school_id ?? null, p_kind: kind, p_ref: call.id, p_hold: HOLD[kind], p_ip: ipOf(req) });
+    if (error || !go) throw new Limit("Something went wrong on our side. Try again in a minute.");
+    if (!go.ok) throw new Limit(go.error);
+    let cost: number | null = null; // not known (it timed out): the held amount counts
+    asked = false;
+    try { const out = await run((m) => { cost = costOf(m); }); if (!asked) cost = 0; return out; }
+    catch (e) { if (!asked || cost === null && e instanceof Anthropic.APIError && e.status) cost = 0; throw e; } // Claude turned it away: nothing was charged
+    finally { await db.rpc("ai_end", { p_id: go.id, p_cost: cost }); }
+  }
+
+  async function ask(system: string, messages: { role: "user" | "assistant"; content: string }[], effort: "low" | "medium", settle: (m: Used) => void, format?: Row) {
+    asked = true;
     const msg = await client.beta.messages.create({
-      model: MODEL, max_tokens: format ? 16000 : 4000,
+      model: MODEL, max_tokens: format ? 6000 : 1500,
       betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
       output_config: { effort, ...(format ? { format: { type: "json_schema", schema: format } } : {}) },
       system, messages,
     });
+    settle(msg);
     if (msg.stop_reason === "refusal") throw new Error("Claude declined this one. Try a different call.");
     if (msg.stop_reason === "max_tokens") throw new Error("The answer was cut off. Try again.");
     return msg.content.filter((c) => c.type === "text").map((c) => (c as { text: string }).text).join("").trim();
@@ -72,9 +96,6 @@ Deno.serve(async (req) => {
     if (b.act === "start") {
       const { data: sc } = await user.from("practice_scenarios").select("*").eq("id", s(b.scenario_id)).maybeSingle();
       if (!sc) return json({ ok: false, error: "Pick a call." });
-      const since = new Date(Date.now() - 864e5).toISOString();
-      const { count } = await db.from("practice_calls").select("id", { count: "exact", head: true }).eq("person_id", me).gte("created_at", since);
-      if ((count ?? 0) >= PER_DAY) return json({ ok: false, error: `That's ${PER_DAY} practice calls in a day. Have a break and come back tomorrow.` });
       // the school the call is for: the call's own school, or the one asked for (if the caller belongs to it), or their first school
       let school = sc.school_id as string | null;
       if (!school) {
@@ -83,20 +104,22 @@ Deno.serve(async (req) => {
         school = ids.includes(s(b.school_id)) ? s(b.school_id) : ids[0] ?? null;
       }
       const level = ["easy", "hard"].includes(s(b.level)) ? s(b.level) : "normal";
-      const { data: call, error } = await db.from("practice_calls").insert({
-        person_id: me, school_id: school, scenario_id: sc.id, title: sc.title, level, turns: [{ r: "parent", t: sc.opener }],
-      }).select().single();
+      // counted and made in one step: 10 a day each, 5 in total for a school on a free trial
+      const { data: made, error } = await db.rpc("practice_start", { p_person: me, p_school: school, p_scenario: sc.id, p_level: level });
       if (error) throw new Error(error.message);
-      return json({ ok: true, call });
+      return json(made);
     }
 
     if (b.act === "say") {
-      const call = await myCall(s(b.id));
-      if (!call || call.status !== "open") return json({ ok: false, error: "That practice call has ended. Start a new one." });
+      const first = await myCall(s(b.id));
+      if (!first) return json({ ok: false, error: "That practice call has ended. Start a new one." });
       const text = s(b.text).trim().slice(0, 800);
       if (!text) return json({ ok: false, error: "Say something first." });
+      return await spend("reply", first, async (settle) => {
+      const call = await myCall(first.id); // read again now it's our turn: another tab may have answered
+      if (!call || call.status !== "open") return json({ ok: false, error: "That practice call has ended. Start a new one." });
       const turns = call.turns as Turn[];
-      if (turns.length > 60) return json({ ok: false, error: "That's a long call. Finish it to get your score." });
+      if (turns.filter((t) => t.r === "staff").length >= MAX_SAY) return json({ ok: false, error: `That's ${MAX_SAY} replies, the most for one call. Finish it to get your score.` });
       turns.push({ r: "staff", t: text });
       const { data: sc } = await db.from("practice_scenarios").select("*").eq("id", call.scenario_id).maybeSingle();
       if (!sc) return json({ ok: false, error: "This call has been removed. Start another." });
@@ -104,19 +127,23 @@ Deno.serve(async (req) => {
       // The call is framed from the parent's side: the staff member's lines are the user's turns, the parent's are Claude's.
       const msgs = [{ role: "user" as const, content: "(The phone rings and you answer.)" },
         ...turns.map((t) => ({ role: (t.r === "parent" ? "assistant" : "user") as "user" | "assistant", content: t.t }))];
-      const reply = (await ask(parentSystem(sc, s(school?.name), call.level), msgs, "low"))
-        .replace(/\p{Extended_Pictographic}/gu, "").replace(/^\(.*?\)\s*/, "").trim() || "Sorry, you cut out there. What was that?";
+      const reply = (await ask(parentSystem(sc, s(school?.name), call.level), msgs, "low", settle))
+        .replace(/\p{Extended_Pictographic}/gu, "").replace(/^\(.*?\)\s*/, "").trim().slice(0, 1200) || "Sorry, you cut out there. What was that?";
       turns.push({ r: "parent", t: reply });
       await db.from("practice_calls").update({ turns }).eq("id", call.id);
       return json({ ok: true, parent: reply });
+      });
     }
 
     if (b.act === "end") {
-      const call = await myCall(s(b.id));
-      if (!call) return json({ ok: false, error: "That practice call has ended." });
+      const first = await myCall(s(b.id));
+      if (!first) return json({ ok: false, error: "That practice call has ended." });
+      if (first.status === "scored") return json({ ok: true, call: first });
+      if ((first.turns as Turn[]).filter((t) => t.r === "staff").length < 2) return json({ ok: false, error: "Have a bit more of the call first." });
+      return await spend("score", first, async (settle) => {
+      const call = (await myCall(first.id))!;
       if (call.status === "scored") return json({ ok: true, call });
       const turns = call.turns as Turn[];
-      if (turns.filter((t) => t.r === "staff").length < 2) return json({ ok: false, error: "Have a bit more of the call first." });
       const { data: sc } = await db.from("practice_scenarios").select("*").eq("id", call.scenario_id).maybeSingle();
       const { data: w } = call.school_id && sc ? await db.from("practice_wording").select("wording").eq("school_id", call.school_id).eq("scenario_id", sc.id).maybeSingle() : { data: null };
       const input = [
@@ -127,15 +154,17 @@ Deno.serve(async (req) => {
         w?.wording ? `THE SCHOOL'S OWN WORDING FOR THIS CALL:\n${w.wording}` : "",
         `THE CALL AS IT HAPPENED:\n${turns.map((t) => (t.r === "staff" ? "STAFF: " : "PARENT: ") + t.t).join("\n")}`,
       ].filter(Boolean).join("\n\n");
-      const r = JSON.parse(await ask(SCORE_SYSTEM, [{ role: "user", content: input }], "medium", SCORE_SCHEMA)) as Row;
+      const r = JSON.parse(await ask(SCORE_SYSTEM, [{ role: "user", content: input }], "medium", settle, SCORE_SCHEMA)) as Row;
       r.score = Math.max(0, Math.min(100, Math.round(Number(r.score) || 0)));
       const { data: done, error } = await db.from("practice_calls").update({ status: "scored", score: r.score, result: r, scored_at: new Date().toISOString() })
         .eq("id", call.id).select().single();
       if (error) throw new Error(error.message);
       return json({ ok: true, call: done });
+      });
     }
     return json({ ok: false, error: "Unknown action." }, 400);
   } catch (e) {
+    if (e instanceof Limit) return json({ ok: false, limit: true, error: e.message });
     if (e instanceof Anthropic.RateLimitError) return json({ ok: false, error: "Claude is busy. Try again in a minute." });
     if (e instanceof Anthropic.APIError) return json({ ok: false, error: `Claude answered ${e.status}: ${e.message}`.slice(0, 300) });
     if (e instanceof SyntaxError) return json({ ok: false, error: "The score couldn't be read. Press Finish again." });

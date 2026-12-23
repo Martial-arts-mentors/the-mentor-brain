@@ -10,6 +10,11 @@ const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const s = (v: unknown) => String(v ?? "");
 
+// Where Stripe may send people back to: the hub's own addresses only.
+const HOME = "https://hub.martialartsmentors.com/";
+const ORIGINS = ["https://hub.martialartsmentors.com", "https://the-mentor-brain.pages.dev", ...String(Deno.env.get("SITE_ORIGINS") ?? "").split(",").map((x) => x.trim()).filter(Boolean)];
+const okBack = (u: string) => { try { const x = new URL(u); return ORIGINS.includes(x.origin) || /^https:\/\/[a-z0-9-]+\.the-mentor-brain\.pages\.dev$/.test(x.origin); } catch { return false; } };
+
 // A Stripe API call with a form-encoded body (Stripe's own format).
 async function stripe(path: string, params?: Record<string, string>, method = "POST") {
   const key = Deno.env.get("STRIPE_SECRET_KEY")!;
@@ -47,7 +52,7 @@ Deno.serve(async (req) => {
     if (!Deno.env.get("STRIPE_SECRET_KEY")) return json({ ok: false, error: "Stripe isn't connected yet. Add the STRIPE_SECRET_KEY secret in Supabase." });
     const { data: sc } = await db.from("schools").select("id, name").eq("id", school).maybeSingle();
     if (!sc) return json({ ok: false, error: "No such school." });
-    const back = s(b.return_url) || (req.headers.get("origin") ?? "https://hub.martialartsmentors.com") + "/";
+    const back = okBack(s(b.return_url)) ? s(b.return_url) : HOME;
     const { data: subs } = await db.from("subscriptions").select("customer_ref").eq("school_id", school).eq("provider", "stripe").not("customer_ref", "is", null).limit(1);
     const customer = subs?.[0]?.customer_ref as string | undefined;
 

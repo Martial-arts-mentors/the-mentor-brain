@@ -87,6 +87,12 @@ async function load() {
   if (actAs()) S.sp = S.sp.filter(x => x.person_id !== S.me.id).concat({ school_id: S.actAs, person_id: S.me.id, role: 'owner', super: true });
   else if (S.actAs && S.me) { S.actAs = null; sessionStorage.removeItem('mam-act-as'); }
   S.superLog = isSuper() ? await DB.all('super_log', { order: 'at.desc', gte: { at: addDays(today(), -60) } }).catch(() => []) : [];
+  // MAM's private notes sit in tables only MAM can read (0033); the demo keeps them on the row
+  if (isMam() && !DB.demo) { const [cn, sn] = await Promise.all([DB.all('call_notes'), DB.all('school_private')]), byCall = Object.fromEntries(cn.map(n => [n.call_id, n.notes])), bySchool = Object.fromEntries(sn.map(n => [n.school_id, n.notes]));
+    S.calls.forEach(c => { c.notes = byCall[c.id] || ''; }); S.schools.forEach(s => { s.notes = bySchool[s.id] || ''; }); }
+  S.myInvites = isMam() ? [] : await DB.rpc('my_invites', {}).catch(() => []) || [];
+  S.invites = isMam() ? [] : await DB.rpc('team_invites', {}).catch(() => []) || [];
+  [S.offs, S.aiToday] = isSuper() ? await Promise.all([DB.all('off_switches').catch(() => []), DB.all('ai_jobs', { gte: { started_at: new Date(Date.now() - 864e5).toISOString() } }).catch(() => [])]) : [[], []];
   S.pcalls.sort((a, b) => b.created_at.localeCompare(a.created_at));
   S.keys = isMam() ? await DB.all('quiz_keys') : [];
   await loadOS();
@@ -123,6 +129,8 @@ async function loadOS() {
   S.subsAll = DB.demo ? subs : null; // the demo works out every team member's modules here; live, the database does (school_systems_now)
   [S.billProducts, S.billEvents] = isMam() ? await Promise.all([DB.all('billing_products'), DB.all('billing_events', { order: 'received_at.desc', gte: { received_at: addDays(today(), -90) } })]) : [[], []];
   S.osStudents = st.filter(own); S.osSettings = set.filter(r => own(r) || isMam()); S.osEvents = ev.filter(own); S.osCheck = ck.filter(own); S.osFollow = fu.filter(own);
+  // staff who run gradings but can't open the student list get names and belts only (no medical notes)
+  if (!DB.demo) for (const sid of mine) if (can(sid, 'grading') && !can(sid, 'admin_hub') && !can(sid, 'school_os')) S.osStudents = S.osStudents.concat(await DB.rpc('staff_kids', { p_school: sid }).catch(() => []) || []);
 }
 async function cmReload() { [S.cm, S.cmr] = await Promise.all([DB.all('cm_posts'), DB.all('cm_replies')]); draw(); }
 async function refreshOS() { await Promise.all([loadOS(), DB.all('kpi_weekly').then(k => { S.kpis = k.sort((a, b) => b.week_start.localeCompare(a.week_start)); })]); draw(); }
@@ -244,6 +252,12 @@ const PARENT = { recap: 'clients', team: 'clients', cpost: 'mat', setup: 'client
 const ADDON_NAV = [['birthday_party', 'party', 'Birthday parties'], ['holiday_camp', 'camp', 'Holiday camps'], ['private_lessons', 'lessons', 'Private lessons'], ['grading', 'grading', 'Gradings'], ['kids_curriculum', 'kc', 'Kids curriculum']];
 const addonNav = () => ADDON_NAV.filter(([key]) => schoolsOf(S.me.id).some(x => x.s.status !== 'ended' && hasSys(x.s.id, key) && can(x.s.id, key))).map(([, k, t]) => [k, t]);
 const PARENT_SCHOOL = { recap: 'school', team: 'school', cpost: 'mat', fam: 'ahub', setup: 'hub', plans: 'hub', quick: 'hub', tpl: 'os', week: 'school', lesson: 'learn', quiz: 'learn', cert: 'learn', pcall: 'practice' };
+// Passkeys: offered once after an email sign-in, on a device that can hold one. Remembered per device.
+// Passkeys belong to martialartsmentors.com (Supabase > Authentication > Passkeys), so they only work on hub.martialartsmentors.com.
+const canPasskey = () => !DB.demo && 'PublicKeyCredential' in window && /(^|\.)martialartsmentors\.com$/.test(location.hostname);
+const pkSeen = () => { try { return !!localStorage.getItem('mam-passkey'); } catch (e) { return true; } };
+const pkMark = v => { try { localStorage.setItem('mam-passkey', v); } catch (e) {} };
+const pkBar = () => (canPasskey() && !pkSeen() ? `<div class="nudge row between"><span><b>Sign in with Face ID next time.</b> Add a passkey to this device and you won’t need an email to sign in.</span><span class="row"><button class="btn pri" data-act="pk-add">Add a passkey</button><button class="btn" data-act="pk-skip">Not now</button></span></div>` : '');
 function shell(inner) {
   const nav = isMam() ? NAV_MAM.concat(isSuper() ? [['super', 'Super admin']] : []) : [['hub', 'My Hub'], ...(hubSchools('instructor_hub').length ? [['ihub', 'Instructor Hub']] : []), ...(hubSchools('admin_hub').length ? [['ahub', 'Admin Hub']] : []),
     ...addonNav(), ['addons', 'Add-ons'], ['school', 'My school'], ['mat', 'Community'], ...(schoolsOf(S.me.id).some(x => x.s.status !== 'ended' && can(x.s.id, 'numbers')) ? [['nums', 'My numbers']] : []), ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
@@ -273,7 +287,7 @@ function shell(inner) {
     <div class="nav">${nav.map(([k, t]) => `<a href="#${k}" class="${on === k ? 'on' : ''}">${icon(k)}<span>${t}</span>${badge(k) ? `<b class="count" title="${k === 'actions' ? 'Overdue' : k === 'courses' ? 'Asking for access' : isMam() ? 'Open questions' : 'New replies'}">${badge(k)}</b>` : ''}</a>`).join('')}</div>
     <div class="me"><div class="b">${esc(S.me.name)}</div><div class="muted tiny">${esc(MAMROLE[S.me.mam_role] || 'School team')}</div>
       ${DB.demo ? '' : '<button class="link" data-act="sign-out">Sign out</button>'}${installBtn('link install')}</div>
-  </nav><main class="main">${demoBar}${superBar()}${inner}</main></div>`;
+  </nav><main class="main">${demoBar}${superBar()}${pkBar()}${inner}</main></div>`;
 }
 // While a super admin is inside a school: whose screens these are, and the way back.
 function superBar() {
@@ -365,8 +379,8 @@ function vSchool(id) {
           <span class="grow"><span class="t">${esc(fmtD(cl.call_date))}</span><span class="s">${esc((S._p[cl.coach_id] || {}).name || '')}${cl.summary ? ' · ' + esc(cl.summary.split('\n')[0]).slice(0, 110) : ''}</span></span>
           ${cl.recap_status === 'draft' ? pill('Recap to check', 'warn') : cl.recap_status === 'approved' ? pill('Recap shared', 'ok') : ''}${cl.status === 'open' ? pill('Open', 'warn') : pill('Done')}</a>`).join('') || '<div class="empty">No calls yet.</div>'}</div></div>
       <div class="card stack"><div class="row between"><h2>Team</h2><a class="btn sm" href="#team/${id}">What everyone’s doing</a></div><div class="list">${team.map(x => `<div class="item"><span class="grow"><a class="t" href="#team/${id}/${x.p.id}">${esc(x.p.name)}</a><span class="s">${esc(x.p.email)}</span></span>${pill(SROLE[x.role])}
-          <button class="link" data-act="sp-remove" data-school="${id}" data-person="${x.p.id}">Remove</button></div>`).join('') || '<div class="empty">Nobody added yet.</div>'}</div>
-        <div><button class="btn sm" data-act="sp-add" data-id="${id}">Add someone to this school</button></div>
+          ${isSuper() ? `<button class="link" data-act="sp-remove" data-school="${id}" data-person="${x.p.id}">Remove</button>` : ''}</div>`).join('') || '<div class="empty">Nobody added yet.</div>'}</div>
+        ${isSuper() ? `<div><button class="btn sm" data-act="sp-add" data-id="${id}">Add someone to this school</button></div>` : '<p class="muted small">The school’s owner adds their own staff. Only a super admin can add or change an owner.</p>'}
         <h3>In MAM’s GHL</h3>
         ${g ? `<div class="item"><span class="grow"><span class="t">${esc(g.name || g.email || g.id)}</span><span class="s">${esc([g.email, g.phone].filter(Boolean).join(' · '))}</span>
             ${g.tags.length ? `<span class="row tags">${g.tags.slice(0, 8).map(t => pill(t)).join('')}</span>` : ''}</span><button class="link" data-act="ghl-unlink" data-id="${id}">Unlink</button></div>`
@@ -1044,6 +1058,7 @@ const LEVELS = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const scoreCls = n => (n >= 80 ? 'ok' : n >= 60 ? 'platinum' : 'warn');
 const leadsSchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => can(x.s.id, 'manage')).map(x => x.s));
+const recordsSchools = () => (isMam() ? [] : schoolsOf(S.me.id).filter(x => can(x.s.id, 'records')).map(x => x.s));
 const mySchoolIds = () => schoolsOf(S.me.id).map(x => x.s.id);
 function practiceStats(list) {
   const scored = list.filter(c => c.status === 'scored');
@@ -1066,7 +1081,7 @@ function vPractice() {
       ${rows.map(({ s, st }) => `<tr><td><a href="#school/${s.id}">${esc(s.name)}</a></td><td>${st.n}</td><td>${st.avg ?? '–'}</td><td>${st.best ?? '–'}</td><td>${st.last ? esc(ago(st.last)) : '–'}</td></tr>`).join('')}</tbody></table></div></div>`;
   }
   const leads = leadsSchools();
-  if (leads.length) team = leads.map(s => practiceTeam(s.id)).join('');
+  if (recordsSchools().length) team = recordsSchools().map(s => practiceTeam(s.id)).join('');
   const manage = isMam() ? practiceManage(null) : leads.map(s => practiceManage(s.id)).join('');
   return head('Practice', 'Sales Lab call practice with Claude as the parent.') + pick + hist + team + manage;
 }
@@ -1093,9 +1108,9 @@ function scenForm(sc) {
   modal(sc.id ? 'Edit call' : 'Add a call', `<form data-form="scen" data-id="${sc.id || ''}" data-school="${sc.school_id || ''}" class="stack">
     <label>Title<input name="title" required value="${esc(sc.title)}" placeholder="for example: A family wants to cancel"></label>
     <label>What the staff member is told<input name="situation" required value="${esc(sc.situation)}" placeholder="A parent rings to cancel."></label>
-    <label>The parent: who they are and what they really want (only Claude sees this)<textarea name="parent" rows="4" required>${esc(sc.parent || '')}</textarea></label>
+    <label>The parent: who they are and what they really want (only Claude sees this)<textarea name="parent" rows="4" maxlength="2000" required>${esc(sc.parent || '')}</textarea></label>
     <label>The parent’s first line<input name="opener" required value="${esc(sc.opener)}"></label>
-    <label>Checklist, one per line<textarea name="checklist" rows="6">${esc((sc.checklist || []).join('\n'))}</textarea></label>
+    <label>Checklist, one per line<textarea name="checklist" rows="6" maxlength="2000">${esc((sc.checklist || []).join('\n'))}</textarea></label>
     <label class="check"><input type="checkbox" name="published" ${sc.published ? 'checked' : ''}> Published: staff can practise it</label>
     <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`, true);
 }
@@ -1135,13 +1150,14 @@ function vPeople() {
     `<div class="card"><div class="list">${rows || '<div class="empty">Nobody yet.</div>'}</div></div>`;
 }
 function personForm(p = {}) {
-  const self = S.me && p.id === S.me.id;
+  const self = S.me && p.id === S.me.id, boss = !isSuper() && ['owner', 'admin'].includes(p.mam_role); // only a super admin changes MAM owners and admins, and sign-in emails
   modal(p.id ? p.name : 'Add a person', `<form data-form="person" data-id="${p.id || ''}" class="stack">
-    <div class="two"><label>Name<input name="name" required value="${esc(p.name)}"></label><label>Email<input type="email" name="email" required value="${esc(p.email)}"${p.user_id ? ' readonly' : ''}></label></div>
+    <div class="two"><label>Name<input name="name" required value="${esc(p.name)}"></label><label>Email<input type="email" name="email" required value="${esc(p.email)}"${p.user_id || (p.id && !isSuper()) ? ' readonly' : ''}></label></div>
     <label>Mobile<input name="mobile" value="${esc(p.mobile)}"></label>
-    <label>MAM role<select name="mam_role"${self ? ' disabled' : ''}><option value="">Not MAM staff</option>${opts(MAMROLE, p.mam_role || '')}</select></label>
-    ${p.id && !self ? `<label class="check"><input type="checkbox" name="active"${p.active ? ' checked' : ''}> Can sign in</label>` : ''}
+    <label>MAM role<select name="mam_role"${self || boss ? ' disabled' : ''}><option value="">Not MAM staff</option>${opts(isSuper() || self || boss ? MAMROLE : { coach: MAMROLE.coach }, p.mam_role || '')}</select></label>
+    ${p.id && !self && !boss ? `<label class="check"><input type="checkbox" name="active"${p.active ? ' checked' : ''}> Can sign in</label>` : ''}
     ${p.id && !self && isSuper() ? `<label class="check"><input type="checkbox" name="super"${p.super ? ' checked' : ''}> Super admin: can open every school as its owner (MAM owners only)</label>` : ''}
+    ${boss && !self ? '<p class="muted small">Only a super admin can change a MAM owner or admin’s role, or turn them off.</p>' : ''}
     ${self ? '<p class="muted small">You can’t change your own role or turn yourself off.</p>' : ''}
     <div class="row"><button class="btn pri" type="submit">Save</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`);
 }
@@ -1836,9 +1852,10 @@ function guideBody(sid, k) {
   if (k === 'team') { const staff = teamOf(sid);
     return `<div class="stack"><div class="list">${staff.map(x => { const msg = inviteText(sid, x.p), me = x.p.id === S.me.id; return `<div class="item"><span class="grow"><span class="t">${esc(x.p.name)}${me ? ' (you)' : ''}</span><span class="s">${esc(roleLabel(x))} · ${esc(x.p.email)}${x.p.user_id || me ? '' : ' · not signed in yet'}</span></span>
         ${me ? '' : `${x.p.mobile ? `<a class="btn sm" href="sms:${esc(x.p.mobile.replace(/[^\d+]/g, ''))}?&body=${encodeURIComponent(msg)}">Text invite</a>` : ''}<a class="btn sm" href="mailto:${esc(x.p.email)}?subject=${encodeURIComponent('You’re on the team at ' + brandOf(sid))}&body=${encodeURIComponent(msg)}">Email invite</a>
-        ${x.role !== 'owner' && permBoss(sid) ? `<button class="btn sm" data-act="access-edit" data-school="${sid}" data-person="${x.p.id}">Change access</button>` : ''}${x.role !== 'owner' ? `<button class="link" data-act="staff-remove" data-school="${sid}" data-person="${x.p.id}">Take off</button>` : ''}`}</div>`; }).join('')}</div>
-      <form data-form="staff" data-id="${sid}" class="stack gadd"><b>Add someone</b><div class="two"><label>Name<input name="name" required></label><label>Role<select name="role">${opts({ instructor: 'Instructor', desk: 'Front desk', admin: 'Admin (can change everything)', ...(permBoss(sid) ? Object.fromEntries(rolesOf(sid).map(r => ['role:' + r.id, r.name])) : {}) }, 'instructor')}</select></label></div>
-        <div class="two"><label>Email (they sign in with it)<input name="email" type="email" required></label><label>Mobile (for a text invite)<input name="mobile" type="tel"></label></div><div><button class="btn" type="submit">Add to the team</button></div></form>
+        ${x.role !== 'owner' && permBoss(sid) ? `<button class="btn sm" data-act="access-edit" data-school="${sid}" data-person="${x.p.id}">Change access</button>` : ''}${x.role !== 'owner' && canTeam(sid) ? `<button class="link" data-act="staff-remove" data-school="${sid}" data-person="${x.p.id}">Take off</button>` : ''}`}</div>`; }).join('')}</div>
+      ${S.invites.filter(i => i.school_id === sid).map(i => `<div class="item"><span class="grow"><span class="t">${esc(i.name)}</span><span class="s">${esc(i.email)} · asked ${esc(fmtShort(i.created_at.slice(0, 10)))}, hasn’t answered yet</span></span><button class="link" data-act="invite-cancel" data-id="${i.id}">Cancel</button></div>`).join('')}
+      ${canTeam(sid) && !Object.keys(giveRoles(sid)).length ? '<p class="muted small">You can only give access you have yourself, so ask the owner to add people.</p>' : canTeam(sid) ? `<form data-form="staff" data-id="${sid}" class="stack gadd"><b>Add someone</b><div class="two"><label>Name<input name="name" required></label><label>Role<select name="role">${opts(giveRoles(sid), 'instructor')}</select></label></div>
+        <div class="two"><label>Email (they sign in with it)<input name="email" type="email" required></label><label>Mobile (for a text invite)<input name="mobile" type="tel"></label></div><div><button class="btn" type="submit">Add to the team</button></div></form>` : '<p class="muted small">The school’s owner adds their own team.</p>'}
       <div class="row"><button class="btn pri" data-act="guide-skip" data-k="team">${staff.length > 1 ? 'Done, carry on' : 'Do this later'}</button></div></div>`; }
   if (k === 'hubs') return `<div class="stack">${Object.keys(QUICK).filter(x => hasSys(sid, x)).map(x => `<div class="item"><span class="grow"><span class="t">${esc(sysName(x))}</span><span class="s">${esc(QUICK[x].what.split('. ')[0])}.</span></span>
       ${quickDone(sid, x) ? pill('Set up', 'ok') : `<button class="btn sm pri" data-act="quick-all" data-school="${sid}" data-k="${x}" data-guide="1">Use MAM’s defaults</button><a class="btn sm" href="#quick/${sid}/${x}">Choose myself</a>`}</div>`).join('')}
@@ -1891,11 +1908,12 @@ document.addEventListener('change', async e => {
   const file = el.files && el.files[0], f = el.closest('form'); if (!file || !f) return;
   try {
     if (!/^image\/(png|jpeg|webp)$/.test(file.type)) throw new Error('Use a PNG or JPG picture.');
-    const img = await createImageBitmap(file), k = Math.min(1, 512 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
-    cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
-    if (blob.size > 1048576) throw new Error('That picture is too big. Try a smaller one.');
-    const url = await DB.upload('logos', `${f.dataset.id}/logo-${Date.now()}.png`, blob);
+    const img = await createImageBitmap(file); let blob;
+    for (const most of [512, 384, 256, 160]) { const k = Math.min(1, most / Math.max(img.width, img.height)), cv = document.createElement('canvas'); // smaller until it's under 300 KB
+      cv.width = Math.max(1, Math.round(img.width * k)); cv.height = Math.max(1, Math.round(img.height * k)); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      blob = await new Promise(r => cv.toBlob(r, 'image/png')); if (blob.size <= 307200) break; }
+    if (blob.size > 307200) throw new Error('That picture is too big. Try a smaller one.');
+    const url = await DB.logo(f.dataset.id, blob);
     f.elements.logo_url.value = url; f.querySelector('[data-logo-pic]').innerHTML = `<img src="${esc(url)}" alt="">`; toast('Logo added. Save to keep it.');
   } catch (err) { toast(err.message || 'Couldn’t add the logo'); }
 });
@@ -2023,7 +2041,12 @@ function teamTab(sid) {
       ${boss ? `<button class="btn sm" data-act="role-edit" data-school="${sid}" data-id="${r.id}">Edit</button>` : ''}</div>`).join('')}</div></div>`;
 }
 // Who may change permissions: the school's owner, or MAM's owners and admins. The database checks the same (perm_owner).
-const permBoss = sid => isMamAdmin() || schoolRole(sid) === 'owner';
+const permBoss = sid => isSuper() || schoolRole(sid) === 'owner';
+// Who can put people on a school's team: its own owner and admins, or the super admin. Not other MAM staff.
+// The roles this person can give: nobody gives more than they have (the database checks too).
+const giveRoles = sid => { const x = S.sp.find(y => y.school_id === sid && y.person_id === S.me.id), mine = isSuper() || !x ? null : permsOfRow(x), ok = ps => !mine || (ps && ps.every(p => mine.includes(p)));
+  return Object.fromEntries([['instructor', 'Instructor'], ['desk', 'Front desk'], ['admin', 'Admin (can change everything)']].filter(([r]) => ok(permsOfRow({ role: r }))).concat(rolesOf(sid).filter(r => ok(r.perms)).map(r => ['role:' + r.id, r.name]))); };
+const canTeam = sid => isSuper() || ['owner', 'admin'].includes(schoolRole(sid));
 function permSum(x) {
   const p = permsOfRow(x); if (!p) return 'Everything';
   const areas = PERMS[0][1].filter(([k]) => p.includes(k)).length, mg = PERMS[1][1].filter(([k]) => p.includes(k)).map(x => x[1]);
@@ -2145,6 +2168,10 @@ const HUB_ACT = {
   'guide-open': el => { S.guideOpen = S.guideOpen === el.dataset.k && !el.dataset.school ? null : el.dataset.k; if (el.dataset.school) go('setup/' + el.dataset.school); else draw(); },
   'guide-skip': el => { const sid = (location.hash.split('/')[1] || ''); (S.guideLater = S.guideLater || new Set()).add(el.dataset.k); S.guideOpen = guideNext(sid, el.dataset.k); draw(); window.scrollTo(0, 0); toast('Left for later. It stays on the list.'); },
   'guide-belts': () => { document.querySelectorAll('.se-rows[data-key=programs] [data-c=belts]').forEach(t => { if (!t.value.trim()) t.value = BELTS.join('\n'); }); },
+  'invite-cancel': el => busy(el, async () => { await DB.rpc('hub_cancel_invite', { p_invite: el.dataset.id }); await refresh(); toast('Cancelled'); }),
+  'invite-answer': el => busy(el, async () => { const yes = el.dataset.v === 'yes'; await DB.rpc('hub_answer_invite', { p_invite: el.dataset.id, p_yes: yes }); await refresh(); toast(yes ? 'You’re on the team' : 'Thanks. We’ve told them no'); }),
+  'off-switch': el => busy(el, async () => { const off = el.dataset.v === 'off'; if (off && !confirm(`Turn off ${OFFS[el.dataset.id][0].toLowerCase()} for everyone now?`)) return;
+    await DB.update('off_switches', { key: el.dataset.id }, { off }); await refresh(); toast(off ? 'Turned off' : 'Turned on'); }),
   'staff-remove': el => busy(el, async () => { if (!confirm('Take them off the team? Their training record stays.')) return; await DB.rpc('hub_remove_staff', { p_school: el.dataset.school, p_person: el.dataset.person }); await refresh(); }),
   'starter-load': el => busy(el, async () => { await loadStarter(); await refresh(); toast('Starter drafts added. Check them, then publish.'); })
 };
@@ -2173,9 +2200,8 @@ async function loadStarter() {
 const HUB_FORMS = {
   guide: saveGuide,
   async staff(f, d) { const rid = String(d.role || '').startsWith('role:') ? d.role.slice(5) : null;
-    const pid = await DB.rpc('hub_add_staff', { p_school: f.dataset.id, p_name: d.name, p_email: d.email, p_mobile: d.mobile || '', p_role: rid ? 'instructor' : d.role });
-    if (rid && pid) await DB.rpc('hub_set_access', { p_school: f.dataset.id, p_person: pid, p_role: null, p_role_id: rid, p_perms: null });
-    await refresh(); toast(d.name + ' added'); },
+    const pid = await DB.rpc('hub_add_staff', { p_school: f.dataset.id, p_name: d.name, p_email: d.email, p_mobile: d.mobile || '', p_role: rid ? 'instructor' : d.role, p_role_id: rid });
+    await refresh(); toast(pid ? d.name + ' added' : `${d.name} already uses MAM Hub, so they’ll be asked to join when they next open it`); },
   async item(f, d) {
     const k = f.dataset.k, fields = k === 'lesson' ? { week: Number(d.week) || null, focus: d.focus, warmup: d.warmup, drills: d.drills, game: d.game } : k === 'script' ? { channel: d.channel } : {};
     const row = { section: d.section || '', title: d.title, body: d.body || '', fields, sort: Number(d.sort) || 0 };
@@ -2200,10 +2226,10 @@ const HUB_FORMS = {
   async sys(f, d) { await DB.update('hub_systems', { key: f.dataset.id }, { name: d.name, blurb: d.blurb || '', tier: d.tier, program_key: d.program_key || null, in_platinum: !!d.in_platinum, active: !!d.active,
     price_month: d.price_month === '' ? null : Math.max(0, Number(d.price_month)), price_setup: d.price_setup === '' ? null : Math.max(0, Number(d.price_setup)) }); close(); await refresh(); toast('Saved'); },
   async signup(f, d) {
-    const r = await DB.fn('mb-signup', d);
+    const r = await DB.fn('mb-signup', { ...d, check: d['cf-turnstile-response'] });
     if (r && r.ok === false) throw new Error(r.error || 'That didn’t work.');
     await DB.auth.link(d.email.toLowerCase());
-    authScreen(r && r.existing ? 'You already have an account. Check your email for a sign-in link.' : 'Your school is set up. Check your email for the sign-in link to start your free trial.');
+    authScreen('Check your email for a link. Opening it sets up your school and starts your free trial. If nothing comes in a few minutes, you may already have an account under another email: try signing in with that one.');
   }
 };
 
@@ -2265,7 +2291,7 @@ function vQuick(sid, key) {
 async function quickApply(sid, key, d, guide) {
   const q = QUICK[key], said = [];
   for (const k of q.kinds) if (d['adopt_' + k] && newTemplates(sid, k).length) { const n = await DB.rpc('hub_adopt', { p_school: sid, p_kind: k }); said.push(`${n} ${KINDNAME[k]}`); }
-  if (d.name && d.email) { await DB.rpc('hub_add_staff', { p_school: sid, p_name: d.name, p_email: d.email, p_mobile: d.mobile || '', p_role: d.role || q.role }); said.push(d.name + ' added'); }
+  if (d.name && d.email) { await DB.rpc('hub_add_staff', { p_school: sid, p_name: d.name, p_email: d.email, p_mobile: d.mobile || '', p_role: d.role || q.role, p_role_id: null }).then(pid => said.push(d.name + (pid ? ' added' : ' asked to join'))); }
   for (const [m] of metricsOf(q.hub)) {
     if (!(('t_' + m) in d)) continue;
     const had = targetOf(sid, q.hub, m), t = String(d['t_' + m]).trim();
@@ -2330,6 +2356,7 @@ async function loadDesk() {
   const mine = new Set(mySchoolIds());
   const T = [...DESK_TABLES, ...MH_TABLES, 'bp_bookings', 'hc_camps', 'hc_bookings', 'pl_teachers', 'pl_lessons', 'gr_events', 'gr_entries', 'kc_setup', 'kc_plans', 'pay_accounts'], got = await Promise.all(T.map(t => DB.all(t).catch(() => [])));
   T.forEach((t, i) => { S[t] = got[i].filter(r => mine.has(r.school_id)); });
+  if (!DB.demo) for (const sid of mine) if (!can(sid, 'admin_hub') && can(sid, 'instructor_hub')) S.fd_trials = S.fd_trials.concat(await DB.rpc('staff_trials', { p_school: sid }).catch(() => []) || []);
   S.kc_library = [...mine].some(sid => hasSys(sid, 'kids_curriculum')) ? (await DB.all('kc_library').catch(() => [])).filter(x => x.published) : [];
   // what the database's policies do, for the demo: staff see their own records and the incidents they reported; leads see all
   if (DB.demo) {
@@ -2536,7 +2563,7 @@ function joinPage(D) {
     !c.billing_link && 'Add your billing provider’s sign-up page (Settings) so families can set up payment straight after signing.'].filter(Boolean);
   return `<div class="hf"><section class="hf-step"><div class="row between"><h3>${on ? 'Your joining form is open' : 'Your joining form is closed'}</h3><span class="fr-tag ${on ? 'ok' : ''}">${on ? 'Open' : 'Closed'}</span></div>
       <p class="muted small">Families fill in their details, their students, health notes and emergency contact, choose a membership, then read and sign your terms. Nothing about their card or bank is taken here.</p>
-      ${on ? `<label>Link for your website, socials or a text<input readonly value="${esc(joinLink(c.join_key, false, sid))}" onclick="this.select()"></label>
+      ${on ? `<label>Link for your website, socials or a text<input readonly value="${esc(joinLink(c.join_key, false, sid))}" data-pick></label>
         <div class="row"><button type="button" class="btn pri" data-act="copy" data-text="${esc(joinLink(c.join_key, false, sid))}">Copy the link</button>
           <a class="btn" href="${esc(joinLink(c.join_key, true, sid))}" target="_blank" rel="noopener">Open on this tablet</a>
           <a class="btn" href="${esc(joinLink(c.join_key, false, sid))}" target="_blank" rel="noopener">See what families see</a></div>
@@ -3157,7 +3184,7 @@ function ihToday(sid) {
   const tile = (attrs, t, s, h) => `<button type="button" class="ih-tile" ${attrs}><span class="ih-ti" style="--h:${h}">${t[0]}</span><span><b>${t}</b><small>${s}</small></span></button>`;
   return `<div class="ih-grid"><div class="ih-col">
       <section class="ih-card"><div class="ih-k">Today’s classes · ${esc(dn)}</div>${cls.length ? cls.map(x => `<div class="ih-li"><b>${esc(timeLabel(new Date(`${d}T${x.time}`)))}</b><span>${esc(x.name)}${x.cap ? ` <small class="muted">· ${x.cap} places</small>` : ''}</span></div>`).join('') : '<p class="muted">No classes on the timetable today.</p>'}
-        ${tt.length ? `<div class="ih-k gap-top">Trials in class today</div>${tt.map(t => `<div class="ih-li"><b>${esc(timeLabel(t.at))}</b><span>${esc(kidName(t.student_id))}${t.class_label ? ' · ' + esc(t.class_label) : ''}${(famOf(t.family_id) || {}).factfind?.instructor ? ` <small class="muted">· ${esc(famOf(t.family_id).factfind.instructor)}</small>` : ''}</span></div>`).join('')}` : ''}</section>
+        ${tt.length ? `<div class="ih-k gap-top">Trials in class today</div>${tt.map(t => `<div class="ih-li"><b>${esc(timeLabel(t.at))}</b><span>${esc(kidName(t.student_id) || t.student_name || '')}${t.class_label ? ' · ' + esc(t.class_label) : ''}${(famOf(t.family_id) || {}).factfind?.instructor ? ` <small class="muted">· ${esc(famOf(t.family_id).factfind.instructor)}</small>` : ''}</span></div>`).join('')}` : ''}</section>
       <section class="ih-card ih-huddle"><div class="ih-k">Today’s huddle · 10 minutes</div><ol><li>One win from your last class.</li><li>One thing you’re working on as an instructor.</li><li>How will we show <b>${esc(theme)}</b> on the mat today?</li></ol></section></div>
     <div class="ih-col"><section class="ih-card"><div class="ih-k">Quick</div><div class="ih-tiles">${tile('data-act="hub-tab" data-tk="ihubTab" data-v="lessons"', 'Lesson plans', 'What to teach today', 85)}${tile('data-act="hub-tab" data-tk="ihubTab" data-v="curriculum"', 'Curriculum', 'Moves for each belt', 150)}
         ${tile(`data-act="inc-new" data-school="${sid}"`, 'Report an incident', 'Injury, behaviour or a concern', 0)}${tile('data-act="hub-tab" data-tk="ihubTab" data-v="training"', 'My training', 'Courses and sign-offs', 210)}</div></section>
@@ -3785,7 +3812,7 @@ function partyPage(sid) {
     !c.slots.length && 'Add the times you run parties in Settings.'].filter(Boolean);
   return `<section class="card stack"><div class="row between"><h2>${c.on ? 'Your booking page is open' : 'Your booking page is closed'}</h2><span class="fr-tag ${c.on ? 'ok' : ''}">${c.on ? 'Open' : 'Closed'}</span></div>
     <p class="muted small">Families pick a package and a free time, tell you about the birthday child and agree to your party rules. It comes in here as a request. Then they go to your payment page for the deposit. Nothing about their card is taken here.</p>
-    ${slugOf(sid) ? `<label>Link for your website, socials or a text<input readonly value="${esc(link)}" onclick="this.select()"></label>
+    ${slugOf(sid) ? `<label>Link for your website, socials or a text<input readonly value="${esc(link)}" data-pick></label>
       <div class="row"><button type="button" class="btn pri" data-act="copy" data-text="${esc(link)}">Copy the link</button><a class="btn" href="${esc(link)}" target="_blank" rel="noopener">See what families see</a></div>` : ''}
     <p class="muted small">${free} free time${free === 1 ? '' : 's'} in the next ${c.weeks_ahead} weeks.</p>
     ${lead ? `<div class="row"><button type="button" class="btn${c.on ? '' : ' pri'}" data-act="party-onoff" data-school="${sid}">${c.on ? 'Close the booking page' : 'Open the booking page'}</button></div>` : '<p class="muted small">The owner or an admin opens and closes it.</p>'}
@@ -3895,8 +3922,7 @@ Object.assign(HUB_FORMS, {
     const row = { staff_notes: d.staff_notes || null }; if (f.elements.staff || f.querySelector('[name=ck0]')) Object.assign(row, { checklist: ch, staff_ids: [...f.querySelectorAll('[name=staff]:checked')].map(x => x.value) });
     await DB.update('bp_bookings', { id: b.id }, row); await refresh(); toast('Saved'); },
   'party-guest': async (f, d) => { const b = S.bp_bookings.find(x => x.id === f.dataset.id);
-    try { await DB.insert('os_students', { school_id: b.school_id, name: d.name, parent_name: d.parent || null, phone: d.phone, email: d.email || null, source: 'Birthday party', status: 'lead' }); }
-    catch (e) { throw new Error(/row-level|policy|permission/i.test(String(e.message || e)) ? 'Your school needs the Admin Hub or School OS to keep an enquiry list.' : (e.message || String(e))); }
+    await DB.rpc('party_lead', { p_school: b.school_id, p_name: d.name, p_parent: d.parent || '', p_phone: d.phone || '', p_email: d.email || '' });
     f.reset(); await refresh(); toast(`${d.name} added as an enquiry`); },
   'party-add': async (f, d) => { const sid = f.dataset.id, c = partyCfg(sid), p = c.packages[Number(d.pkg)] || c.packages[0];
     const [date, time] = d.slot ? d.slot.split(' ') : [d.date, d.time]; if (!date || !/^\d{1,2}:\d{2}$/.test(time || '')) throw new Error('Pick a free time, or type a date and start time.');
@@ -4470,8 +4496,9 @@ function grMsg(x, kind) {
 // Printing: a page of its own, with the school's name and logo (never MAM's).
 function grPrint(title, css, body) {
   const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups to print.');
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font-family:system-ui,sans-serif;color:#111;margin:0}${css}</style></head><body>${body}<script>window.onload=()=>setTimeout(()=>window.print(),200)<\/script></body></html>`);
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font-family:system-ui,sans-serif;color:#111;margin:0}${css}</style></head><body>${body}</body></html>`);
   w.document.close();
+  const go = () => setTimeout(() => w.print(), 200); if (w.document.readyState === 'complete') go(); else w.addEventListener('load', go);
 }
 function grCerts(eid) {
   const e = S.gr_events.find(v => v.id === eid), sid = e.school_id, st = setupOf(sid) || {}, xs = grEntries(eid).filter(x => x.result === 'pass');
@@ -4532,7 +4559,7 @@ Object.assign(HUB_ACT, {
   'gr-archive': el => busy(el, async () => { if (!confirm('Archive this grading?')) return; await DB.update('gr_events', { id: el.dataset.id }, { archived: true }); S.grOpen = null; await refresh(); toast('Archived'); }),
   'gr-finish': el => busy(el, async () => { const e = S.gr_events.find(v => v.id === el.dataset.id), up = grEntries(e.id).filter(x => x.result === 'pass' && !x.belt_done);
     if (!confirm(up.length ? `Move ${plural(up.length, 'student')} up to their new belt and finish the grading?` : 'Finish the grading?')) return;
-    for (const x of up) { if (x.student_id) await DB.update('os_students', { id: x.student_id }, { rank: x.to_belt }); await DB.update('gr_entries', { id: x.id }, { belt_done: true }); }
+    for (const x of up) await DB.rpc('grade_up', { p_entry: x.id });
     await DB.update('gr_events', { id: e.id }, { status: 'done', done_at: new Date().toISOString() }); await refresh(); toast(up.length ? `${plural(up.length, 'student')} moved up` : 'Finished'); })
 });
 Object.assign(HUB_FORMS, {
@@ -4867,6 +4894,8 @@ function stripeCard(sid) {
       <div><dt>Card payments</dt><dd>${a.card_on ? 'On' : 'Off'}</dd></div><div><dt>Linked</dt><dd>${esc(fmtD(String(a.connected_at || '').slice(0, 10)) || '–')}</dd></div></dl>
     <p class="muted small">${a.card_on ? `Families see a “Pay by card” button on their ${what}. Paid bookings are marked paid here by themselves.` : 'Card payments are off: families use the payment pages you set in each add-on instead.'}</p>
     ${canPay ? `<div class="row"><button class="btn${a.card_on ? '' : ' pri'}" data-act="pay-card" data-school="${sid}" data-on="${a.card_on ? '' : '1'}">${a.card_on ? 'Turn card payments off' : 'Turn card payments on'}</button><a class="btn" href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Open Stripe</a><button class="btn" data-act="pay-status" data-school="${sid}">Check again</button></div>` : ''}`;
+  const extra = (S.pay_sessions || []).filter(x => x.school_id === sid && x.extra);
+  if (extra.length) body = `<p class="note"><b>Paid twice.</b> ${extra.length === 1 ? 'A booking was' : extra.length + ' bookings were'} already paid when a card payment came in (${esc(extra.map(x => '$' + (x.amount_cents / 100).toFixed(2) + ' on ' + fmtD(String(x.paid_at || x.created_at).slice(0, 10))).join(', '))}). Refund the extra one in Stripe.</p>` + body;
   return `<div class="card stack"><div class="row between"><h2>Card payments (Stripe)</h2>${a ? pill(a.charges_enabled ? (a.card_on ? 'Taking payments' : 'Linked') : 'Not finished', a.charges_enabled && a.card_on ? 'ok' : '') : pill('Not linked')}</div>${body}</div>`;
 }
 async function payReload() { S.pay_accounts = (await DB.all('pay_accounts').catch(() => [])).filter(a => isMam() || mySchoolIds().includes(a.school_id)); draw(); }
@@ -4886,7 +4915,8 @@ async function payAfterLoad() {
       await payReload(); const a = payAcct(saved.school); toast(a && a.charges_enabled ? 'Stripe is linked. Turn card payments on when you’re ready.' : back === 'again' ? 'That link ran out. Tap “Finish on Stripe” to carry on.' : 'Stripe still needs a few details. Tap “Finish on Stripe” to carry on.'); } }
   let paid = 0;
   for (const a of (S.pay_accounts || []).filter(a => a.charges_enabled && can(a.school_id, 'payments'))) { try { const r = await DB.fn('mb-stripe', { act: 'sync', school: a.school_id }); paid += (r && r.paid) || 0; } catch (_) {} }
-  if (paid) await refresh();
+  if ((S.pay_accounts || []).length) S.pay_sessions = await DB.all('pay_sessions').catch(() => []);
+  if (paid) await refresh(); else if ((S.pay_sessions || []).some(x => x.extra)) draw();
 }
 
 // ---------- add-ons: every module a school can add, in one place ----------
@@ -4920,6 +4950,10 @@ function vAddons(arg) {
 }
 
 // ---------- draw ----------
+// A school has asked this person to join its team: nothing is shared with the school until they say yes.
+const invitesBar = () => (S.myInvites || []).map(i => `<div class="card stack" role="status"><h2>${esc(i.school)} has asked you to join their team</h2>
+  <p>As ${esc(i.role_name || SROLE[i.role] || i.role)}${i.invited_by ? `, from ${esc(i.invited_by)}` : ''}. If you say yes, the school sees your name, email, mobile and course results.</p>
+  <div class="row"><button class="btn pri" data-act="invite-answer" data-v="yes" data-id="${i.id}">Join ${esc(i.school)}</button><button class="btn" data-act="invite-answer" data-v="no" data-id="${i.id}">No thanks</button></div></div>`).join('');
 function draw() {
   const [want, arg, arg2] = location.hash.slice(1).split('/');
   const views = isMam() ? { clients: vClients, dash: vDash, mat: () => vMat(arg), cpost: () => vCPost(arg), actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, addons: () => vAddons(arg), school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2), recap: () => vRecap(arg), team: () => vTeamAct(arg, arg2) }
@@ -4937,7 +4971,7 @@ function draw() {
   if ((S.view === 'mat' || S.view === 'cpost') && S.me) { try { localStorage.setItem(cmSeenKey(), new Date().toISOString()); } catch (_) {} }
   const lg = $('#rpLog'); if (lg) lg.scrollTop = lg.scrollHeight;
   const scroll = window.scrollY;
-  $('#app').innerHTML = shell(views[S.view]());
+  $('#app').innerHTML = shell(invitesBar() + views[S.view]());
   document.querySelectorAll('form[data-live]').forEach(deskLive);
   if (S.view === S._lastView && S.arg === arg + '/' + arg2) window.scrollTo(0, scroll);
   S._lastView = S.view; S.arg = arg + '/' + arg2;
@@ -5161,6 +5195,16 @@ const ACT = {
   },
   more: () => { const sh = $('.shell'); const open = sh.classList.toggle('more-open'); const b = $('.mbar [data-act=more]'); if (b) b.setAttribute('aria-expanded', open); },
   'sign-out': async () => { await DB.auth.out(); location.hash = ''; location.reload(); },
+  'pk-in': el => busy(el, async () => {
+    try { await DB.auth.passkeyIn(); } catch (e) { throw new Error(/cancel|abort|not ?allowed/i.test(e.message) ? 'Passkey sign-in was cancelled.' : 'No passkey for MAM Hub on this device yet. Sign in with an email code, then add one.'); }
+    pkMark('used'); // signed in with one, so there is one: don't offer to add another (the installed app doesn't share Safari's storage)
+    if (!S.me) boot(); else draw();
+  }),
+  'pk-add': el => busy(el, async () => {
+    try { await DB.auth.passkeyAdd(); } catch (e) { throw new Error(/cancel|abort|not ?allowed/i.test(e.message) ? 'Cancelled: no passkey was added.' : 'The passkey couldn’t be added: ' + e.message); }
+    pkMark('added'); draw(); toast('Passkey added. Next time, tap “Sign in with a passkey”.');
+  }),
+  'pk-skip': () => { pkMark('skipped'); draw(); },
   'demo-reset': async () => { DB.reset(); await boot(); toast('Demo reset'); },
   filter: el => { S.filter = el.dataset.v; draw(); },
   'act-filter': el => { S.actFilter = el.dataset.v; draw(); },
@@ -5387,7 +5431,8 @@ const FORMS = {
   async person(f, d) {
     const row = { name: d.name, email: d.email.toLowerCase(), mobile: d.mobile || null };
     const self = S.me && f.dataset.id === S.me.id;
-    if (!self) { row.mam_role = d.mam_role || null; if (f.dataset.id) row.active = !!d.active; }
+    const boss = !isSuper() && ['owner', 'admin'].includes((S._p[f.dataset.id] || {}).mam_role);
+    if (!self && !boss) { row.mam_role = d.mam_role || null; if (f.dataset.id) row.active = !!d.active; }
     if (!self && f.dataset.id && isSuper()) { row.super = !!d.super; if (row.super && row.mam_role !== 'owner') throw new Error('Only a MAM owner can be a super admin. Set their MAM role to Owner first.'); }
     if (f.dataset.id) await DB.update('people', { id: f.dataset.id }, row); else await DB.insert('people', row);
     close(); await refresh(); toast('Saved');
@@ -5618,6 +5663,15 @@ ACT['act-end'] = () => superLeave(actAs());
 ACT['act-as'] = el => superEnter(el.dataset.id);
 const SUPER_TBL = { fd_families: 'Family', fd_trials: 'Trial', fd_enrolments: 'Enrolment', fd_holds: 'Hold', fd_cancels: 'Cancellation', fd_contacts: 'Contact note', os_students: 'Student',
   hub_config: 'Hub settings', school_setup: 'School setup', hub_items: 'Hub content', schools: 'School', people: 'Person', school_people: 'School team', ih_staff: 'Staff record', ih_curriculum: 'Curriculum', ih_incidents: 'Incident', ih_audits: 'Class audit' };
+const OFFS = { ai: ['All AI', 'Practice calls and call summaries'], practice: ['Practice calls', 'Staff practising with Claude as the parent'], signup: ['New school sign-ups', 'The free trial form on the sign-in page'], emails: ['Sign-in emails', 'You can still get your own'] };
+function limitsCard() {
+  if (!(S.offs || []).length) return '';
+  const day = r => new Date(r.started_at).toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' }), now = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
+  const jobs = S.aiToday.filter(r => day(r) === now), spent = jobs.reduce((n, r) => n + Number(r.cost ?? r.hold), 0);
+  return `<div class="card stack gap-top"><h2>Spending and off switches</h2><p>Claude today: <b>US$${spent.toFixed(2)}</b> of US$20, from ${plural(jobs.length, 'request')}.</p>
+    <div class="list">${Object.entries(OFFS).map(([k, [t, s]]) => { const off = (S.offs.find(x => x.key === k) || {}).off; return `<div class="item"><span class="grow"><span class="t">${t}</span><span class="s">${s}</span></span>${pill(off ? 'Off' : 'On', off ? 'err' : 'ok')}
+      <button class="btn sm" data-act="off-switch" data-id="${k}" data-v="${off ? 'on' : 'off'}" aria-label="Turn ${off ? 'on' : 'off'}: ${t}">Turn ${off ? 'on' : 'off'}</button></div>`; }).join('')}</div></div>`;
+}
 function vSuper() {
   const q = (S.superQ || '').toLowerCase(), list = S.schools.filter(s => !q || (s.name + ' ' + (s.city || '')).toLowerCase().includes(q));
   const supers = S.people.filter(p => p.super && p.active);
@@ -5628,6 +5682,7 @@ function vSuper() {
   return head('Super admin', 'Open any school as its owner to see and change everything in it: its hubs, families, students, forms and settings. You can also edit everything on the MAM side.') +
     `<div class="card stack"><div class="row between"><h2>Schools</h2><input type="search" placeholder="Find a school" value="${esc(S.superQ || '')}" data-live-q="superQ" style="max-width:260px"></div>
       <div class="list">${rows || '<div class="empty">No schools match.</div>'}</div></div>
+    ${limitsCard()}
     <div class="card stack gap-top"><h2>What stays locked</h2><ul class="reasons"><li>Signed forms and what families sent can’t be changed, even by you.</li><li>Nothing is deleted: archive instead.</li><li>Every change a super admin makes is logged below, and MAM’s team can see the log.</li><li>Families’ details are private to their school. Look only when there’s a reason, and let the school know.</li></ul>
       <p class="muted small">Super admins: ${esc(supers.map(p => p.name).join(', ') || '–')}. Give or take it away under People.</p></div>
     <div class="card stack gap-top"><h2>Super admin changes (last 60 days)</h2>${log ? `<div class="scroll"><table class="nums"><thead><tr><th>When</th><th>Who</th><th>School</th><th>What</th><th>Fields</th></tr></thead><tbody>${log}</tbody></table></div>` : '<p class="muted">Nothing changed yet.</p>'}</div>`;
@@ -5755,9 +5810,11 @@ document.addEventListener('submit', async e => {
   const f = e.target.closest('form[data-form]'); if (!f) return;
   e.preventDefault();
   if (f.dataset.form === 'signin') return signIn(f);
+  if (f.dataset.form === 'signcode') return signCode(f);
   const btn = f.querySelector('[type=submit]');
   await busy(btn, () => FORMS[f.dataset.form](f, formData(f)));
 });
+document.addEventListener('click', e => { if (e.target.matches && e.target.matches('[data-pick]')) e.target.select(); }); // tap a link box to select it all
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { close(); const sh = $('.shell.more-open'); if (sh) ACT.more(); }
   if (e.key === 'Enter' && !e.shiftKey && e.target.matches('form[data-form=p-say] textarea')) { e.preventDefault(); e.target.form.requestSubmit(); }
@@ -5774,8 +5831,9 @@ function authScreen(msg = '') {
   $('#app').innerHTML = `<div class="auth"><div class="card stack auth-card">
     <div class="logo"><img src="img/mam-logo.png" alt=""><div><b>MAM Hub</b><div class="tiny">Martial Arts Mentors</div></div></div>
     ${msg ? `<p class="note">${msg}</p>` : ''}
+    ${canPasskey() ? '<button class="btn pri" type="button" data-act="pk-in">Sign in with a passkey</button><p class="muted small">Face ID or your device’s screen lock, once you’ve added one. Or get a code by email:</p>' : ''}
     <form data-form="signin" class="stack"><label>Your email<input type="email" name="email" required autocomplete="email"></label>
-      <button class="btn pri" type="submit">Email me a sign-in link</button></form>
+      <button class="btn${canPasskey() ? '' : ' pri'}" type="submit">Email me a sign-in code</button></form>
     <p class="muted small">Your school’s owner, or Martial Arts Mentors, adds you. Then sign in with that email.</p>
     <details class="signup"><summary>New school? Start a free trial</summary>
       <form data-form="signup" class="stack gap-top"><label>Your name<input name="name" required autocomplete="name"></label>
@@ -5783,12 +5841,37 @@ function authScreen(msg = '') {
         <label>Mobile<input type="tel" name="mobile" autocomplete="tel"></label>
         <div class="two"><label>School name<input name="school" required></label><label>City<input name="city"></label></div>
         <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>
-        <button class="btn pri" type="submit">Start my free trial</button>
+        ${(window.MB_CONFIG || {}).turnstileKey && !DB.demo ? `<div class="cf-turnstile" data-sitekey="${esc(window.MB_CONFIG.turnstileKey)}"></div>` : ''}<button class="btn pri" type="submit">Start my free trial</button>
         <p class="muted small">No card needed to look around. You choose a plan in setup.</p></form></details></div></div>`;
+  // the bot check, once MAM adds its Cloudflare Turnstile key to config.js
+  const bot = $('.cf-turnstile'); if (bot) { if (window.turnstile) window.turnstile.render(bot); else if (!$('#cfts')) document.head.append(Object.assign(document.createElement('script'), { id: 'cfts', async: true, src: 'https://challenges.cloudflare.com/turnstile/v0/api.js' })); }
 }
 async function signIn(f) {
   const btn = f.querySelector('button');
-  await busy(btn, async () => { await DB.auth.link(formData(f).email.toLowerCase()); authScreen('Check your email for the sign-in link. You can close this tab.'); });
+  const email = formData(f).email.toLowerCase();
+  btn.disabled = true;
+  try { await DB.auth.link(email); codeScreen(email); }
+  catch (e) { codeScreen(email, e.message || String(e)); } // the code from an earlier email can still be typed in
+  finally { btn.disabled = false; }
+}
+// After the email goes: the link signs in in the browser; the code signs in right here, which is what the app on a
+// phone's home screen needs (an emailed link opens in the browser, not in the installed app).
+function codeScreen(email, msg = '') {
+  $('#app').innerHTML = `<div class="auth"><div class="card stack auth-card">
+    <div class="logo"><img src="img/icon.svg" alt=""><div><b>MAM Hub</b><div class="tiny">Martial Arts Mentors</div></div></div>
+    <p class="note">If <b>${esc(email)}</b> is in MAM Hub, a sign-in email is on its way. Tap the link in it, or type the code from it here. If nothing comes in a few minutes, check the spelling, or ask your school’s owner which email they added.</p>
+    ${msg ? `<p class="err">${esc(msg)}</p>` : ''}
+    <form data-form="signcode" data-email="${esc(email)}" class="stack"><label>Code from the email<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required></label>
+      <button class="btn pri" type="submit">Sign in</button></form>
+    <button class="link" type="button" onclick="location.reload()">Use a different email</button></div></div>`;
+  const i = $('input[name=code]'); if (i) i.focus();
+}
+async function signCode(f) {
+  const btn = f.querySelector('button'), email = f.dataset.email, code = formData(f).code.replace(/\D/g, '');
+  btn.disabled = true;
+  try { await DB.auth.verify(email, code); }
+  catch (e) { return codeScreen(email, 'That code didn’t work. Check it, or ask for a new one.'); }
+  if (!S.me) boot(); // usually the sign-in event has already started it
 }
 // The loading screen in index.html: shown for at least one full beat, then faded out.
 const splashFrom = performance.now();
@@ -5807,7 +5890,7 @@ async function boot() {
       return authScreen(`${esc(session.user.email)} isn’t set up in MAM Hub. Ask Martial Arts Mentors to add you, then sign in again.`);
     }
     await load(); draw(); payAfterLoad().catch(() => {});
-  } catch (e) { $('#app').innerHTML = `<div class="auth"><div class="card"><p class="err">${navigator.onLine ? 'Something went wrong: ' + esc(e.message) : 'You’re offline. MAM Hub needs a connection to load your school. It will be here as soon as you’re back online.'}</p><button class="btn" onclick="location.reload()">Try again</button></div></div>`; }
+  } catch (e) { $('#app').innerHTML = `<div class="auth"><div class="card"><p class="err">${navigator.onLine ? 'Something went wrong: ' + esc(e.message) : 'You’re offline. MAM Hub needs a connection to load your school. It will be here as soon as you’re back online.'}</p><button class="btn" id="again">Try again</button></div></div>`; $('#again').addEventListener('click', () => location.reload()); }
   finally { hideSplash(); }
 }
 DB.auth.on(ev => { if (ev === 'SIGNED_IN' && !S.me) boot(); });
@@ -5816,3 +5899,4 @@ addEventListener('online', () => { if (!S.me) boot(); });
 if (DB.demo) window.MAMTour = { ready: () => !!S.me, boot, close };
 boot();
 })();
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); // the app opens without a connection

@@ -4,6 +4,11 @@
 // Used by mb-ai (the "Write the recap" button) and mb-zoom-hook (automatically, when Zoom sends the transcript).
 import Anthropic from "npm:@anthropic-ai/sdk@1";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { admin } from "./push.ts";
+
+const MODEL = "claude-opus-5-5", HOLD = 0.6; // the most one recap from a long transcript could cost (US$), held before it starts
+type Used = { model: string; usage: { input_tokens: number; output_tokens: number; cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null } };
+const costOf = (m: Used) => ((m.usage.input_tokens + (m.usage.cache_creation_input_tokens ?? 0) * 1.25 + (m.usage.cache_read_input_tokens ?? 0) * 0.1) * 4 + m.usage.output_tokens * 20) / 1e6 * (m.model.startsWith(MODEL) ? 1 : 2);
 
 type Row = Record<string, unknown>;
 
@@ -69,12 +74,14 @@ export function vttToText(vtt: string): string {
 }
 
 // Writes the recap for one call and saves it as a draft. db can be the caller's client (RLS: MAM only) or the service client.
-export async function draftRecap(db: SupabaseClient, callId: string): Promise<{ ok: true; recap: Row } | { ok: false; error: string }> {
+// Every Claude call goes through the daily spending limits (ai_start / ai_end, 0033_security_and_limits.sql), counted as
+// a call summary for the person it is done for: so at most 5 per call, and inside the person's and MAM's daily limits.
+export async function draftRecap(db: SupabaseClient, callId: string, who: { person: string; ip: string }): Promise<{ ok: true; recap: Row } | { ok: false; error: string }> {
   if (!Deno.env.get("ANTHROPIC_API_KEY")) return { ok: false, error: "No Claude key yet. Add ANTHROPIC_API_KEY in Supabase: Edge Functions, Secrets." };
   const { data: call } = await db.from("calls").select("*").eq("id", callId).maybeSingle();
   if (!call) return { ok: false, error: "Call not found." };
   const [{ data: school }, { data: rec }, { data: acts }, { data: kpis }, { data: owners }, { data: coach }, { data: last }] = await Promise.all([
-    db.from("schools").select("name, city, plan, bm_week, notes").eq("id", call.school_id).maybeSingle(),
+    db.from("schools").select("name, city, plan, bm_week").eq("id", call.school_id).maybeSingle(),
     db.from("call_recordings").select("transcript, topic, started_at, minutes").eq("call_id", callId).order("created_at", { ascending: false }).limit(1).maybeSingle(),
     db.from("actions").select("title, side, due, status").eq("school_id", call.school_id).eq("status", "open"),
     db.from("kpi_weekly").select("week_start, active_students, trials_booked, trials_shown, joined, cancels, holds, absent_2w, revenue, note")
@@ -84,7 +91,9 @@ export async function draftRecap(db: SupabaseClient, callId: string): Promise<{ 
     db.from("calls").select("call_date, recap").eq("school_id", call.school_id).eq("recap_status", "approved").neq("id", callId)
       .order("call_date", { ascending: false }).limit(1).maybeSingle(),
   ]);
-  const transcript = String((rec && rec.transcript) || "").trim(), notes = String(call.notes || "").trim();
+  // the coach's notes sit in call_notes, which only MAM can read (0033_security_and_limits.sql)
+  const { data: kept } = await db.from("call_notes").select("notes").eq("call_id", callId).maybeSingle();
+  const transcript = String((rec && rec.transcript) || "").trim(), notes = String((kept && kept.notes) || call.notes || "").trim();
   if (!transcript && !notes) return { ok: false, error: "There is no recording or notes for this call yet." };
   const prev = last && last.recap ? { date: last.call_date, money_work: (last.recap as Row).money_work, bring_next: (last.recap as Row).bring_next } : null;
   const input = [
@@ -99,10 +108,15 @@ export async function draftRecap(db: SupabaseClient, callId: string): Promise<{ 
     transcript ? `Transcript of the call:\n${transcript.slice(0, 180000)}` : "No recording: write from the notes only, and leave quote empty.",
   ].join("\n\n");
 
-  const client = new Anthropic();
+  const sv = admin();
+  const { data: go, error: ge } = await sv.rpc("ai_start", { p_person: who.person, p_school: null, p_kind: "summary", p_ref: callId, p_hold: HOLD, p_ip: who.ip });
+  if (ge || !go) return { ok: false, error: "Something went wrong on our side. Try again in a minute." };
+  if (!go.ok) return { ok: false, error: String(go.error) };
+  let cost: number | null = null; // not known (it timed out): the held amount counts
+  const client = new Anthropic({ maxRetries: 1, timeout: 150_000 });
   try {
     const msg = await client.beta.messages.create({
-      model: "claude-opus-5-5",
+      model: MODEL,
       max_tokens: 16000,
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
@@ -110,6 +124,7 @@ export async function draftRecap(db: SupabaseClient, callId: string): Promise<{ 
       system: RECAP_SYSTEM,
       messages: [{ role: "user", content: input }],
     });
+    cost = costOf(msg);
     if (msg.stop_reason === "refusal") return { ok: false, error: "Claude declined to write this recap." };
     if (msg.stop_reason === "max_tokens") return { ok: false, error: "The recap was cut off. Try again." };
     const text = msg.content.filter((b) => b.type === "text").map((b) => (b as { text: string }).text).join("");
@@ -119,9 +134,10 @@ export async function draftRecap(db: SupabaseClient, callId: string): Promise<{ 
     if (error) return { ok: false, error: error.message };
     return { ok: true, recap };
   } catch (e) {
+    if (cost === null && e instanceof Anthropic.APIError && e.status) cost = 0; // Claude turned it away: nothing was charged
     if (e instanceof Anthropic.RateLimitError) return { ok: false, error: "Claude is busy. Try again in a minute." };
     if (e instanceof Anthropic.APIError) return { ok: false, error: `Claude answered ${e.status}: ${e.message}`.slice(0, 300) };
     if (e instanceof SyntaxError) return { ok: false, error: "Claude's answer couldn't be read. Try again." };
     throw e;
-  }
+  } finally { await sv.rpc("ai_end", { p_id: go.id, p_cost: cost }); }
 }

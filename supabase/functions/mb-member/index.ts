@@ -16,6 +16,8 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u0009\u000b-\u001f]/g, " ").trim().slice(0, n);
+// The visitor's real address, set by Cloudflare in front of Supabase. x-forwarded-for can be made up, so it isn't used.
+const ipOf = (req: Request) => clean(req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip"), 60) || "unknown";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const sha = async (s: string) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
@@ -32,17 +34,35 @@ const opened = (q: ReturnType<typeof quest>, classes: number, rankI: number) => 
   const worlds = Math.max(1, rankI + 1);
   return { worlds, levels: Math.min(worlds * q.per_world, q.start + q.per_class * classes) };
 };
-function cleanSave(s: Record<string, any>, cap: number, before: Record<string, any>) {
+function cleanSave(s: Record<string, any>, cap: number) {
   const stars: Record<string, number> = {};
   Object.entries((s.stars ?? {}) as Record<string, unknown>).slice(0, 600).forEach(([k, v]) => { const i = int(k, 0, 599, -1); if (i >= 0 && i < cap) stars[String(i)] = int(v, 1, 3, 1); });
-  const prev = int(before.coins, 0, 1e7, 0);
   return {
     done: int(s.done, 0, cap, 0), stars,
-    coins: Math.min(int(s.coins, 0, 1e7, 0), prev + 1000), // a phone can't add more than a day's worth of coins at once
+    coins: int(s.coins, 0, 1e7, 0), // game_save in the database decides how many of these count
     own: Array.isArray(s.own) ? s.own.slice(0, 60).map((x) => clean(x, 60)).filter(Boolean) : [],
     wear: { gi: clean(s.wear?.gi, 60), band: clean(s.wear?.band, 60) },
     best: int(s.best, 0, 9999, 0), sfx: s.sfx !== false, seen: int(s.seen, 0, 99999, 0),
   };
+}
+
+// The same form sent twice (a double tap, going back, a slow phone) is done once: the second gets the first one's answer.
+// The page makes the key; without a good one the form still works.
+// deno-lint-ignore no-explicit-any
+async function once(db: any, scope: string, key: unknown, run: () => Promise<Response>) {
+  if (!UUID.test(String(key ?? ""))) return await run();
+  const k = scope + ":" + String(key).toLowerCase();
+  for (let i = 0; ; i++) {
+    const { data, error } = await db.rpc("once_start", { p_key: k });
+    if (error) return json({ ok: false, error: "Couldn't save. Please try again." }, 500);
+    if (data?.answer) return json(data.answer);
+    if (data?.go) break;
+    if (i > 20) return json({ ok: false, error: "Still sending. Please wait a moment and try again." }, 409);
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  let answer = null;
+  try { const res = await run(), body = await res.clone().json(); if (res.ok && body.ok) answer = body; return res; }
+  finally { await db.rpc("once_end", { p_key: k, p_answer: answer }); }
 }
 
 Deno.serve(async (req) => {
@@ -69,12 +89,13 @@ Deno.serve(async (req) => {
 
   // ---------- sign in with the code from the front desk ----------
   if (act === "redeem") {
-    const ip = clean((req.headers.get("x-forwarded-for") ?? "").split(",")[0], 60) || "unknown";
-    const hour = new Date(Math.floor(now.getTime() / 36e5) * 36e5).toISOString();
-    const { data: tr } = await db.from("mh_tries").select("n").eq("ip", ip).eq("hour", hour).maybeSingle();
-    if ((tr?.n ?? 0) >= 12) return json({ ok: false, error: "Too many tries. Wait an hour, or ask the front desk for a new code." }, 429);
+    // Every try is counted before the code is looked at: 12 wrong ones an hour from one connection, 60 an hour at one school.
+    const ip = ipOf(req), where = atSlug?.school_id ?? "any";
+    const slow = () => json({ ok: false, error: "Too many tries. Wait an hour, or ask the front desk for a new code." }, 429);
+    if ((await db.rpc("take_try", { p_what: "code", p_ip: ip, p_limit: 12 })).data !== true) return slow();
+    if ((await db.rpc("take_try", { p_what: "codes at", p_ip: where, p_limit: 60 })).data !== true) return slow();
     const code = String(b.code ?? "").replace(/\D/g, "");
-    const fail = async (error: string) => { await db.from("mh_tries").upsert({ ip, hour, n: (tr?.n ?? 0) + 1 }, { onConflict: "ip,hour" }); return json({ ok: false, error }, 400); };
+    const fail = (error: string) => json({ ok: false, error }, 400);
     if (code.length !== 8) return fail("Type the 8 numbers from your code.");
     const { data: c } = await db.from("mh_codes").select("*").eq("code_hash", await sha("mh:" + code)).maybeSingle();
     if (!c || c.used_at || Date.parse(c.expires_at) < now.getTime() || (atSlug && c.school_id !== atSlug.school_id)) return fail("That code isn't right or has expired. Ask the front desk for a new one.");
@@ -89,6 +110,7 @@ Deno.serve(async (req) => {
     if (!used?.length) return fail("That code has already been used. Ask the front desk for a new one.");
     const token = hex(crypto.getRandomValues(new Uint8Array(32)).buffer);
     await db.from("mh_devices").insert({ school_id: c.school_id, family_id: c.family_id, token_hash: await sha(token), device: clean(b.device, 40) || null });
+    await Promise.all([db.rpc("give_try_back", { p_what: "code", p_ip: ip }), db.rpc("give_try_back", { p_what: "codes at", p_ip: where })]);
     return json({ ok: true, token });
   }
 
@@ -183,11 +205,13 @@ Deno.serve(async (req) => {
     const d = (b.data ?? {}) as Record<string, unknown>, data: Record<string, string> = {};
     Object.entries(d).slice(0, 12).forEach(([key, v]) => { const kk = clean(key, 30).replace(/[^a-z_]/gi, ""); if (kk) data[kk] = clean(v, 1000); });
     if (!Object.values(data).some(Boolean)) return json({ ok: false, error: "Fill in the form first." }, 400);
+    return await once(db, "member:" + famId, b.once, async () => {
     const { count } = await db.from("mh_requests").select("id", { count: "exact", head: true }).eq("family_id", famId).gte("created_at", new Date(now.getTime() - 864e5).toISOString());
     if ((count ?? 0) >= 20) return json({ ok: false, error: "That's a lot for one day. Please call the school." }, 429);
     const { error } = await db.from("mh_requests").insert({ school_id: schoolId, family_id: famId, student_id: k?.id ?? null, kind, data });
     if (error) return json({ ok: false, error: "Not sent. Please try again." }, 500);
     return json({ ok: true });
+    });
   }
 
   if (act === "save" || act === "prize") {
@@ -195,23 +219,20 @@ Deno.serve(async (req) => {
     if (!k) return json({ ok: false, error: "Student not found." }, 404);
     if (q.on === false) return json({ ok: false, error: "The game is switched off for now." }, 403);
     const r = rankOf(k), open = opened(q, await classesOf(k.id), r.i);
-    const { data: g } = await db.from("mh_game").select("save").eq("student_id", k.id).maybeSingle();
-    const before = (g?.save ?? {}) as Record<string, any>;
     if (act === "save") {
-      const save = cleanSave((b.save ?? {}) as Record<string, any>, open.levels, before);
-      await db.from("mh_game").upsert({ student_id: k.id, school_id: schoolId, save, updated_at: now.toISOString() }, { onConflict: "student_id" });
+      // At most 30 levels' worth of new coins a day; the database counts them, one save at a time.
+      const { data: save, error } = await db.rpc("game_save", { p_school: schoolId, p_student: k.id, p_save: cleanSave((b.save ?? {}) as Record<string, any>, open.levels), p_a_day: 30 * int((q as Cfg).coins, 1, 100, 10) });
+      if (error) return json({ ok: false, error: "Not saved. Please try again." }, 500);
       return json({ ok: true, save, open });
     }
     const prizes = (Array.isArray(cfg.quest?.prizes) ? cfg.quest.prizes : []) as { name: string; cost: number }[];
     const p = prizes[int(b.prize, 0, 99, -1)];
     if (!p || !(Number(p.cost) > 0)) return json({ ok: false, error: "That prize isn't on offer now." }, 400);
-    if (int(before.coins, 0, 1e7, 0) < Number(p.cost)) return json({ ok: false, error: "Not enough coins yet. Keep playing!" }, 400);
-    const { data: open_ } = await db.from("mh_requests").select("id").eq("student_id", k.id).eq("kind", "prize").eq("status", "new");
-    if ((open_ ?? []).length >= 3) return json({ ok: false, error: "Pick up your other prizes at the front desk first." }, 400);
-    const save = { ...before, coins: int(before.coins, 0, 1e7, 0) - Number(p.cost) };
-    await db.from("mh_game").upsert({ student_id: k.id, school_id: schoolId, save, updated_at: now.toISOString() }, { onConflict: "student_id" });
-    await db.from("mh_requests").insert({ school_id: schoolId, family_id: famId, student_id: k.id, kind: "prize", data: { prize: clean(p.name, 120), cost: String(p.cost) } });
-    return json({ ok: true, save });
+    const { data: got, error } = await db.rpc("game_prize", { p_school: schoolId, p_family: famId, p_student: k.id, p_prize: clean(p.name, 120), p_cost: Math.ceil(Number(p.cost)) });
+    if (error) return json({ ok: false, error: "Not sent. Please try again." }, 500);
+    if (got.error === "coins") return json({ ok: false, error: "Not enough coins yet. Keep playing!" }, 400);
+    if (got.error) return json({ ok: false, error: "Pick up your other prizes at the front desk first." }, 400);
+    return json({ ok: true, save: got.save });
   }
   return json({ ok: false, error: "Unknown request." }, 400);
 });

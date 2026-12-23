@@ -70,6 +70,7 @@
   async function call(body) {
     body = { ...body, k: K, t: T }; if (JOIN && SLUG) body.s = SLUG;
     if (DEMO) return demoCall(body);
+    if (body.act === 'submit') body = Object.assign({ once: window.onceKey('join', Object.assign({}, body, { signature: '' })) }, body); // a redrawn signature is still the same form
     try {
       const res = await fetch(cfg.supabaseUrl + '/functions/v1/mb-family', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseKey, Authorization: 'Bearer ' + cfg.supabaseKey }, body: JSON.stringify(body) });
       return await res.json();

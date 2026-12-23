@@ -59,6 +59,7 @@
   async function call(body) {
     body = { ...body, s: SLUG }; if (T) body.t = T;
     if (DEMO) return demoCall(body);
+    if (body.act === 'book') body = Object.assign({ once: window.onceKey('camp', body) }, body);
     try {
       const res = await fetch(cfg.supabaseUrl + '/functions/v1/mb-camp', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseKey, Authorization: 'Bearer ' + cfg.supabaseKey }, body: JSON.stringify(body) });
       return await res.json();

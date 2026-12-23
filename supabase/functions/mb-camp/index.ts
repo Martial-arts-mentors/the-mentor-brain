@@ -11,6 +11,8 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u0009\u000b-\u001f]/g, " ").trim().slice(0, n);
+// The visitor's real address, set by Cloudflare in front of Supabase. x-forwarded-for can be made up, so it isn't used.
+const ipOf = (req: Request) => clean(req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip"), 60) || "unknown";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const OFF = { ok: false, error: "Holiday camp bookings aren't open online right now. Please contact the school." };
 // The starter rules, as site/app.js CAMP_DEFAULTS, until the school saves its own.
@@ -20,6 +22,25 @@ type Camp = { id: string; name: string; about: string | null; ages: string | nul
 const each = (c: Camp, n: number) => (c.price_all != null && n === c.days.length ? Number(c.price_all) : (Number(c.price_day) || 0) * n);
 const todayIn = (tz: string) => { try { return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); } catch { return new Date().toISOString().slice(0, 10); } };
 const fmtS = (d: string) => new Date(d + "T00:00:00Z").toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+
+// The same form sent twice (a double tap, going back, a slow phone) is done once: the second gets the first one's answer.
+// The page makes the key; without a good one the form still works.
+// deno-lint-ignore no-explicit-any
+async function once(db: any, scope: string, key: unknown, run: () => Promise<Response>) {
+  if (!UUID.test(String(key ?? ""))) return await run();
+  const k = scope + ":" + String(key).toLowerCase();
+  for (let i = 0; ; i++) {
+    const { data, error } = await db.rpc("once_start", { p_key: k });
+    if (error) return json({ ok: false, error: "Couldn't save. Please try again." }, 500);
+    if (data?.answer) return json(data.answer);
+    if (data?.go) break;
+    if (i > 20) return json({ ok: false, error: "Still sending. Please wait a moment and try again." }, 409);
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  let answer = null;
+  try { const res = await run(), body = await res.clone().json(); if (res.ok && body.ok) answer = body; return res; }
+  finally { await db.rpc("once_end", { p_key: k, p_answer: answer }); }
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -62,13 +83,7 @@ Deno.serve(async (req) => {
   const open = (camps ?? []).map(show).filter((c) => c.days.length).sort((a, z) => a.days[0].date.localeCompare(z.days[0].date));
   if (act === "get") return json(open.length ? { ok: true, brand, rules, camps: open } : { ...OFF, brand });
   if (act !== "book") return json({ ok: false, error: "Unknown request." }, 400);
-
-  // slow down anyone filling the school's list with junk
-  const ip = "camp:" + (clean((req.headers.get("x-forwarded-for") ?? "").split(",")[0], 60) || "unknown");
-  const hour = new Date(Math.floor(Date.now() / 36e5) * 36e5).toISOString();
-  const { data: tr } = await db.from("mh_tries").select("n").eq("ip", ip).eq("hour", hour).maybeSingle();
-  if ((tr?.n ?? 0) >= 5) return json({ ok: false, error: "Too many bookings from this connection. Please try again later or call the school." }, 429);
-
+  return await once(db, "camp:" + sid, b.once, async () => {
   const c = (camps ?? []).find((x: Camp) => x.id === String(b.camp ?? "")) as Camp | undefined;
   if (!c) return json({ ok: false, error: "This camp isn't taking bookings now." }, 400);
   const sc = show(c), days = [...new Set((Array.isArray(b.days) ? b.days : []).map((d) => clean(d, 10)))].sort();
@@ -81,9 +96,9 @@ Deno.serve(async (req) => {
   if (mobile.replace(/\D/g, "").length < 8) return json({ ok: false, error: "Add your mobile number." }, 400);
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, error: "Check your email address." }, 400);
   if (b.agree !== true) return json({ ok: false, error: "Tick the box to agree to the camp rules." }, 400);
-  await db.from("mh_tries").upsert({ ip, hour, n: (tr?.n ?? 0) + 1 }, { onConflict: "ip,hour" });
 
   const total = each(c, days.length) * kids.length;
+  if ((await db.rpc("take_try", { p_what: "camp", p_ip: ipOf(req), p_limit: 5 })).data !== true) return json({ ok: false, error: "Too many bookings from this connection. Please try again later or call the school." }, 429);
   const { data: token, error } = await db.rpc("hc_book", { p_camp: c.id, p_row: { kids, days, total, parent_name: parent, mobile, email, pickup: clean(b.pickup, 300), notes: clean(b.notes, 2000), photo_ok: b.photo_ok === true } });
   if (error) {
     const m = /full:(\d{4}-\d{2}-\d{2})/.exec(error.message || "");
@@ -92,4 +107,5 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: "Couldn't save. Please try again." }, 500);
   }
   return json({ ok: true, token, total, pay_link: c.pay_link || null });
+  });
 });

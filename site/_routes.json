@@ -1,5 +1,43 @@
 {
   "version": 1,
-  "include": ["/*"],
-  "exclude": ["/", "/img/*", "/fonts/*", "/vendor/*", "/demo/*", "/starter/*"]
+  "include": [
+    "/*"
+  ],
+  "exclude": [
+    "/",
+    "/img/*",
+    "/fonts/*",
+    "/vendor/*",
+    "/demo/*",
+    "/starter/*",
+    "/app.css",
+    "/app.js",
+    "/camp.html",
+    "/camp",
+    "/camp.js",
+    "/config.js",
+    "/db.js",
+    "/family.html",
+    "/family",
+    "/family.js",
+    "/forms.js",
+    "/grading.html",
+    "/grading",
+    "/grading.js",
+    "/index.html",
+    "/lessons.html",
+    "/lessons",
+    "/lessons.js",
+    "/manifest.webmanifest",
+    "/member.html",
+    "/member",
+    "/member.js",
+    "/member.webmanifest",
+    "/party.html",
+    "/party",
+    "/party.js",
+    "/pay.js",
+    "/quest.js",
+    "/sw.js"
+  ]
 }

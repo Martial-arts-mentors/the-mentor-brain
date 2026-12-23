@@ -14,7 +14,7 @@
 
   // ---------------- live (Supabase) ----------------
   function live() {
-    const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true } });
+    const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, experimental: { passkey: true } } });
     const ok = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
     const match = (x, m) => { for (const [k, v] of Object.entries(m)) x = x.eq(k, v); return x; };
     return {
@@ -37,7 +37,9 @@
       async del(t, m) { return ok(await match(sb.from(t).delete(), m)); },
       async rpc(n, a) { return ok(await sb.rpc(n, a)); },
       // A school's logo: stored in the public logos bucket, in the school's own folder. Returns its https address.
-      async upload(bucket, path, blob) { ok(await sb.storage.from(bucket).upload(path, blob, { contentType: blob.type })); return sb.storage.from(bucket).getPublicUrl(path).data.publicUrl; },
+      async logo(school, blob) { // checked and stored by the mb-logo function
+        const data = await new Promise((yes, no) => { const fr = new FileReader(); fr.onload = () => yes(String(fr.result).split(',')[1]); fr.onerror = () => no(new Error('That picture couldn’t be read.')); fr.readAsDataURL(blob); });
+        return (await this.fn('mb-logo', { school, data })).url; },
       async fn(name, body) {
         const { data, error } = await sb.functions.invoke(name, { body });
         if (error) { let msg = error.message; try { const j = await error.context.json(); msg = j.error || j.message || msg; } catch (_) {} throw new Error(msg); }
@@ -45,7 +47,14 @@
       },
       auth: {
         async session() { return (await sb.auth.getSession()).data.session; },
-        async link(email) { const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } }); if (error) throw new Error(error.message); },
+        async link(email) { const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: location.origin + location.pathname } }); 
+          // an address that isn't in the hub looks the same as one that is
+          if (error && /rate limit|too many/i.test(error.message)) throw new Error('MAM Hub has sent as many sign-in emails as it can this hour. Use the code in your newest sign-in email, or try again in an hour.');
+          if (error && !/database error saving|signups? not allowed|isn.t in MAM Hub/i.test(error.message)) throw new Error(error.message); },
+        // Passkeys (Face ID, Touch ID, a phone's screen lock): added once while signed in, then sign-in needs no email.
+        async passkeyIn() { const { error } = await sb.auth.signInWithPasskey(); if (error) throw new Error(error.message); },
+        async passkeyAdd() { const { error } = await sb.auth.registerPasskey(); if (error) throw new Error(error.message); },
+        async verify(email, token) { const { error } = await sb.auth.verifyOtp({ email, token, type: 'email' }); if (error) throw new Error(error.message); },
         async out() { await sb.auth.signOut(); },
         on(fn) { sb.auth.onAuthStateChange((ev) => fn(ev)); }
       }
@@ -325,19 +334,30 @@
             tasks: t.tasks.map(x => ({ ...x, done: false })), event_date: null, approved_at: null, approved_by: null, switched_on: false, archived: false, created_at: now, created_by: me, updated_at: now, updated_by: me };
           D.tpl_installs.push(i); save(); return JSON.parse(JSON.stringify(i));
         }
+        // invitations and staff-only steps (see 0033), for the demo
+        const base = ps => ps.includes('manage') ? 'admin' : ps.includes('admin_hub') ? 'desk' : 'instructor', INV = D.demo_invites = D.demo_invites || [];
+        if (n === 'my_invites') return INV.filter(i => i.person_id === me && i.status === 'pending').map(i => { const s = D.schools.find(x => x.id === i.school_id) || {}, r = (D.school_roles || []).find(x => x.id === i.role_id); return { id: i.id, school: s.name, role: i.role, role_name: r ? r.name : null, invited_by: null, created_at: i.created_at }; });
+        if (n === 'team_invites') return INV.filter(i => i.status === 'pending').map(i => ({ ...i }));
+        if (n === 'hub_cancel_invite') { const i = INV.find(x => x.id === a.p_invite); if (i) i.status = 'cancelled'; save(); return null; }
+        if (n === 'hub_answer_invite') { const i = INV.find(x => x.id === a.p_invite && x.person_id === me && x.status === 'pending'); if (!i) throw new Error('That invitation has ended.');
+          i.status = a.p_yes ? 'accepted' : 'declined'; if (a.p_yes) D.school_people.push({ school_id: i.school_id, person_id: me, role: i.role, role_id: i.role_id, created_at: now }); save(); return null; }
+        if (n === 'grade_up') { const e = D.gr_entries.find(x => x.id === a.p_entry), k = e && D.os_students.find(x => x.id === e.student_id); if (!e || e.result !== 'pass') throw new Error('They haven’t passed yet.'); if (k) k.rank = e.to_belt; e.belt_done = true; save(); return null; }
+        if (n === 'party_lead') { D.os_students.push(defaults('os_students', { school_id: a.p_school, name: a.p_name, parent_name: a.p_parent || null, phone: a.p_phone || null, email: a.p_email || null, source: 'Birthday party', status: 'lead' })); save(); return null; }
         if (n === 'hub_add_staff') {
-          const email = String(a.p_email || '').trim().toLowerCase();
+          const email = String(a.p_email || '').trim().toLowerCase(), role = a.p_role_id && (D.school_roles || []).find(r => r.id === a.p_role_id);
+          if (role) a.p_role = base(role.perms || []);
           if (!['admin', 'instructor', 'desk'].includes(a.p_role)) throw new Error('Choose admin, instructor or front desk.');
           let p = D.people.find(x => x.email === email);
           if (p && D.school_people.some(x => x.school_id === a.p_school && x.person_id === p.id)) throw new Error('They’re already on the team.');
-          if (!p) { p = defaults('people', { name: a.p_name, email, mobile: a.p_mobile || null, mam_role: null, user_id: null }); D.people.push(p); }
-          D.school_people.push({ school_id: a.p_school, person_id: p.id, role: a.p_role, created_at: now }); save(); return p.id;
+          if (p) { if (INV.some(i => i.school_id === a.p_school && i.email === email && i.status !== 'accepted')) throw new Error('You’ve already asked them this week. You can ask again 7 days after the last time.');
+            INV.push({ id: uid(), school_id: a.p_school, person_id: p.id, name: a.p_name, email, role: a.p_role, role_id: a.p_role_id || null, status: 'pending', created_at: now }); save(); return null; }
+          p = defaults('people', { name: a.p_name, email, mobile: a.p_mobile || null, mam_role: null, user_id: null }); D.people.push(p);
+          D.school_people.push({ school_id: a.p_school, person_id: p.id, role: a.p_role, role_id: a.p_role_id || null, created_at: now }); save(); return p.id;
         }
         if (n === 'hub_set_access') {
           const x = D.school_people.find(y => y.school_id === a.p_school && y.person_id === a.p_person);
           if (!x) throw new Error('They’re not on this team.');
           if (x.role === 'owner') throw new Error('The owner always has everything.');
-          const base = ps => ps.includes('manage') ? 'admin' : ps.includes('admin_hub') ? 'desk' : 'instructor';
           if (a.p_role_id) { const r = (D.school_roles || []).find(r => r.id === a.p_role_id && r.school_id === a.p_school && !r.archived); if (!r) throw new Error('That role isn’t at this school.'); Object.assign(x, { role_id: r.id, perms: null, role: base(r.perms || []) }); }
           else if (a.p_perms) Object.assign(x, { role_id: null, perms: a.p_perms, role: base(a.p_perms) });
           else { if (!['admin', 'instructor', 'desk'].includes(a.p_role)) throw new Error('Pick a role.'); Object.assign(x, { role_id: null, perms: null, role: a.p_role }); }
@@ -360,7 +380,7 @@
           return me; }
         throw new Error('unknown rpc ' + n);
       },
-      async upload(bucket, path, blob) { return await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); }); }, // the demo keeps the picture in the browser
+      async logo(school, blob) { return await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); }); }, // the demo keeps the picture in the browser
       async fn(name, body) {
         if (name === 'mb-billing') return body.act === 'status' ? { ok: true, stripe: false, stripe_hook: false, ghl_hook: false, hook_url: null } : { ok: false, error: 'Stripe is only reached from the live MAM Hub, not the demo.' };
         if (name === 'mb-stripe') {

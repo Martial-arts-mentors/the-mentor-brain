@@ -11,6 +11,8 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const clean = (v: unknown, n: number) => String(v ?? "").replace(/[\u0000-\u0009\u000b-\u001f]/g, " ").trim().slice(0, n);
+// The visitor's real address, set by Cloudflare in front of Supabase. x-forwarded-for can be made up, so it isn't used.
+const ipOf = (req: Request) => clean(req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip"), 60) || "unknown";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const OFF = { ok: false, error: "Private lessons aren't open for online booking right now. Please contact the school." };
@@ -59,6 +61,25 @@ function freeTimes(p: ReturnType<typeof settings>, teachers: Teacher[], busy: Bu
   return out.sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
 }
 
+// The same form sent twice (a double tap, going back, a slow phone) is done once: the second gets the first one's answer.
+// The page makes the key; without a good one the form still works.
+// deno-lint-ignore no-explicit-any
+async function once(db: any, scope: string, key: unknown, run: () => Promise<Response>) {
+  if (!UUID.test(String(key ?? ""))) return await run();
+  const k = scope + ":" + String(key).toLowerCase();
+  for (let i = 0; ; i++) {
+    const { data, error } = await db.rpc("once_start", { p_key: k });
+    if (error) return json({ ok: false, error: "Couldn't save. Please try again." }, 500);
+    if (data?.answer) return json(data.answer);
+    if (data?.go) break;
+    if (i > 20) return json({ ok: false, error: "Still sending. Please wait a moment and try again." }, 409);
+    await new Promise((r) => setTimeout(r, 400));
+  }
+  let answer = null;
+  try { const res = await run(), body = await res.clone().json(); if (res.ok && body.ok) answer = body; return res; }
+  finally { await db.rpc("once_end", { p_key: k, p_answer: answer }); }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ ok: false }, 405);
@@ -104,13 +125,7 @@ Deno.serve(async (req) => {
       free: p.types.map((ty) => freeTimes(p, teachers, busy, ty.minutes, now)) });
   }
   if (act !== "book") return json({ ok: false, error: "Unknown request." }, 400);
-
-  // slow down anyone filling the school's list with junk
-  const ip = "lessons:" + (clean((req.headers.get("x-forwarded-for") ?? "").split(",")[0], 60) || "unknown");
-  const hour = new Date(Math.floor(Date.now() / 36e5) * 36e5).toISOString();
-  const { data: tr } = await db.from("mh_tries").select("n").eq("ip", ip).eq("hour", hour).maybeSingle();
-  if ((tr?.n ?? 0) >= 5) return json({ ok: false, error: "Too many bookings from this connection. Please try again later or call the school." }, 429);
-
+  return await once(db, "lessons:" + sid, b.once, async () => {
   const ty = Number.isInteger(Number(b.type)) ? p.types[Number(b.type)] : undefined;
   const student = clean(b.student_name, 120), parent = clean(b.parent_name, 120), mobile = clean(b.mobile, 30), email = clean(b.email, 200).toLowerCase(), age = Math.round(Number(b.student_age));
   if (!ty) return json({ ok: false, error: "Choose a lesson." }, 400);
@@ -121,10 +136,11 @@ Deno.serve(async (req) => {
   if (b.agree !== true) return json({ ok: false, error: "Tick the box to agree to the rules." }, 400);
   const s = freeTimes(p, teachers, busy, ty.minutes, now).find((x) => x.date === clean(b.date, 10) && x.time === clean(b.time, 5) && x.who === String(b.who ?? ""));
   if (!s) return json({ ok: false, error: "Sorry, that time has just been taken. Please choose another." }, 409);
-  await db.from("mh_tries").upsert({ ip, hour, n: (tr?.n ?? 0) + 1 }, { onConflict: "ip,hour" });
 
+  if ((await db.rpc("take_try", { p_what: "lessons", p_ip: ipOf(req), p_limit: 5 })).data !== true) return json({ ok: false, error: "Too many bookings from this connection. Please try again later or call the school." }, 429);
   const { data: token, error } = await db.rpc("pl_book", { p_school: sid, p_row: { person_id: s.who, on_date: s.date, start_time: s.time, end_time: s.end, lesson: ty, student_name: student,
     student_age: age >= 1 && age <= 99 ? String(age) : "", parent_name: parent, mobile, email, notes: clean(b.notes, 2000) } });
   if (error) return /taken/.test(error.message || "") ? json({ ok: false, error: "Sorry, that time has just been taken. Please choose another." }, 409) : json({ ok: false, error: "Couldn't save. Please try again." }, 500);
   return json({ ok: true, token, pay_link: p.pay_link || null });
+  });
 });

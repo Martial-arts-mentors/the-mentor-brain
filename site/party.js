@@ -73,6 +73,7 @@
   async function call(body) {
     body = { ...body, s: SLUG, sid: SID }; if (T) body.t = T;
     if (DEMO) return demoCall(body);
+    if (body.act === 'book') body = Object.assign({ once: window.onceKey('party', body) }, body);
     try {
       const res = await fetch(cfg.supabaseUrl + '/functions/v1/mb-party', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseKey, Authorization: 'Bearer ' + cfg.supabaseKey }, body: JSON.stringify(body) });
       return await res.json();

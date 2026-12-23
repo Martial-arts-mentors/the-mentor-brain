@@ -8,7 +8,7 @@
 // (each subscription covers 3; MAM switching it on by hand, or Platinum, allows any number). Limits and costs go through ai_start/ai_end like the others.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@1";
-import { PACK_SCHEMA, PACK_SYSTEM } from "../_shared/pack.ts";
+import { writePack } from "../_shared/packwrite.ts";
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -152,44 +152,8 @@ Deno.serve(async (req) => {
   }
 
   if (b.act === "pack") {
-    const { data: it } = await db.from("hub_items").select("*").eq("id", txt(b.item_id, 60)).eq("school_id", school).eq("kind", "lesson").maybeSingle();
-    const f = (it?.fields ?? {}) as Record<string, unknown>;
-    if (!it || f.builder !== "1") return json({ ok: false, error: "That isn't a Curriculum Builder week." });
-    if (!Deno.env.get("ANTHROPIC_API_KEY")) return json({ ok: false, error: "Claude isn't connected yet. MAM needs to add the key." });
-    const { data: bd } = await db.from("curriculum_builds").select("program, inputs").eq("id", String(f.build ?? "")).maybeSingle();
-    const inp = (bd?.inputs ?? {}) as Record<string, string>;
-    const { data: sib } = await db.from("hub_items").select("sort, title, fields").eq("school_id", school).eq("kind", "lesson").eq("section", it.section).in("sort", [it.sort - 1, it.sort + 1]);
-    const near = (n: number) => { const x = (sib ?? []).find((r) => r.sort === n); return x ? `${x.title}: ${(x.fields as Record<string, string>)?.focus ?? ""}` : "none"; };
-    const { data: setup } = await db.from("school_setup").select("brand_name").eq("school_id", school).maybeSingle();
-    const about = [`School: ${setup?.brand_name || "the school"}`, `Program: ${it.section}`, `Ages: ${inp.ages || "not given"}`, `Style: ${inp.style || "not given"}`,
-      `Belts: ${inp.belts || "not given"}`, `Gradings: ${inp.grading || "not given"}`, `Class length: ${inp.length || "45 minutes"}`, `Students in a class: ${inp.size || "not given"}`,
-      `Room: ${inp.room || inp.space || "not given"}`, `Equipment they have: ${inp.gear || inp.space || "not given"}`, `Their creed or motto: ${inp.creed || "none given"}`,
-      `Talk with families at the end of class: ${inp.family || "not said"}`,
-      inp.brief ? `The owner's brief (from what they said, their documents and photos; follow it closely):\n${inp.brief}` : `What they teach now:\n${inp.now || "not given"}`,
-      `Last week: ${near(it.sort - 1)}`, `Next week: ${near(it.sort + 1)}`,
-      `THIS WEEK: ${it.title} (week starting ${f.starts || "not set"}). Focus: ${f.focus || ""}. Warm-up idea: ${f.warmup || ""}. Drills: ${f.drills || ""}. Game idea: ${f.game || ""}.\n${it.body || ""}`].join("\n");
-    const { data: go, error: ge } = await db.rpc("ai_start", { p_person: me, p_school: school, p_kind: "pack", p_ref: it.id, p_hold: 0.4, p_ip: ipOf(req) });
-    if (ge || !go) return json({ ok: false, error: "Something went wrong on our side. Try again in a minute." });
-    if (!go.ok) return json({ ok: false, limit: true, error: go.error });
-    let cost: number | null = 0;
-    try {
-      const client = new Anthropic({ maxRetries: 1, timeout: 140_000 });
-      const msg = await client.messages.create({ model: MODEL, max_tokens: 12000, output_config: { effort: "low", format: { type: "json_schema", schema: PACK_SCHEMA } },
-        system: PACK_SYSTEM, messages: [{ role: "user", content: about }] } as never) as unknown as Used & { stop_reason: string; content: { type: string; text?: string }[] };
-      cost = costOf(msg);
-      if (msg.stop_reason !== "end_turn") return json({ ok: false, error: "The week didn't come through in full. Try again." });
-      const pack = JSON.parse(msg.content.filter((c) => c.type === "text").map((c) => c.text).join("")) as Record<string, unknown>;
-      const blocks = ((pack.blocks as { start: number; end: number }[]) ?? []).sort((a, z) => a.start - z.start);
-      if (!blocks.length) return json({ ok: false, error: "The week didn't come through in full. Try again." });
-      pack.blocks = blocks;
-      const { error } = await db.from("hub_items").update({ fields: { ...f, pack, pack_at: new Date().toISOString() } }).eq("id", it.id);
-      if (error) throw error;
-      return json({ ok: true, pack });
-    } catch (e) {
-      if (!(e instanceof Anthropic.APIError)) cost = null;
-      if (e instanceof Anthropic.RateLimitError) return json({ ok: false, error: "Claude is busy. Try again in a minute." });
-      return json({ ok: false, error: "The week didn't come through in full. Try again." });
-    } finally { await db.rpc("ai_end", { p_id: go.id, p_cost: cost }); }
+    // A change request ("swap the game for something quieter") rewrites the week with that change.
+    return json(await writePack(db, { school, itemId: txt(b.item_id, 60), person: me as string, ip: ipOf(req), change: b.change ? String(b.change) : undefined }));
   }
 
   if (b.act === "add") {

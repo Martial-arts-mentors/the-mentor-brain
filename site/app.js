@@ -57,6 +57,7 @@ const ICON = {
   kc: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h5"/>',
   grading: '<circle cx="12" cy="9" r="5"/><path d="M8.5 12.5L7 21l5-2.5 5 2.5-1.5-8.5"/>',
   money: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
+  today: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   nurture: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   bm: '<path d="M4 5.5C6.5 4.3 9.5 4.3 12 6c2.5-1.7 5.5-1.7 8-.5V19c-2.5-1.2-5.5-1.2-8 .5-2.5-1.7-5.5-1.7-8-.5z"/><path d="M12 6v13.5"/>'
 };
@@ -81,7 +82,7 @@ async function load() {
   S._s = Object.fromEntries(S.schools.map(s => [s.id, s]));
   S.snum = await DB.all('school_numbers').catch(() => []);
   S.recs = isMam() ? await DB.all('call_recordings').catch(() => []) : [];
-  pushCheck().then(() => { if (S.view === 'mat') draw(); });
+  pushCheck().then(todayPushCheck).then(() => { if (S.view === 'mat' || S.view === 'today') draw(); });
   S.actBy = {};
   [S.cm, S.cmr] = await Promise.all([DB.all('cm_posts').catch(() => []), DB.all('cm_replies').catch(() => [])]);
   S.bench = isMam() || DB.demo ? null : await DB.rpc('kpi_benchmarks').then(r => Object.fromEntries((r || []).map(x => [x.metric, { median: Number(x.median), top: Number(x.top), schools: x.schools }]))).catch(() => null);
@@ -264,7 +265,7 @@ const pkSeen = () => { try { return !!localStorage.getItem('mam-passkey'); } cat
 const pkMark = v => { try { localStorage.setItem('mam-passkey', v); } catch (e) {} };
 const pkBar = () => (canPasskey() && !pkSeen() ? `<div class="nudge row between"><span><b>Sign in with Face ID next time.</b> Add a passkey to this device and you won’t need an email to sign in.</span><span class="row"><button class="btn pri" data-act="pk-add">Add a passkey</button><button class="btn" data-act="pk-skip">Not now</button></span></div>` : '');
 function shell(inner) {
-  const nav = isMam() ? NAV_MAM.concat(isSuper() ? [['super', 'Super admin']] : []) : [['hub', 'My Hub'], ...(hubSchools('instructor_hub').length ? [['ihub', 'Instructor Hub']] : []), ...(hubSchools('admin_hub').length ? [['ahub', 'Admin Hub']] : []),
+  const nav = isMam() ? NAV_MAM.concat(isSuper() ? [['super', 'Super admin']] : []) : [['today', 'Today'], ['hub', 'My Hub'], ...(hubSchools('instructor_hub').length ? [['ihub', 'Instructor Hub']] : []), ...(hubSchools('admin_hub').length ? [['ahub', 'Admin Hub']] : []),
     ...addonNav(), ['addons', 'Add-ons'], ['school', 'My school'], ['mat', 'Community'], ...(schoolsOf(S.me.id).some(x => x.s.status !== 'ended' && can(x.s.id, 'numbers')) ? [['nums', 'My numbers']] : []), ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
   const on = isMam() ? (PARENT[S.view] || S.view) : (PARENT_SCHOOL[S.view] || S.view);
   const overdue = isMam() ? S.actions.filter(isOverdue).length : 0, asking = isMam() ? S.requests.filter(r => r.status === 'pending').length : 0;
@@ -4963,7 +4964,7 @@ const invitesBar = () => (S.myInvites || []).map(i => `<div class="card stack" r
 function draw() {
   const [want, arg, arg2] = location.hash.slice(1).split('/');
   const views = isMam() ? { clients: vClients, dash: vDash, mat: () => vMat(arg), cpost: () => vCPost(arg), actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, nurture: vNurture, money: vMoney, addons: () => vAddons(arg), school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2), recap: () => vRecap(arg), team: () => vTeamAct(arg, arg2) }
-    : { hub: () => vHub(arg), nums: () => vNums(arg), mat: () => vMat(arg), cpost: () => vCPost(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), lessons: () => vLessons(arg, arg2), grading: () => vGrading(arg, arg2), kc: () => vKc(arg), recap: () => vRecap(arg), team: () => vTeamAct(arg, arg2), addons: () => vAddons(arg), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
+    : { hub: () => vHub(arg), today: () => vToday(arg), nums: () => vNums(arg), mat: () => vMat(arg), cpost: () => vCPost(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), lessons: () => vLessons(arg, arg2), grading: () => vGrading(arg, arg2), kc: () => vKc(arg), recap: () => vRecap(arg), team: () => vTeamAct(arg, arg2), addons: () => vAddons(arg), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
   views.setup = () => vSetup(arg);
   Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg), practice: vPractice, pcall: () => vPracticeCall(arg) });
   if (isMam()) Object.assign(views, { courses: vCourses, course: () => vCourse(arg), templates: vTemplates, hubadmin: vHubAdmin });
@@ -4989,7 +4990,7 @@ async function refresh() { await load(); draw(); }
 // Every page a school's people open is noted (activity), next to what the hub already records: lessons, quizzes,
 // certificates, practice calls, Business Mastery work and Community posts. MAM sees every school; at a school, the owner
 // and anyone allowed to see everyone's records see their own team. People see their own.
-const AREA = { hub: 'My Hub', nums: 'My numbers', mat: 'Community', cpost: 'Community', school: 'My school', week: 'Business Mastery', os: 'School OS',
+const AREA = { today: 'Today', hub: 'My Hub', nums: 'My numbers', mat: 'Community', cpost: 'Community', school: 'My school', week: 'Business Mastery', os: 'School OS',
   ihub: 'Instructor Hub', ahub: 'Admin Hub', fam: 'Admin Hub', quick: 'Admin Hub', party: 'Birthday parties', camp: 'Holiday camps', lessons: 'Private lessons',
   grading: 'Gradings', kc: 'Kids curriculum', addons: 'Add-ons', plans: 'Add-ons', setup: 'Setup', learn: 'Courses', lesson: 'Courses', quiz: 'Courses',
   cert: 'Courses', practice: 'Sales Lab practice', pcall: 'Sales Lab practice', recap: 'Call recaps', team: 'Team activity', tpl: 'Templates' };
@@ -5656,6 +5657,47 @@ const FORMS = {
     close(); await refresh(); toast(`Added ${adds.length} action${adds.length === 1 ? '' : 's'}${ups.length ? `, updated ${ups.length}` : ''}`);
   }
 };
+// ---------- Today (0039): one screen with what needs doing at the school today, and an 8am summary on the phone ----------
+// Pulls from what the hub already knows: the Admin Hub's trials, follow-ups, holds and cancellations, the school's open
+// actions, its weekly numbers, this week's Business Mastery topic and today's classes. Each line opens the place to do it.
+function vToday(arg) {
+  const list = schoolsOf(S.me.id).map(x => x.s).filter(s => s.status !== 'ended');
+  if (!list.length) return head('Today') + '<div class="card"><p>You’re not linked to a school yet.</p></div>';
+  const s = pickSchool(list, arg), sid = s.id, d = today(), hr = new Date().getHours(), first = (S.me.name || '').split(' ')[0];
+  const desk = hasSys(sid, 'admin_hub') && can(sid, 'admin_hub'), ih = hasSys(sid, 'instructor_hub') && can(sid, 'instructor_hub');
+  const C = desk ? deskCounts(sid) : null;
+  const acts = actionsOf(sid).filter(a => a.side === 'school' && a.due && a.due <= d);
+  const wk = lastWeek(), numsDue = can(sid, 'numbers') && !kpisOf(sid).some(k => k.week_start === wk);
+  const bm = bmInfo(sid), cls = ih || desk ? (cfgOf(sid).classes || []).filter(x => x.day === DAYS[new Date().getDay()]).sort((a, b) => a.time.localeCompare(b.time)) : [];
+  const row = (n, label, href, hot) => n ? `<a class="hn-r${hot ? ' hot' : ''}" href="${href}"><span>${esc(label)}</span><b>${n}</b><i aria-hidden="true">›</i></a>` : '';
+  const ah = `#ahub/${sid}`;
+  const rows = (C ? row(C.check.length, 'Trials to check: did they come?', ah, 1) + row(C.today.length, 'Trials still to come today', ah) + row(C.calls.length, 'Follow-up calls due', ah, 1)
+      + row(C.pay.length, 'Enrolments signed: set up payment', ah, 1) + row(C.approve.length, 'Holds and cancellations to approve', ah, 1) + row(C.billing.length, 'Billing to pause, restart or stop', ah, 1)
+      + row(C.leads.length, 'Enquiries with no trial booked', ah) : '')
+    + row(acts.length, acts.some(isOverdue) ? 'Actions overdue or due today' : 'Actions due today', '#school', acts.some(isOverdue))
+    + row(numsDue ? 1 : 0, 'Last week’s numbers to enter', `#nums/${sid}`);
+  const push = !pushOK() ? '' : S.todayPush ? `<p class="small ok">The 8am summary is on for this device.</p>`
+    : `<div class="row"><button class="btn" data-act="today-push">Send me this at 8am</button><span class="muted small">A notification each morning with what needs doing today. Only when there is something.</span></div>`;
+  return head(`${hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'}${first ? ', ' + first : ''}`, `${esc(brandOf(sid))} · ${esc(fmtD(d))}`, schoolSwitch(list, sid, 'today'))
+    + `<section class="card stack"><h2>Needs you today</h2>${rows ? `<div class="hn-list">${rows}</div>` : '<div class="empty">Nothing waiting. A good day to work on your Business Mastery topic.</div>'}${push}</section>`
+    + (!desk && leads(sid) ? `<section class="card stack gap-top"><h2>See your trials and follow-ups here</h2><p class="muted small">With the Admin Hub, every trial, follow-up call, hold and cancellation lands on this screen, with MAM’s scripts for each call.</p><div class="row"><a class="btn" href="#addons/${sid}">See the Admin Hub</a></div></section>` : '')
+    + `<div class="grid two gap-top">`
+    + (bm ? `<section class="card stack"><h2>This week in Business Mastery</h2><p><b>Week ${bm.week}${bm.w ? ': ' + esc(bm.w.title) : ''}</b></p><p class="muted small">Live on Thursday at 10:30am. ${bm.status === 'implemented' ? 'You’ve put this one in place.' : 'Watch it, then put one thing in place this week.'}</p><div class="row"><a class="btn" href="#week/${sid}/${bm.week}">Open this week</a></div></section>` : '')
+    + (cls.length ? `<section class="card stack"><h2>Classes today</h2><div class="list">${cls.map(x => `<div class="item"><span class="grow"><span class="t">${esc(timeLabel(new Date(`${d}T${x.time}`)))} · ${esc(x.name)}</span>${x.cap ? `<span class="s">${x.cap} places</span>` : ''}</span></div>`).join('')}</div></section>` : '')
+    + `</div>`;
+}
+async function todayPushCheck() {
+  try { if (DB.demo || !pushOK() || !S.pushOn) return; const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (!sub) return;
+    const mine = await DB.all('push_subscriptions'); S.todayPush = mine.some(x => x.endpoint === sub.endpoint && (x.topics || []).includes('today')); } catch (_) {}
+}
+Object.assign(ACT, {
+  'today-push': el => busy(el, async () => {
+    if (DB.demo) { S.todayPush = true; draw(); toast('In the live hub this turns on the 8am summary.'); return; }
+    await pushOn(); const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    const mine = await DB.all('push_subscriptions'), row = mine.find(x => x.endpoint === sub.endpoint);
+    if (row) await DB.update('push_subscriptions', { id: row.id }, { topics: [...new Set([...(row.topics || []), 'today'])] });
+    S.todayPush = true; draw(); toast('Done. You’ll get the summary at 8am when there’s something to do.'); })
+});
 // ---------- MAM's money (0038): every subscription and unpaid invoice in MAM's Stripe, watched each morning ----------
 // A failed payment alerts MAM straight away and at 3, 7 and 14 days (mb-money-hook, mb-billing-hook). Old unpaid
 // invoices wait for a decision: chase, leave or void. Nothing here is shown to clients.

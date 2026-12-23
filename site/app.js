@@ -1988,6 +1988,7 @@ function lessonsTab(sid) {
     (Object.entries(g).map(([sec, xs]) => `<h3>${esc(sec)}</h3><div class="lessons">${xs.map(l => { const f = l.fields || {}; return `<div class="card lesson">
       <div class="row between"><b>${esc(l.title)}</b>${leads(sid) ? `<button class="link" data-act="item-edit" data-id="${l.id}">Edit</button>` : ''}</div>
       ${(l.fields || {}).starts ? `<p class="muted small">From ${esc(fmtD((l.fields || {}).starts))}</p>` : ''}
+      ${(l.fields || {}).builder === '1' && ((l.fields || {}).pack || leads(sid)) ? `<div><button class="btn sm${(l.fields || {}).pack ? ' pri' : ''}" data-act="pk-open" data-id="${l.id}">${(l.fields || {}).pack ? 'Open the full week' : 'Write the full week'}</button></div>` : ''}
       ${f.focus ? `<p class="small"><span class="muted">Focus</span> ${esc(f.focus)}</p>` : ''}
       <dl class="facts">${[['Warm-up', f.warmup], ['Drills', f.drills], ['Game', f.game]].filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
       ${l.body ? `<p class="pre small">${esc(l.body)}</p>` : ''}</div>`; }).join('')}</div>`).join('') || '<div class="card"><div class="empty">No lesson plans yet.</div></div>') + '</div>';
@@ -2021,7 +2022,7 @@ function cbCard(sid) {
   }
   const mine = (S.cbuilds || []).filter(b => b.school_id === sid);
   return `<div class="card stack cb"><div class="row between"><div><div class="eyebrow">Curriculum Builder</div><h3>Your 52-week curriculum</h3></div>
-      <button class="btn pri" data-act="cb-new" data-id="${sid}">Build a program</button></div>
+      <div class="row">${itemsOf(sid, 'lesson').some(l => (l.fields || {}).builder === '1' && cbOpen((l.fields || {}).starts) && !(l.fields || {}).pack) ? `<button class="btn" data-act="pk-month" data-id="${sid}">Write this month’s full weeks</button>` : ''}<button class="btn pri" data-act="cb-new" data-id="${sid}">Build a program</button></div></div>
     <p class="muted small">Tell it about one program and it writes all 52 weeks in about a minute. You check the draft before anything goes into your lesson plans. Your plan covers up to 3 programs.</p>
     <p class="muted small">You see the full year. Your instructors see one month at a time so they’re not overwhelmed. To give a head instructor or program director the full year, tick <b>Full year of lesson plans</b> for their role in the Team tab.</p>
     ${mine.length ? `<div class="list">${mine.slice(0, 6).map(b => `<div class="item"><span class="grow"><span class="t">${esc(b.program)}</span><span class="s">${esc(fmtD(String(b.created_at).slice(0, 10)))} · ${b.status === 'added' ? 'In your lesson plans' : 'Draft, not added yet'}</span></span>
@@ -2042,6 +2043,10 @@ function cbForm(sid, prog) {
     <label>Belts, in order<input name="belts" maxlength="400" value="${esc((p.belts || []).join(', '))}" placeholder="White, yellow, orange..."></label>
     <div class="two"><label>How often you grade<input name="grading" maxlength="200" placeholder="Every 13 weeks"></label><label>Class length<input name="length" maxlength="40" placeholder="45 minutes"></label></div>
     <div class="two"><label>Students in a class<input name="size" maxlength="80" placeholder="12 to 18, two instructors"></label><label>Floor space and gear<input name="space" maxlength="120" placeholder="One mat, pads, noodles"></label></div>
+    <div class="two"><label>Your room<input name="room" maxlength="300" placeholder="About 10 by 8 metres, door and parents at the back"></label><label>Talk with families at the end of class?<select name="family"><option value="">Choose</option><option>Yes, every class</option><option>Sometimes</option><option>No</option></select></label></div>
+    <label>Equipment you have for this program<textarea name="gear" rows="2" maxlength="1500" placeholder="12 small pads, 6 kick shields, pool noodles, cones, 12 floor dots. Or add a photo of your gear above."></textarea></label>
+    <label>Your student creed or motto, word for word (if you have one)<textarea name="creed" rows="2" maxlength="1200"></textarea></label>
+    <p class="muted small">Tip: add photos of your room (from the front and the back) and of all the gear for this program laid out. The set-up and floor plans are drawn from them.</p>
     <label>What you teach now<textarea name="now" rows="4" maxlength="3000" placeholder="Paste your syllabus or grading sheet, or describe it. The more you give, the more it sounds like your school."></textarea></label>
     <label>What you want this program to do better<textarea name="goals" rows="2" maxlength="1000" placeholder="More confidence, better focus, keep kids past their first grading..."></textarea></label>
     <label>Week 1 starts in<select name="start">${MON.map((m, i) => `<option value="${i + 1}"${i + 1 === nm ? ' selected' : ''}>${m}</option>`).join('')}</select></label>
@@ -2093,6 +2098,100 @@ document.addEventListener('change', e => { const el = e.target; if (!el.matches 
   const fs = [...el.files], box = $('#cb-files'); if (box) box.textContent = fs.length ? 'Added: ' + fs.slice(0, 5).map(f => f.name).join(' · ') + (fs.length > 5 ? ' (only the first 5 are used)' : '') : 'No documents added.'; });
 // No copying from the lesson plans: no right-click menu, no copy (printing is blank, see app.css).
 ['contextmenu', 'copy', 'dragstart'].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('.cb-protect') && !e.target.closest('input, textarea')) e.preventDefault(); }));
+// ---------- the weekly pack: class plan, teaching tools, set-up, family talk, take-home ----------
+const PK_KIND = { welcome: ['#6d4bb3', 'Welcome'], warmup: ['#e0752d', 'Warm-up'], stretch: ['#1f9a8a', 'Stretch'], core: ['#2f8f4e', 'Core learning'], game: ['#d24a43', 'Game'], close: ['#6d4bb3', 'Close'] };
+const PK_COL = { red: '#e5484d', yellow: '#f2b705', green: '#30a46c', blue: '#3e63dd', orange: '#f76b15', purple: '#8e4ec6' };
+const pkItem = id => (S.items || []).find(i => i.id === id);
+const li = xs => (xs || []).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('');
+function pkHead(it, p) {
+  const sid = it.school_id, st = setupOf(sid) || {}, f = it.fields || {}, col = /^#[0-9a-f]{6}$/i.test(st.colour || '') ? st.colour : '#6d4bb3';
+  const lum = (h => { const n = parseInt(h.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; })(col);
+  return `<div class="pk-head${lum > 0.62 ? ' light' : ''}" style="--sc:${col}">
+    <div class="pk-logo">${st.logo_url ? `<img src="${esc(st.logo_url)}" alt="">` : `<span>${esc(brandOf(sid).slice(0, 1))}</span>`}</div>
+    <div class="grow"><div class="pk-kicker">${esc(it.section)} · Week ${esc(f.week || '')}${f.starts ? ' · from ' + esc(fmtD(f.starts)) : ''}</div>
+      <h2>${esc(p.title)}</h2>
+      <div class="pk-sub">Value: <b>${esc(p.value)}</b> · ${esc(p.minutes)} min · ${esc(p.group_count)} groups of ${esc(p.group_size)}</div>
+      <div class="pk-pills"><span>${esc(p.main_skill)}</span></div></div></div>
+    ${p.motto ? `<div class="pk-motto">“${esc(p.motto)}” <span class="muted small">Say it together at the start and end of class.</span></div>` : ''}`;
+}
+function pkPlan(p) {
+  return `<div class="pk-box"><b>Equipment</b> ${esc((p.equipment || []).map(e => `${e.qty} ${e.item}`).join(' · '))}<br><b>This week by belt</b>
+    <ul class="pk-ul">${(p.belt_checklist || []).map(b => `<li><b>${esc(b.belts)}:</b> ${esc(b.skill)}</li>`).join('')}</ul></div>` +
+  (p.blocks || []).map(b => { const [c, k] = PK_KIND[b.kind] || ['#555', b.kind]; return `<div class="pk-block" style="--kc:${c}">
+    <div class="pk-time"><b>${b.start}–${b.end}</b><small>${b.end - b.start} MIN</small></div>
+    <div class="pk-card"><div class="pk-kind">${esc(k)}</div><h3>${esc(b.title)}</h3><p>${esc(b.what)}</p>
+      ${b.say ? `<p class="pk-say"><b>Say:</b> “${esc(b.say)}”</p>` : ''}${(b.rounds || []).length ? `<ol class="pk-ul">${li(b.rounds)}</ol>` : ''}
+      ${(b.tiers || []).length ? `<div class="pk-tiers">${b.tiers.map(t => `<div class="pk-tier"><b>${esc(t.name)}</b><small>${esc(t.belts)}</small><p>${esc(t.what)}</p><p class="small"><b>Goal:</b> ${esc(t.goal)}</p></div>`).join('')}</div>` : ''}
+      ${b.why ? `<p class="small muted"><b>Why:</b> ${esc(b.why)}</p>` : ''}</div></div>`; }).join('');
+}
+function pkTools(p) {
+  const t = p.teaching || {};
+  return `<div class="pk-box pk-idea">${esc(t.idea)}</div>${(t.scripts || []).map((x, i) => `<h3 class="pk-h">Script ${i + 1} · ${esc(x.title)}</h3><div class="pk-quote">${(x.lines || []).map(l => `<p>“${esc(l)}”</p>`).join('')}</div>`).join('')}
+    <h3 class="pk-h">Teaching order</h3><div class="pk-tiers">${(t.order || []).map((o, i) => `<div class="pk-tier"><b>${i + 1} · ${esc(o.tier)}</b><p>${esc(o.what)}</p></div>`).join('')}</div>
+    <div class="two"><div class="pk-box"><b>Teaching sequence</b><p>${esc(t.sequence)}</p></div><div class="pk-box"><b>Safety this week</b><ul class="pk-ul">${li(t.safety)}</ul></div></div>`;
+}
+// A floor plan drawn from the set-up: groups as coloured lines of spots, the gear where it goes.
+function pkFloor(room, lay) {
+  const W = 600, H = Math.round(Math.max(260, Math.min(520, W * (Number(room.length_m) || 8) / (Number(room.width_m) || 10)))), gs = lay.groups || [], n = Math.max(1, gs.length), cw = (W - 40) / n;
+  const icon = (k, x, y, c) => k === 'teacher' ? `<circle cx="${x}" cy="${y}" r="11" fill="#111" stroke="#f2b705" stroke-width="3"/><text x="${x}" y="${y + 4}" font-size="10" text-anchor="middle" fill="#f2b705" font-weight="700">T</text>`
+    : k === 'cone' ? `<path d="M${x} ${y - 11} L${x + 10} ${y + 9} L${x - 10} ${y + 9} Z" fill="#f76b15"/>`
+    : k === 'shield' ? `<rect x="${x - 12}" y="${y - 7}" width="24" height="14" rx="3" fill="#3e63dd"/>`
+    : k === 'pad' || k === 'target' ? `<circle cx="${x}" cy="${y}" r="9" fill="#8e4ec6"/>` : k === 'bag' ? `<rect x="${x - 7}" y="${y - 5}" width="14" height="10" rx="2" fill="#30a46c"/>`
+    : k === 'noodle' ? `<rect x="${x - 3}" y="${y - 14}" width="6" height="28" rx="3" fill="#f2b705"/>` : k === 'ladder' ? `<rect x="${x - 8}" y="${y - 16}" width="16" height="32" fill="none" stroke="#555" stroke-width="2"/>` : '';
+  let g = `<rect x="20" y="24" width="${W - 40}" height="${H - 48}" rx="10" fill="#2b3f8c"/>
+    <text x="${W / 2}" y="16" font-size="11" text-anchor="middle" fill="#444" font-weight="700">FRONT · ${esc(room.front || '')}</text>
+    <text x="${W / 2}" y="${H - 6}" font-size="11" text-anchor="middle" fill="#444" font-weight="700">BACK · ${esc(room.back || '')}</text>`;
+  gs.forEach((gr, i) => {
+    const x = 20 + cw * (i + 0.5), c = PK_COL[gr.colour] || '#ccc', mine = (lay.items || []).filter(t => t.group === i);
+    if (i) g += `<line x1="${20 + cw * i}" y1="34" x2="${20 + cw * i}" y2="${H - 34}" stroke="#ffffff55" stroke-dasharray="5 5"/>`;
+    g += `<text x="${x}" y="46" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">${esc((gr.label || '').toUpperCase())}</text>`;
+    let ty = 70; mine.filter(t => t.kind !== 'cone' && t.kind !== 'spot').forEach((t, j) => { g += icon(t.kind, x + (j % 2 ? 26 : 0), ty, c); if (j % 2) ty += 30; });
+    const top = Math.max(ty + 30, 120), step = Math.min(34, (H - 110 - top) / Math.max(1, gr.spots));
+    for (let k = 0; k < (gr.spots || 0); k++) g += `<circle cx="${x}" cy="${top + k * step}" r="9" fill="${c}" stroke="#fff" stroke-width="2"/>`;
+    mine.filter(t => t.kind === 'cone').forEach((t, j) => { g += icon('cone', x + j * 24, H - 56, c); });
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" class="pk-floor" role="img" aria-label="${esc(lay.name)} floor plan">${g}</svg>`;
+}
+function pkSetup(p) {
+  const st = p.setup || {}, room = st.room || {}, kinds = [...new Set((st.layouts || []).flatMap(l => (l.items || []).map(i => i.kind)))];
+  const KN = { teacher: 'Instructor', cone: 'Cone', shield: 'Kick shield', pad: 'Pad', target: 'Target', bag: 'Bean bag', noodle: 'Pool noodle', ladder: 'Ladder', spot: 'Child on a spot' };
+  return `<p class="muted small">Room: about ${esc(room.width_m)} by ${esc(room.length_m)} metres${room.left ? ` · left: ${esc(room.left)}` : ''}${room.right ? ` · right: ${esc(room.right)}` : ''}</p>` +
+    (st.layouts || []).map(l => `<h3 class="pk-h">${esc(l.name)}</h3>${pkFloor(room, l)}`).join('') +
+    `<p class="small muted">Key: coloured circle = a child on a spot${kinds.filter(k => k !== 'spot').map(k => ' · ' + KN[k]).join('')}</p>
+    <div class="two"><div class="pk-box"><b>Making the groups</b><ul class="pk-ul">${li(st.making_groups)}</ul></div><div class="pk-box"><b>Before class</b><ul class="pk-ul">${li(st.before_class)}</ul></div></div>`;
+}
+function pkFamily(p) {
+  const f = p.family || {};
+  if (!f.used) return '<div class="pk-box">This program doesn’t have a talk with families at the end of class. If you’d like one, say so when you build the program and it’s added to every week.</div>';
+  return `<div class="pk-box"><b>1 · Welcome the families</b><p class="pk-say">“${esc(f.welcome)}”</p></div><div class="pk-box"><b>2 · Thank the students</b><p class="pk-say">“${esc(f.thanks)}”</p></div>
+    <div class="pk-box"><b>3 · Demonstrations</b>${(f.demos || []).map(d => `<p><b>${esc(d.tier)}</b> <span class="pill">${esc(d.kind)}</span> ${esc(d.what)}</p>`).join('')}</div>
+    <div class="pk-box"><b>4 · Value chat</b><p class="pk-say">${esc(f.value_chat)}</p><p class="pk-tip"><b>Parent tip:</b> ${esc(f.parent_tip)}</p></div>
+    ${f.creed ? `<div class="pk-box"><b>5 · Our creed</b><p class="pre">${esc(f.creed)}</p></div>` : ''}<div class="pk-box"><b>Finish</b><ul class="pk-ul">${li(f.finish)}</ul></div>`;
+}
+function pkHome(it, p) {
+  const h = p.takehome || {};
+  return `<div class="cb-takehome"><div class="pk-th-head"><b>${esc(h.title)}</b><span>${esc(brandOf(it.school_id))} · ${esc(it.section)} · Week ${esc((it.fields || {}).week || '')}</span></div>
+    <div class="two"><div class="pk-box"><b>This week we learned</b><ul class="pk-ul">${li(h.learned)}</ul></div><div class="pk-box"><b>Ask your child</b><ul class="pk-ul">${li(h.ask)}</ul></div></div>
+    <div class="pk-box"><b>${esc(h.tracker_label)}</b><div class="pk-days">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span><i></i>${d}</span>`).join('')}</div></div>
+    <div class="pk-box pk-tip"><b>Home challenge:</b> ${esc(h.challenge)}<br><b>Parent tip:</b> ${esc(h.parent_tip)}</div></div>`;
+}
+function pkView(id) {
+  const it = pkItem(id); if (!it) return; const f = it.fields || {}, p = f.pack;
+  if (!p) {
+    modal(it.title, `<div class="stack"><p>This week’s outline is ready. Write the full week to get the timed class plan, word-for-word teaching scripts, the set-up with a floor plan, the family talk and a take-home sheet.</p>
+      <p class="muted small">It takes about a minute and uses your answers, documents and photos.</p>
+      <div class="row"><button class="btn pri" data-act="pk-write" data-id="${id}">Write the full week</button><button class="btn" data-act="close">Close</button></div></div>`);
+    return;
+  }
+  const tabs = [['plan', 'Class plan'], ['tools', 'Teaching tools'], ['setup', 'Set-up'], ...((p.family || {}).used ? [['family', 'Family talk']] : []), ['home', 'Take-home']];
+  const tab = tabs.some(([k]) => k === S.pkTab) ? S.pkTab : 'plan';
+  const body = { plan: () => pkPlan(p), tools: () => pkTools(p), setup: () => pkSetup(p), family: () => pkFamily(p), home: () => pkHome(it, p) }[tab]();
+  modal(`${it.section}: week ${f.week || ''}`, `<div class="pack cb-protect" ${cbMark(it.school_id)}>${pkHead(it, p)}
+    <div class="chips pk-tabs">${tabs.map(([k, t]) => `<button class="chip${k === tab ? ' on' : ''}" data-act="pk-tab" data-id="${id}" data-v="${k}">${t}</button>`).join('')}</div>
+    ${p.sample ? '<p class="muted small">Demo: this is MAM’s sample week for Northside Karate. On the live hub Claude writes each week from the school’s own answers, documents and photos.</p>' : ''}
+    <div class="pk-body">${body}</div>
+    <div class="row">${tab === 'home' ? '<button class="btn" data-act="pk-print">Print the take-home sheet</button>' : ''}${leads(it.school_id) ? `<button class="btn" data-act="pk-write" data-id="${id}">Write this week again</button>` : ''}<button class="btn" data-act="close">Close</button></div></div>`, true);
+}
 const cbReload = async () => { S.cbuilds = await DB.all('curriculum_builds', { order: 'created_at.desc' }).catch(() => []); };
 const fillMerge = (sid, text, prog) => text.replace(/\{school\}/g, brandOf(sid)).replace(/\{staff_name\}/g, S.me.name.split(' ')[0]).replace(/\{program\}/g, prog || '{program}');
 function scriptsTab(sid) {
@@ -6058,6 +6157,19 @@ Object.assign(ACT, {
   'cb-new': el => cbForm(el.dataset.id),
   'cb-again': el => cbForm(el.dataset.id, el.dataset.p),
   'cb-view': el => cbView(el.dataset.id),
+  'pk-open': el => { S.pkTab = 'plan'; pkView(el.dataset.id); },
+  'pk-tab': el => { S.pkTab = el.dataset.v; pkView(el.dataset.id); },
+  'pk-print': () => window.print(),
+  'pk-write': el => busy(el, async () => {
+    const it = pkItem(el.dataset.id); if (!it) return; el.textContent = 'Writing the full week... about a minute';
+    const r = await DB.fn('mb-curriculum', { act: 'pack', school_id: it.school_id, item_id: it.id });
+    if (!r.ok) throw new Error(r.error);
+    it.fields = { ...(it.fields || {}), pack: r.pack }; await refresh(); S.pkTab = 'plan'; pkView(it.id); }),
+  'pk-month': el => busy(el, async () => {
+    const sid = el.dataset.id, todo = itemsOf(sid, 'lesson').filter(l => (l.fields || {}).builder === '1' && cbOpen((l.fields || {}).starts) && !(l.fields || {}).pack);
+    let done = 0;
+    for (const l of todo) { el.textContent = `Writing week ${done + 1} of ${todo.length}...`; const r = await DB.fn('mb-curriculum', { act: 'pack', school_id: sid, item_id: l.id }); if (!r.ok) { toast(r.error); break; } done++; }
+    await refresh(); toast(done + ' full week' + (done === 1 ? '' : 's') + ' written'); }),
   'cb-mic': el => {
     if (S.cbRec) { S.cbRec.stop(); return; }
     try {

@@ -63,7 +63,7 @@
 
   // ---------------- demo (this browser only) ----------------
   function local() {
-    const KEY = 'mentor-brain-demo-v23', AS = 'mentor-brain-demo-as';
+    const KEY = 'mentor-brain-demo-v24', AS = 'mentor-brain-demo-as';
     let D = null;
     const save = () => localStorage.setItem(KEY, JSON.stringify(D));
     const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(16).slice(2) + Date.now());
@@ -420,6 +420,12 @@
           }
         }
         if (name === 'mb-push') return { ok: true, sent: 0 }; // the demo sends no notifications
+        if (name === 'mb-money-hook') {
+          // Demo only: no Stripe. Voiding marks the sample invoice void.
+          await ready();
+          if (body.act === 'void') { const i = (D.mam_invoices || []).find(x => x.id === body.id); if (i) { i.status = 'void'; i.amount_cents = 0; i.decision = 'void'; save(); } return { ok: true }; }
+          return { ok: true, result: 'Demo: sample Stripe data, nothing copied' };
+        }
         if (name === 'mb-nurture-hook') {
           // Demo only: made-up members and nothing sent. A test is logged as a test.
           await ready();

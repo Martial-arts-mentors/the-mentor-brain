@@ -1627,7 +1627,7 @@ function vMySchool() {
 // ---------- MAM Hub version 1: the hub map, setup wizard, Instructor Hub, Admin Hub, plans (Mark's brief, Dec 2026) ----------
 // Staff details only: nothing here holds student or family data. Every school's content is its own copy, changed by its owner.
 const TIER = { included: 'Included with Business Mastery', core: 'Core upgrade', addon: 'Add-on: ready to switch on', dfy: 'Done-for-you upgrade', live: 'Live training, run by MAM' };
-const BUILT = { birthday_party: sid => '#party/' + sid, holiday_camp: sid => '#camp/' + sid, private_lessons: sid => '#lessons/' + sid, grading: sid => '#grading/' + sid, kids_curriculum: sid => '#kc/' + sid, member_app: sid => (hasSys(sid, 'admin_hub') ? '#ahub/' + sid + '/members' : ''), hub: sid => '#school', instructor_hub: sid => '#ihub/' + sid, admin_hub: sid => '#ahub/' + sid, sales_lab: () => '#practice', instructor_academy: () => '#learn', mentoring: () => '#school' };
+const BUILT = { birthday_party: sid => '#party/' + sid, holiday_camp: sid => '#camp/' + sid, private_lessons: sid => '#lessons/' + sid, grading: sid => '#grading/' + sid, kids_curriculum: sid => '#kc/' + sid, curriculum_builder: sid => '#ihub/' + sid, member_app: sid => (hasSys(sid, 'admin_hub') ? '#ahub/' + sid + '/members' : ''), hub: sid => '#school', instructor_hub: sid => '#ihub/' + sid, admin_hub: sid => '#ahub/' + sid, sales_lab: () => '#practice', instructor_academy: () => '#learn', mentoring: () => '#school' };
 const IMET = [['classes', 'Classes taught'], ['trial_classes', 'Trial classes taught'], ['trial_joins', 'Trial students who joined'], ['retention_calls', 'Absent students called'], ['parent_chats', 'Parent conversations'], ['training_mins', 'Minutes of training done']];
 const AMET = [['leads', 'New leads'], ['booked', 'Trials booked'], ['showed', 'Trials that came'], ['joined', 'Joined'], ['holds_saved', 'Holds and cancels saved'], ['calls', 'Follow-up calls made']];
 const RATES = [['booked', 'leads', 'Leads booked'], ['showed', 'booked', 'Trials that came'], ['joined', 'showed', 'Trials who joined']];
@@ -1981,13 +1981,60 @@ function adoptBar(sid, kind) {
 }
 function lessonsTab(sid) {
   const ls = itemsOf(sid, 'lesson'), g = groupBy(ls, l => l.section || 'Other'), theme = (cfgOf(sid).themes || [])[new Date().getMonth()];
-  return (theme ? `<div class="nudge">This month’s theme: <b>${esc(theme)}</b>. Weave it into every mat chat.</div>` : '') + adoptBar(sid, 'lesson') + (leads(sid) ? `<div class="row"><button class="btn" data-act="item-new" data-id="${sid}" data-k="lesson">Add a lesson plan</button></div>` : '') +
+  return (theme ? `<div class="nudge">This month’s theme: <b>${esc(theme)}</b>. Weave it into every mat chat.</div>` : '') + cbCard(sid) + adoptBar(sid, 'lesson') + (leads(sid) ? `<div class="row"><button class="btn" data-act="item-new" data-id="${sid}" data-k="lesson">Add a lesson plan</button></div>` : '') +
     (Object.entries(g).map(([sec, xs]) => `<h3>${esc(sec)}</h3><div class="lessons">${xs.map(l => { const f = l.fields || {}; return `<div class="card lesson">
       <div class="row between"><b>${esc(l.title)}</b>${leads(sid) ? `<button class="link" data-act="item-edit" data-id="${l.id}">Edit</button>` : ''}</div>
       ${f.focus ? `<p class="small"><span class="muted">Focus</span> ${esc(f.focus)}</p>` : ''}
       <dl class="facts">${[['Warm-up', f.warmup], ['Drills', f.drills], ['Game', f.game]].filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
       ${l.body ? `<p class="pre small">${esc(l.body)}</p>` : ''}</div>`; }).join('')}</div>`).join('') || '<div class="card"><div class="empty">No lesson plans yet.</div></div>');
 }
+// ---------- the Curriculum Builder (a paid add-on, inside Lesson plans) ----------
+const cbPlan = () => (S.plans || []).find(p => p.program_key === 'curriculum_builder');
+const cbHas = sid => hasSys(sid, 'curriculum_builder');
+function cbCard(sid) {
+  if (!leads(sid) || !(S.hubSys || []).some(h => h.key === 'curriculum_builder' && h.active)) return '';
+  if (!cbHas(sid)) {
+    const asked = (S.sysReq || []).some(r => r.school_id === sid && r.system_key === 'curriculum_builder' && r.status === 'open'), plan = cbPlan();
+    return `<div class="card next stack cb-up"><div class="row between"><div><div class="eyebrow">Upgrade</div><h3>Curriculum Builder</h3></div><b class="cb-price">$99 a month per program</b></div>
+      <p>Answer a few questions about one of your programs and get a full 52-week plan written for your school: a focus, warm-up, drills, game and mat chat for every week, your monthly character themes, and review weeks before every grading.</p>
+      <p class="muted small">It lands right here in your lesson plans, ready for your instructors, and you can change any week. Build it again whenever your program changes.</p>
+      <div class="row">${asked ? pill('MAM has your request', 'ok') : plan && can(sid, 'payments') ? `<button class="btn pri" data-act="cb-buy" data-id="${sid}" data-price="${esc(plan.ref)}">Add the Curriculum Builder</button>`
+        : `<button class="btn pri" data-act="sys-ask" data-school="${sid}" data-k="curriculum_builder">Ask MAM to add it</button>`}</div></div>`;
+  }
+  const mine = (S.cbuilds || []).filter(b => b.school_id === sid);
+  return `<div class="card stack cb"><div class="row between"><div><div class="eyebrow">Curriculum Builder</div><h3>Your 52-week curriculum</h3></div>
+      <button class="btn pri" data-act="cb-new" data-id="${sid}">Build a program</button></div>
+    <p class="muted small">Tell it about one program and it writes all 52 weeks in about a minute. You check the draft before anything goes into your lesson plans.</p>
+    ${mine.length ? `<div class="list">${mine.slice(0, 6).map(b => `<div class="item"><span class="grow"><span class="t">${esc(b.program)}</span><span class="s">${esc(fmtD(String(b.created_at).slice(0, 10)))} · ${b.status === 'added' ? 'In your lesson plans' : 'Draft, not added yet'}</span></span>
+      <button class="btn sm" data-act="cb-view" data-id="${b.id}">${b.status === 'added' ? 'See it' : 'Review'}</button></div>`).join('')}</div>` : ''}</div>`;
+}
+function cbForm(sid, prog) {
+  const progs = ((setupOf(sid) || {}).programs || []).filter(p => p.name), p = progs.find(x => x.name === prog) || progs[0] || {};
+  const nm = new Date().getMonth() + 2 > 12 ? 1 : new Date().getMonth() + 2, MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  modal('Build a program’s 52 weeks', `<form data-form="cb-build" data-id="${sid}" class="stack">
+    <label>Program${progs.length ? `<select name="program">${progs.map(x => `<option${x.name === p.name ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : '<input name="program" required maxlength="80" placeholder="Little Dragons">'}</label>
+    <div class="two"><label>Ages<input name="ages" maxlength="60" value="${esc(p.ages || '')}" placeholder="6 to 8"></label><label>Style<input name="style" maxlength="120" placeholder="Karate, taekwondo, BJJ..."></label></div>
+    <label>Belts, in order<input name="belts" maxlength="400" value="${esc((p.belts || []).join(', '))}" placeholder="White, yellow, orange..."></label>
+    <div class="two"><label>How often you grade<input name="grading" maxlength="200" placeholder="Every 13 weeks"></label><label>Class length<input name="length" maxlength="40" placeholder="45 minutes"></label></div>
+    <div class="two"><label>Students in a class<input name="size" maxlength="80" placeholder="12 to 18, two instructors"></label><label>Floor space and gear<input name="space" maxlength="120" placeholder="One mat, pads, noodles"></label></div>
+    <label>What you teach now<textarea name="now" rows="4" maxlength="3000" placeholder="Paste your syllabus or grading sheet, or describe it. The more you give, the more it sounds like your school."></textarea></label>
+    <label>What you want this program to do better<textarea name="goals" rows="2" maxlength="1000" placeholder="More confidence, better focus, keep kids past their first grading..."></textarea></label>
+    <label>Week 1 starts in<select name="start">${MON.map((m, i) => `<option value="${i + 1}"${i + 1 === nm ? ' selected' : ''}>${m}</option>`).join('')}</select></label>
+    <p class="muted small">Your monthly character themes come from Settings. Nothing goes into your lesson plans until you add it.</p>
+    <div class="row"><button class="btn pri" type="submit">Write my 52 weeks</button><button class="btn" type="button" data-act="close">Cancel</button></div></form>`, true);
+}
+function cbView(id) {
+  const b = (S.cbuilds || []).find(x => x.id === id); if (!b || !b.plan) return;
+  const weeks = b.plan.weeks || [], g = groupBy(weeks, w => w.month + (w.theme ? ' · ' + w.theme : ''));
+  const old = itemsOf(b.school_id, 'lesson').filter(l => l.section === b.program && (l.fields || {}).builder === '1').length;
+  modal(b.program + ': 52 weeks', `<div class="stack">
+    ${Object.entries(g).map(([m, ws]) => `<h3>${esc(m)}</h3><div class="list">${ws.map(w => `<details class="item cb-week"><summary><b>Week ${w.week}: ${esc(w.title)}</b> <span class="muted small">${esc(w.focus)}</span></summary>
+      <dl class="facts"><div><dt>Warm-up</dt><dd>${esc(w.warmup)}</dd></div><div><dt>Drills</dt><dd>${esc(w.drills)}</dd></div><div><dt>Game</dt><dd>${esc(w.game)}</dd></div><div><dt>Mat chat</dt><dd>${esc(w.matchat)}</dd></div></dl></details>`).join('')}</div>`).join('')}
+    ${b.status === 'added' ? '<p class="muted">These weeks are in your lesson plans. Change any week there with Edit.</p><div class="row"><button class="btn" data-act="close">Close</button></div>'
+      : `${old ? `<label class="row"><input type="checkbox" id="cb-replace" checked> Replace the ${old} builder weeks already in ${esc(b.program)} (weeks you wrote yourself stay)</label>` : ''}
+      <div class="row"><button class="btn pri" data-act="cb-add" data-id="${b.id}">Add to my lesson plans</button><button class="btn" data-act="cb-again" data-id="${b.school_id}" data-p="${esc(b.program)}">Build it again</button><button class="btn" data-act="close">Close</button></div>`}</div>`, true);
+}
+const cbReload = async () => { S.cbuilds = await DB.all('curriculum_builds', { order: 'created_at.desc' }).catch(() => []); };
 const fillMerge = (sid, text, prog) => text.replace(/\{school\}/g, brandOf(sid)).replace(/\{staff_name\}/g, S.me.name.split(' ')[0]).replace(/\{program\}/g, prog || '{program}');
 function scriptsTab(sid) {
   const progs = ((setupOf(sid) || {}).programs || []).map(p => p.name).filter(Boolean), prog = progs.includes(S.scriptProg) ? S.scriptProg : progs[0] || '';
@@ -2368,6 +2415,7 @@ async function loadDesk() {
   const T = [...DESK_TABLES, ...MH_TABLES, 'bp_bookings', 'hc_camps', 'hc_bookings', 'pl_teachers', 'pl_lessons', 'gr_events', 'gr_entries', 'kc_setup', 'kc_plans', 'pay_accounts'], got = await Promise.all(T.map(t => DB.all(t).catch(() => [])));
   T.forEach((t, i) => { S[t] = got[i].filter(r => mine.has(r.school_id)); });
   if (!DB.demo) for (const sid of mine) if (!can(sid, 'admin_hub') && can(sid, 'instructor_hub')) S.fd_trials = S.fd_trials.concat(await DB.rpc('staff_trials', { p_school: sid }).catch(() => []) || []);
+  S.cbuilds = [...mine].some(sid => leads(sid) && hasSys(sid, 'curriculum_builder')) ? (await DB.all('curriculum_builds', { order: 'created_at.desc' }).catch(() => [])).filter(b => mine.has(b.school_id)) : [];
   S.kc_library = [...mine].some(sid => hasSys(sid, 'kids_curriculum')) ? (await DB.all('kc_library').catch(() => [])).filter(x => x.published) : [];
   // what the database's policies do, for the demo: staff see their own records and the incidents they reported; leads see all
   if (DB.demo) {
@@ -5944,6 +5992,31 @@ Object.assign(FORMS, {
   async 'nurture-email'(f, d) {
     await DB.update('nurture_emails', { key: f.dataset.id }, { subject: d.subject, body: d.body, active: !!d.active, has_tags: (d.has_tags || '').split('\n').map(t => t.trim()).filter(Boolean), updated_at: new Date().toISOString(), updated_by: S.me.id });
     await nurtureReload(); toast('Saved');
+  }
+});
+
+Object.assign(ACT, {
+  'cb-new': el => cbForm(el.dataset.id),
+  'cb-again': el => cbForm(el.dataset.id, el.dataset.p),
+  'cb-view': el => cbView(el.dataset.id),
+  'cb-buy': el => busy(el, async () => {
+    const r = await DB.fn('mb-billing', { act: 'checkout', school_id: el.dataset.id, price_ref: el.dataset.price, return_url: location.origin + location.pathname });
+    if (!r.ok) throw new Error(r.error);
+    if (DB.demo) { await refresh(); await cbReload(); draw(); toast('Curriculum Builder added (sample, nothing charged)'); return; }
+    location.href = r.url; }),
+  'cb-add': el => busy(el, async () => {
+    const b = (S.cbuilds || []).find(x => x.id === el.dataset.id), rp = $('#cb-replace');
+    const r = await DB.fn('mb-curriculum', { act: 'add', school_id: b.school_id, build_id: b.id, replace: !!(rp && rp.checked) });
+    if (!r.ok) throw new Error(r.error); close(); await cbReload(); await refresh(); toast(r.added + ' weeks added to ' + b.program); }),
+});
+Object.assign(FORMS, {
+  async 'cb-build'(f, d) {
+    const sid = f.dataset.id, btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Writing your 52 weeks. This takes about a minute...';
+    try {
+      const r = await DB.fn('mb-curriculum', { act: 'build', school_id: sid, program: d.program, inputs: d });
+      if (!r.ok) throw new Error(r.error);
+      close(); await cbReload(); draw(); cbView(r.id);
+    } finally { btn.disabled = false; btn.textContent = 'Write my 52 weeks'; }
   }
 });
 

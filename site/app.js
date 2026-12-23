@@ -57,6 +57,7 @@ const ICON = {
   kc: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h5"/>',
   grading: '<circle cx="12" cy="9" r="5"/><path d="M8.5 12.5L7 21l5-2.5 5 2.5-1.5-8.5"/>',
   money: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
+  vault: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5V7M15.5 12H17M12 15.5V17M8.5 12H7"/>',
   today: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   nurture: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   bm: '<path d="M4 5.5C6.5 4.3 9.5 4.3 12 6c2.5-1.7 5.5-1.7 8-.5V19c-2.5-1.2-5.5-1.2-8 .5-2.5-1.7-5.5-1.7-8-.5z"/><path d="M12 6v13.5"/>'
@@ -106,6 +107,7 @@ async function load() {
   S.bmWeeks.sort((a, b) => a.week - b.week);
   S._w = Object.fromEntries(S.bmWeeks.map(w => [w.week, w]));
   [S.settings, S.ghlContacts] = isMam() ? await Promise.all([DB.all('settings'), DB.all('ghl_contacts')]) : [[], []];
+  S.vault = await DB.all('vault_items').catch(() => []);
   S.mInv = isMam() ? await DB.all('mam_invoices').catch(() => []) : [];
   S.pfees = isMam() ? await DB.all('platform_fees').catch(() => []) : [];
   [S.nEmails, S.nSends, S.nPeople] = isMam() ? await Promise.all(['nurture_emails', 'nurture_sends', 'nurture_people'].map(t => DB.all(t).catch(() => []))) : [[], [], []];
@@ -252,7 +254,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = 
 addEventListener('appinstalled', () => { installEvt = null; if (S.me) { draw(); toast('MAM Hub is on your home screen'); } });
 
 // ---------- shell ----------
-const NAV_MAM = [['clients', 'Clients'], ['dash', 'Numbers'], ['actions', 'Actions'], ['mat', 'Community'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['addons', 'Add-ons'], ['hubadmin', 'Hub content'], ['practice', 'Practice'], ['templates', 'Templates'], ['money', 'Money'], ['nurture', 'Nurture'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
+const NAV_MAM = [['clients', 'Clients'], ['dash', 'Numbers'], ['actions', 'Actions'], ['mat', 'Community'], ['bm', 'Business Mastery'], ['vault', 'Vault'], ['courses', 'Courses'], ['addons', 'Add-ons'], ['hubadmin', 'Hub content'], ['practice', 'Practice'], ['templates', 'Templates'], ['money', 'Money'], ['nurture', 'Nurture'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
 const PARENT = { recap: 'clients', team: 'clients', cpost: 'mat', setup: 'clients', school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice', tpl: 'clients' };
 // Each add-on a school has switched on gets its own place in the menu (built ones only), after "Add-ons".
 const ADDON_NAV = [['birthday_party', 'party', 'Birthday parties'], ['holiday_camp', 'camp', 'Holiday camps'], ['private_lessons', 'lessons', 'Private lessons'], ['grading', 'grading', 'Gradings'], ['kids_curriculum', 'kc', 'Kids curriculum']];
@@ -265,7 +267,7 @@ const pkSeen = () => { try { return !!localStorage.getItem('mam-passkey'); } cat
 const pkMark = v => { try { localStorage.setItem('mam-passkey', v); } catch (e) {} };
 const pkBar = () => (canPasskey() && !pkSeen() ? `<div class="nudge row between"><span><b>Sign in with Face ID next time.</b> Add a passkey to this device and you won’t need an email to sign in.</span><span class="row"><button class="btn pri" data-act="pk-add">Add a passkey</button><button class="btn" data-act="pk-skip">Not now</button></span></div>` : '');
 function shell(inner) {
-  const nav = isMam() ? NAV_MAM.concat(isSuper() ? [['super', 'Super admin']] : []) : [['today', 'Today'], ['hub', 'My Hub'], ...(hubSchools('instructor_hub').length ? [['ihub', 'Instructor Hub']] : []), ...(hubSchools('admin_hub').length ? [['ahub', 'Admin Hub']] : []),
+  const nav = isMam() ? NAV_MAM.concat(isSuper() ? [['super', 'Super admin']] : []) : [['today', 'Today'], ['hub', 'My Hub'], ['vault', 'Vault'], ...(hubSchools('instructor_hub').length ? [['ihub', 'Instructor Hub']] : []), ...(hubSchools('admin_hub').length ? [['ahub', 'Admin Hub']] : []),
     ...addonNav(), ['addons', 'Add-ons'], ['school', 'My school'], ['mat', 'Community'], ...(schoolsOf(S.me.id).some(x => x.s.status !== 'ended' && can(x.s.id, 'numbers')) ? [['nums', 'My numbers']] : []), ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
   const on = isMam() ? (PARENT[S.view] || S.view) : (PARENT_SCHOOL[S.view] || S.view);
   const overdue = isMam() ? S.actions.filter(isOverdue).length : 0, asking = isMam() ? S.requests.filter(r => r.status === 'pending').length : 0;
@@ -4963,8 +4965,8 @@ const invitesBar = () => (S.myInvites || []).map(i => `<div class="card stack" r
   <div class="row"><button class="btn pri" data-act="invite-answer" data-v="yes" data-id="${i.id}">Join ${esc(i.school)}</button><button class="btn" data-act="invite-answer" data-v="no" data-id="${i.id}">No thanks</button></div></div>`).join('');
 function draw() {
   const [want, arg, arg2] = location.hash.slice(1).split('/');
-  const views = isMam() ? { clients: vClients, dash: vDash, mat: () => vMat(arg), cpost: () => vCPost(arg), actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, nurture: vNurture, money: vMoney, addons: () => vAddons(arg), school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2), recap: () => vRecap(arg), team: () => vTeamAct(arg, arg2) }
-    : { hub: () => vHub(arg), today: () => vToday(arg), nums: () => vNums(arg), mat: () => vMat(arg), cpost: () => vCPost(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), lessons: () => vLessons(arg, arg2), grading: () => vGrading(arg, arg2), kc: () => vKc(arg), recap: () => vRecap(arg), team: () => vTeamAct(arg, arg2), addons: () => vAddons(arg), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
+  const views = isMam() ? { clients: vClients, dash: vDash, mat: () => vMat(arg), cpost: () => vCPost(arg), actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, vault: vVault, nurture: vNurture, money: vMoney, addons: () => vAddons(arg), school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2), recap: () => vRecap(arg), team: () => vTeamAct(arg, arg2) }
+    : { hub: () => vHub(arg), today: () => vToday(arg), vault: vVault, nums: () => vNums(arg), mat: () => vMat(arg), cpost: () => vCPost(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), lessons: () => vLessons(arg, arg2), grading: () => vGrading(arg, arg2), kc: () => vKc(arg), recap: () => vRecap(arg), team: () => vTeamAct(arg, arg2), addons: () => vAddons(arg), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
   views.setup = () => vSetup(arg);
   Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg), practice: vPractice, pcall: () => vPracticeCall(arg) });
   if (isMam()) Object.assign(views, { courses: vCourses, course: () => vCourse(arg), templates: vTemplates, hubadmin: vHubAdmin });
@@ -4990,7 +4992,7 @@ async function refresh() { await load(); draw(); }
 // Every page a school's people open is noted (activity), next to what the hub already records: lessons, quizzes,
 // certificates, practice calls, Business Mastery work and Community posts. MAM sees every school; at a school, the owner
 // and anyone allowed to see everyone's records see their own team. People see their own.
-const AREA = { today: 'Today', hub: 'My Hub', nums: 'My numbers', mat: 'Community', cpost: 'Community', school: 'My school', week: 'Business Mastery', os: 'School OS',
+const AREA = { today: 'Today', vault: 'The Vault', hub: 'My Hub', nums: 'My numbers', mat: 'Community', cpost: 'Community', school: 'My school', week: 'Business Mastery', os: 'School OS',
   ihub: 'Instructor Hub', ahub: 'Admin Hub', fam: 'Admin Hub', quick: 'Admin Hub', party: 'Birthday parties', camp: 'Holiday camps', lessons: 'Private lessons',
   grading: 'Gradings', kc: 'Kids curriculum', addons: 'Add-ons', plans: 'Add-ons', setup: 'Setup', learn: 'Courses', lesson: 'Courses', quiz: 'Courses',
   cert: 'Courses', practice: 'Sales Lab practice', pcall: 'Sales Lab practice', recap: 'Call recaps', team: 'Team activity', tpl: 'Templates' };
@@ -5746,6 +5748,31 @@ Object.assign(ACT, {
     if (!confirm(`Void ${aud(i.amount_cents)} for ${i.customer_name || i.customer_email || 'this client'} in Stripe? It can’t be undone and they won’t be asked to pay it.`)) return;
     const r = await DB.fn('mb-money-hook', { act: 'void', id: el.dataset.id }); if (!r.ok) throw new Error(r.error); await moneyReload(); toast('Voided in Stripe.'); })
 });
+// ---------- the MAM Vault (0041): every Business Mastery session MAM has taught, by area ----------
+// Recordings, notes and slides stay in MAM's GoHighLevel courses; each entry links to its lesson there once MAM adds it.
+const VAREA = ['Sales', 'Leads and marketing', 'Retention', 'Team', 'Classes and programs', 'Systems', 'Events', 'Owner and finance'];
+function vVault() {
+  const all = (S.vault || []).filter(v => isMam() || !v.hidden), q = (S.vaultQ || '').toLowerCase(), area = S.vaultArea || '';
+  const list = all.filter(v => (!area || v.area === area) && (!q || (v.title + ' ' + (v.blurb || '') + ' ' + v.area).toLowerCase().includes(q)));
+  const years = [...new Set(all.map(v => v.year))].sort(), admin = isMamAdmin();
+  const item = v => `<div class="item"><span class="grow"><span class="t">${esc(v.title)}</span><span class="s">${esc([v.year + (v.session ? ' · session ' + v.session : ''), (v.kinds || []).join(', '), v.blurb].filter(Boolean).join(' · '))}</span></span>
+    ${v.link ? `<a class="btn sm" href="${esc(v.link)}" target="_blank" rel="noopener">Watch</a>` : `<span class="muted small">In ${esc(v.course || 'the member portal')}</span>`}
+    ${admin ? `<button class="btn sm" data-act="vault-link" data-id="${v.id}">${v.link ? 'Change link' : 'Add link'}</button>` : ''}</div>`;
+  const groups = VAREA.map(a => [a, list.filter(v => v.area === a).sort((x, y) => y.year - x.year || (x.session || 0) - (y.session || 0))]).filter(([, l]) => l.length);
+  return head('The MAM Vault', `Every Business Mastery session we’ve taught${years.length ? ` (${years.join(' and ')})` : ''}: ${all.length} sessions with their recordings, notes and slides, sorted by what you’re working on.`)
+    + `<section class="card stack"><div class="row"><input type="search" class="grow" placeholder="Search the Vault, e.g. objections, retention, hiring" value="${esc(S.vaultQ || '')}" data-act="vault-q" aria-label="Search the Vault"></div>
+      <div class="chips">${['', ...VAREA.filter(a => all.some(v => v.area === a))].map(a => `<button type="button" class="chip${a === area ? ' on' : ''}" data-act="vault-area" data-v="${esc(a)}">${esc(a || 'Everything')}</button>`).join('')}</div></section>`
+    + (groups.length ? groups.map(([a, l]) => `<section class="card stack gap-top"><h2>${esc(a)} <span class="muted small">${l.length}</span></h2><div class="list">${l.map(item).join('')}</div></section>`).join('')
+      : '<div class="card gap-top"><div class="empty">Nothing matches that. Try another word.</div></div>');
+}
+Object.assign(ACT, {
+  'vault-area': el => { S.vaultArea = el.dataset.v || ''; draw(); },
+  'vault-link': el => busy(el, async () => { const v = (S.vault || []).find(x => x.id === el.dataset.id) || {};
+    const u = prompt(`Link to “${v.title}” in the member portal (https://…). Leave it empty to remove the link.`, v.link || ''); if (u === null) return;
+    if (u && !/^https:\/\//.test(u.trim())) throw new Error('Use a link starting with https://');
+    await DB.update('vault_items', { id: v.id }, { link: u.trim() || null, updated_at: new Date().toISOString() }); S.vault = await DB.all('vault_items'); draw(); })
+});
+document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.act === 'vault-q') { S.vaultQ = e.target.value; const pos = e.target.selectionStart; draw(); const b = document.querySelector('[data-act="vault-q"]'); if (b) { b.focus(); b.setSelectionRange(pos, pos); } } });
 // ---------- MAM's platform fee on school payments (0040) ----------
 // Shown at the foot of the Money page. Off for everyone until a MAM admin switches it on.
 function feeCard() {

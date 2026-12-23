@@ -382,6 +382,11 @@
       },
       async logo(school, blob) { return await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); }); }, // the demo keeps the picture in the browser
       async fn(name, body) {
+        if (name === 'mb-billing' && body.act === 'checkout' && body.price_ref === 'price_curriculum_builder_sample') {
+          // Demo only: no Stripe. Choosing the Curriculum Builder starts a sample subscription straight away.
+          await ready(); D.subscriptions = D.subscriptions || []; const now = new Date().toISOString();
+          D.subscriptions.push({ id: crypto.randomUUID(), school_id: body.school_id, provider: 'stripe', program_key: 'curriculum_builder', status: 'active', amount_cents: 9900, billing_interval: 'month', current_period_end: new Date(Date.now() + 30 * 864e5).toISOString(), cancel_at_period_end: false, created_at: now, updated_at: now });
+          save(); return { ok: true, url: body.return_url + '?demo=1#ihub/' + body.school_id }; }
         if (name === 'mb-billing') return body.act === 'status' ? { ok: true, stripe: false, stripe_hook: false, ghl_hook: false, hook_url: null } : { ok: false, error: 'Stripe is only reached from the live MAM Hub, not the demo.' };
         if (name === 'mb-stripe') {
           // Demo only: no Stripe. Connecting links a made-up test account straight away and comes back as if from Stripe.

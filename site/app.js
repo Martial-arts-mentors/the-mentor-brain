@@ -56,6 +56,8 @@ const ICON = {
   lessons: '<circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="7" r="2.5"/><path d="M3.5 20v-3a4.5 4.5 0 0 1 9 0v3M11.5 20v-3a4.5 4.5 0 0 1 9 0v3"/>',
   kc: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h5"/>',
   grading: '<circle cx="12" cy="9" r="5"/><path d="M8.5 12.5L7 21l5-2.5 5 2.5-1.5-8.5"/>',
+  money: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/>',
+  nurture: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   bm: '<path d="M4 5.5C6.5 4.3 9.5 4.3 12 6c2.5-1.7 5.5-1.7 8-.5V19c-2.5-1.2-5.5-1.2-8 .5-2.5-1.7-5.5-1.7-8-.5z"/><path d="M12 6v13.5"/>'
 };
 const BMSTATUS = { none: 'Not started', started: 'Working on it', implemented: 'Implemented' };
@@ -103,6 +105,8 @@ async function load() {
   S.bmWeeks.sort((a, b) => a.week - b.week);
   S._w = Object.fromEntries(S.bmWeeks.map(w => [w.week, w]));
   [S.settings, S.ghlContacts] = isMam() ? await Promise.all([DB.all('settings'), DB.all('ghl_contacts')]) : [[], []];
+  S.mInv = isMam() ? await DB.all('mam_invoices').catch(() => []) : [];
+  [S.nEmails, S.nSends, S.nPeople] = isMam() ? await Promise.all(['nurture_emails', 'nurture_sends', 'nurture_people'].map(t => DB.all(t).catch(() => []))) : [[], [], []];
   S._p = Object.fromEntries(S.people.map(p => [p.id, p]));
   S._s = Object.fromEntries(S.schools.map(s => [s.id, s]));
   S._g = Object.fromEntries(S.ghlContacts.map(c => [c.id, c]));
@@ -246,7 +250,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = 
 addEventListener('appinstalled', () => { installEvt = null; if (S.me) { draw(); toast('MAM Hub is on your home screen'); } });
 
 // ---------- shell ----------
-const NAV_MAM = [['clients', 'Clients'], ['dash', 'Numbers'], ['actions', 'Actions'], ['mat', 'Community'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['addons', 'Add-ons'], ['hubadmin', 'Hub content'], ['practice', 'Practice'], ['templates', 'Templates'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
+const NAV_MAM = [['clients', 'Clients'], ['dash', 'Numbers'], ['actions', 'Actions'], ['mat', 'Community'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['addons', 'Add-ons'], ['hubadmin', 'Hub content'], ['practice', 'Practice'], ['templates', 'Templates'], ['money', 'Money'], ['nurture', 'Nurture'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
 const PARENT = { recap: 'clients', team: 'clients', cpost: 'mat', setup: 'clients', school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice', tpl: 'clients' };
 // Each add-on a school has switched on gets its own place in the menu (built ones only), after "Add-ons".
 const ADDON_NAV = [['birthday_party', 'party', 'Birthday parties'], ['holiday_camp', 'camp', 'Holiday camps'], ['private_lessons', 'lessons', 'Private lessons'], ['grading', 'grading', 'Gradings'], ['kids_curriculum', 'kc', 'Kids curriculum']];
@@ -4956,7 +4960,7 @@ const invitesBar = () => (S.myInvites || []).map(i => `<div class="card stack" r
   <div class="row"><button class="btn pri" data-act="invite-answer" data-v="yes" data-id="${i.id}">Join ${esc(i.school)}</button><button class="btn" data-act="invite-answer" data-v="no" data-id="${i.id}">No thanks</button></div></div>`).join('');
 function draw() {
   const [want, arg, arg2] = location.hash.slice(1).split('/');
-  const views = isMam() ? { clients: vClients, dash: vDash, mat: () => vMat(arg), cpost: () => vCPost(arg), actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, addons: () => vAddons(arg), school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2), recap: () => vRecap(arg), team: () => vTeamAct(arg, arg2) }
+  const views = isMam() ? { clients: vClients, dash: vDash, mat: () => vMat(arg), cpost: () => vCPost(arg), actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, nurture: vNurture, money: vMoney, addons: () => vAddons(arg), school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2), recap: () => vRecap(arg), team: () => vTeamAct(arg, arg2) }
     : { hub: () => vHub(arg), nums: () => vNums(arg), mat: () => vMat(arg), cpost: () => vCPost(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), lessons: () => vLessons(arg, arg2), grading: () => vGrading(arg, arg2), kc: () => vKc(arg), recap: () => vRecap(arg), team: () => vTeamAct(arg, arg2), addons: () => vAddons(arg), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
   views.setup = () => vSetup(arg);
   Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg), practice: vPractice, pcall: () => vPracticeCall(arg) });
@@ -5650,6 +5654,115 @@ const FORMS = {
     close(); await refresh(); toast(`Added ${adds.length} action${adds.length === 1 ? '' : 's'}${ups.length ? `, updated ${ups.length}` : ''}`);
   }
 };
+// ---------- MAM's money (0038): every subscription and unpaid invoice in MAM's Stripe, watched each morning ----------
+// A failed payment alerts MAM straight away and at 3, 7 and 14 days (mb-money-hook, mb-billing-hook). Old unpaid
+// invoices wait for a decision: chase, leave or void. Nothing here is shown to clients.
+const aud = c => '$' + (Number(c || 0) / 100).toLocaleString('en-AU', { minimumFractionDigits: c % 100 ? 2 : 0 });
+const every = x => x.billing_interval ? (x.interval_count > 1 ? `every ${x.interval_count} ${x.billing_interval}s` : IVL[x.billing_interval]) : '';
+const daysOld = d => d ? Math.max(0, daysBetween(d.slice(0, 10), today())) : 0;
+function vMoney() {
+  const st = setting('money'), admin = isMamAdmin(), inv = (S.mInv || []).filter(i => i.status === 'open');
+  const failing = inv.filter(i => i.attempts > 0 && daysOld(i.invoice_at) <= 30 && i.decision !== 'leave').sort((a, b) => (b.invoice_at || '').localeCompare(a.invoice_at || ''));
+  const old = inv.filter(i => !failing.includes(i)).sort((a, b) => (a.invoice_at || '').localeCompare(b.invoice_at || ''));
+  const subs = (S.subs || []).filter(x => x.provider === 'stripe');
+  const live = subs.filter(x => ['active', 'trialing', 'past_due', 'unpaid'].includes(x.status));
+  const weekly = live.reduce((t, x) => t + (x.billing_interval === 'week' ? x.amount_cents / (x.interval_count || 1) : x.billing_interval === 'month' ? x.amount_cents * 12 / 52 : x.billing_interval === 'year' ? x.amount_cents / 52 : 0), 0);
+  const ending = live.filter(x => x.cancel_at_period_end && x.current_period_end && daysBetween(today(), x.current_period_end.slice(0, 10)) <= 60);
+  const who = x => `<span class="t">${esc(x.customer_name || x.customer_email || x.customer_ref || 'Unknown')}</span>`;
+  const owing = l => aud(l.reduce((t, i) => t + i.amount_cents, 0));
+  const row = (i, buttons) => `<div class="item"><span class="grow">${who(i)}<span class="s">${esc([aud(i.amount_cents), i.what, fmtD((i.invoice_at || '').slice(0, 10)), i.attempts ? i.attempts + ' attempt' + (i.attempts === 1 ? '' : 's') : '',
+      i.next_attempt_at ? 'Stripe retries ' + fmtD(i.next_attempt_at.slice(0, 10)) : i.attempts ? 'no more retries' : ''].filter(Boolean).join(' · '))}</span>
+      ${i.decision ? `<span class="s">Decided: ${esc({ chase: 'chase it', leave: 'leave it for now', void: 'void it' }[i.decision])}${i.decision_note ? ' · ' + esc(i.decision_note) : ''}</span>` : ''}</span>
+      ${i.link ? `<a class="btn sm" href="${esc(i.link)}" target="_blank" rel="noopener">Payment page</a>` : ''}${buttons}</div>`;
+  const decide = i => admin ? `<button class="btn sm" data-act="money-decide" data-id="${esc(i.id)}" data-v="chase">Chase</button><button class="btn sm" data-act="money-decide" data-id="${esc(i.id)}" data-v="leave">Leave</button><button class="btn sm" data-act="money-void" data-id="${esc(i.id)}">Void</button>` : '';
+  return head('Money', 'MAM’s own Stripe: every subscription and unpaid invoice, checked every morning. A failed payment alerts you straight away, then at 3, 7 and 14 days while it’s unpaid.',
+      `<button class="btn" data-act="money-sync">Check Stripe now</button>`)
+    + `<section class="three gap-top">
+        <div class="card stat"><span class="muted small">Billing each week</span><b>${aud(Math.round(weekly))}</b><span class="muted small">${live.length} subscriptions</span></div>
+        <div class="card stat"><span class="muted small">Failed, being retried</span><b>${owing(failing)}</b><span class="muted small">${failing.length} payment${failing.length === 1 ? '' : 's'}</span></div>
+        <div class="card stat"><span class="muted small">Old unpaid invoices</span><b>${owing(old)}</b><span class="muted small">${old.length} waiting for a decision</span></div></section>
+    <p class="small muted">${st.last_sync ? `Last checked ${esc(ago(st.last_sync))}: ${esc(st.last_result || '')}` : 'Not checked yet. Stripe connects with the Supabase secret STRIPE_SECRET_KEY.'}</p>
+    <section class="card stack gap-top"><h2>Failed payments</h2>${failing.length ? `<div class="list">${failing.map(i => row(i, decide(i))).join('')}</div>` : '<div class="empty">None. Every payment in the last 30 days went through.</div>'}
+      <p class="muted small">Stripe retries by itself. Send the client the payment page if their card needs changing.</p></section>
+    <section class="card stack gap-top"><h2>Old unpaid invoices</h2>${old.length ? `<div class="list">${old.map(i => row(i, decide(i))).join('')}</div>` : '<div class="empty">None.</div>'}
+      <p class="muted small">Usually from subscriptions Stripe cancelled after failed payments. Chase it, leave it for now, or void it (voiding can’t be undone).</p></section>
+    ${ending.length ? `<section class="card stack gap-top"><h2>Ending in the next 60 days</h2><div class="list">${ending.map(x => `<div class="item"><span class="grow">${who(x)}<span class="s">${esc([x.product_name, aud(x.amount_cents) + ' ' + every(x), 'ends ' + fmtD(x.current_period_end.slice(0, 10))].filter(Boolean).join(' · '))}</span></span></div>`).join('')}</div></section>` : ''}
+    <section class="card stack gap-top"><h2>Subscriptions</h2>${subs.length ? `<div class="list">${subs.slice().sort((a, b) => ['past_due', 'unpaid', 'incomplete', 'active', 'trialing', 'cancelled'].indexOf(a.status) - ['past_due', 'unpaid', 'incomplete', 'active', 'trialing', 'cancelled'].indexOf(b.status) || String(a.customer_name).localeCompare(String(b.customer_name)))
+        .filter(x => x.status !== 'cancelled' || !x.current_period_end || daysOld(x.current_period_end) < 120)
+        .map(x => { const [t, k] = BSTAT[x.status] || [x.status, '']; return `<div class="item"><span class="grow">${who(x)}<span class="s">${esc([x.product_name, x.amount_cents != null ? aud(x.amount_cents) + ' ' + every(x) : '', x.current_period_end ? (x.cancel_at_period_end ? 'ends ' : 'next ') + fmtD(x.current_period_end.slice(0, 10)) : '', x.school_id && S._s[x.school_id] ? S._s[x.school_id].name : 'not linked to a school'].filter(Boolean).join(' · '))}</span></span>${pill(t, k)}</div>`; }).join('')}</div>`
+      : '<div class="empty">Nothing copied from Stripe yet. Press “Check Stripe now”.</div>'}</section>`;
+}
+const moneyReload = async () => { [S.mInv, S.settings] = await Promise.all([DB.all('mam_invoices'), DB.all('settings')]); const subs = await DB.all('subscriptions'); S.subs = subs; draw(); };
+Object.assign(ACT, {
+  'money-sync': el => busy(el, async () => { const r = await DB.fn('mb-money-hook', { act: 'sync' }); if (!r.ok) throw new Error(r.error); await moneyReload(); toast(r.result); }),
+  'money-decide': el => busy(el, async () => { const note = el.dataset.v === 'leave' ? prompt('Why leave it for now? (optional)') : '';
+    if (note === null) return;
+    await DB.update('mam_invoices', { id: el.dataset.id }, { decision: el.dataset.v, decision_note: note || null, decided_by: S.me.id, decided_at: new Date().toISOString() }); await moneyReload(); }),
+  'money-void': el => busy(el, async () => { const i = (S.mInv || []).find(x => x.id === el.dataset.id) || {};
+    if (!confirm(`Void ${aud(i.amount_cents)} for ${i.customer_name || i.customer_email || 'this client'} in Stripe? It can’t be undone and they won’t be asked to pay it.`)) return;
+    const r = await DB.fn('mb-money-hook', { act: 'void', id: el.dataset.id }); if (!r.ok) throw new Error(r.error); await moneyReload(); toast('Voided in Stripe.'); })
+});
+// ---------- nurture emails (0037): Business Mastery members hear about the programs they don't have yet ----------
+// The hub decides who gets which email and when, from MAM's GHL tags, and sends it through MAM's GHL (mb-nurture-hook).
+// Off until a MAM admin switches it on. Anyone who replies "interested" or taps the button shows here and on MAM's phones.
+const NDEF = { on: false, first_after_days: 14, gap_days: 42, per_run: 30, audience_tags: [], exclude_tags: [] };
+const nset = () => ({ ...NDEF, ...setting('nurture') });
+const nName = k => ((S.nEmails || []).find(e => e.key === k) || {}).name || k;
+function vNurture() {
+  const st = nset(), admin = isMamAdmin(), sends = (S.nSends || []).slice().sort((a, b) => b.sent_at.localeCompare(a.sent_at));
+  const keen = sends.filter(x => x.interested_at && !x.handled_at), out = (S.nPeople || []).filter(p => p.skip), pv = S.nPreview;
+  const who = x => `<span class="t">${esc(x.name || x.email)}</span><span class="s">${esc([x.name ? x.email : '', nName(x.email_key || x.key)].filter(Boolean).join(' · '))}</span>`;
+  return head('Nurture emails', 'Business Mastery members hear about the programs they don’t have yet: Instructor Academy, Sales Lab and 1:1. One email at a time, never for a program they already have.')
+    + `<section class="card stack"><div class="row between"><h2>${st.on ? 'On' : 'Off'}</h2>${pill(st.on ? 'Sending' : 'Nothing is sent', st.on ? 'ok' : '')}</div>
+      <p class="muted small">Sent every morning from MAM’s GoHighLevel as <b>Mark and Hakan &lt;info@martialartsmentors.com&gt;</b>, so replies land in GHL. Members are the contacts tagged
+      <code>${esc((st.audience_tags || []).join(', ') || 'not set')}</code>. Anyone tagged <code>${esc((st.exclude_tags || []).join(', '))}</code> is left out.</p>
+      ${st.last_run ? `<p class="small">Last run ${esc(ago(st.last_run))}: ${esc(st.last_result || '')}</p>` : '<p class="small muted">It hasn’t run yet.</p>'}
+      ${admin ? `<form data-form="nurture-set" class="grid three"><label>First email after joining (days)<input type="number" min="0" max="120" name="first_after_days" value="${esc(st.first_after_days)}"></label>
+        <label>Days between emails<input type="number" min="14" max="180" name="gap_days" value="${esc(st.gap_days)}"></label>
+        <label>Most emails in one morning<input type="number" min="1" max="100" name="per_run" value="${esc(st.per_run)}"></label>
+        <div class="row"><button class="btn" type="submit">Save</button></div></form>
+        <div class="row"><button class="btn ${st.on ? '' : 'pri'}" data-act="nurture-on" data-v="${st.on ? '' : '1'}">${st.on ? 'Switch off' : 'Switch on'}</button>
+        ${st.on ? '<button class="btn" data-act="nurture-run">Send what’s due now</button>' : ''}</div>` : '<p class="muted small">A MAM admin switches it on or off.</p>'}</section>
+    <section class="card stack gap-top"><div class="row between"><h2>Interested</h2>${keen.length ? pill(keen.length + ' to follow up', 'warn') : ''}</div>
+      ${keen.length ? `<div class="list">${keen.map(x => `<div class="item"><span class="grow">${who(x)}<span class="s">${esc(x.interested_via === 'reply' ? 'Replied' : 'Tapped the button')} ${esc(ago(x.interested_at))}</span></span>
+        <button class="btn sm" data-act="nurture-done" data-id="${x.id}">Followed up</button></div>`).join('')}</div>` : '<div class="empty">Nobody yet. When a member replies “interested” or taps the button, they show here and you get a notification.</div>'}</section>
+    <section class="card stack gap-top"><div class="row between"><h2>Who’s next</h2><button class="btn sm" data-act="nurture-preview">${pv ? 'Check again' : 'Check who’s due'}</button></div>
+      ${!pv ? '<p class="muted small">Reads the members from GHL now and shows who would get which email at the next run. Nothing is sent.</p>'
+        : `<p class="small">${pv.members} members (read from ${pv.from === 'ghl' ? 'GHL' : 'the hub’s copy of GHL'}). <b>${pv.due.length}</b> due${pv.due.length > pv.per_run ? `, ${pv.per_run} a morning` : ''}.</p>
+        ${pv.due.length ? `<div class="list">${pv.due.map(x => `<div class="item"><span class="grow">${who(x)}</span>${admin ? `<button class="btn sm" data-act="nurture-skip" data-id="${esc(x.id)}">Leave out</button>` : ''}</div>`).join('')}</div>` : ''}
+        ${pv.waiting.length ? `<details><summary class="small">${pv.waiting.length} not due yet</summary><div class="list">${pv.waiting.map(x => `<div class="item"><span class="grow"><span class="t">${esc(x.name || x.email)}</span><span class="s">${esc(x.why)}</span></span></div>`).join('')}</div></details>` : ''}`}
+      ${out.length ? `<details><summary class="small">${out.length} left out</summary><div class="list">${out.map(p => `<div class="item"><span class="grow"><span class="t">${esc(p.name || p.email || p.contact_id)}</span><span class="s">${esc(p.skip_note || '')}</span></span>${admin ? `<button class="btn sm" data-act="nurture-unskip" data-id="${esc(p.contact_id)}">Put back</button>` : ''}</div>`).join('')}</div></details>` : ''}</section>
+    <section class="card stack gap-top"><h2>The emails</h2><p class="muted small">In this order. {first name} is filled in. Each email ends with an “I’m interested” button and a link to stop these emails.</p>
+      ${(S.nEmails || []).map(e => `<form data-form="nurture-email" data-id="${esc(e.key)}" class="stack nmail"><div class="row between"><h3>${esc(e.name)}</h3>${e.active ? pill('In use', 'ok') : pill('Not sent')}</div>
+        <label>Subject<input name="subject" value="${esc(e.subject)}" ${admin ? '' : 'readonly'} required></label>
+        <label>Email<textarea name="body" rows="12" ${admin ? '' : 'readonly'} required>${esc(e.body)}</textarea></label>
+        <label>Skip anyone tagged (one per line)<textarea name="has_tags" rows="2" ${admin ? '' : 'readonly'}>${esc((e.has_tags || []).join('\n'))}</textarea></label>
+        <label class="check"><input type="checkbox" name="active" ${e.active ? 'checked' : ''} ${admin ? '' : 'disabled'}> Send this email</label>
+        <div class="row">${admin ? '<button class="btn" type="submit">Save</button>' : ''}<button class="btn" type="button" data-act="nurture-test" data-k="${esc(e.key)}">Send me a test</button></div></form>`).join('')}</section>
+    <section class="card stack gap-top"><h2>Sent</h2>${sends.length ? `<div class="list">${sends.slice(0, 60).map(x => `<div class="item"><span class="grow">${who(x)}<span class="s">${esc(fmtD(x.sent_at.slice(0, 10)))}${x.error ? ' · ' + esc(x.error) : ''}</span></span>
+      ${x.status === 'failed' ? pill('Failed', 'warn') : x.status === 'test' ? pill('Test') : x.interested_at ? pill('Interested', 'ok') : pill('Sent')}</div>`).join('')}</div>` : '<div class="empty">Nothing sent yet.</div>'}</section>`;
+}
+const nurtureReload = async () => { [S.nEmails, S.nSends, S.nPeople, S.settings] = await Promise.all([DB.all('nurture_emails'), DB.all('nurture_sends'), DB.all('nurture_people'), DB.all('settings')]); draw(); };
+const nurtureSave = async patch => { await DB.upsert('settings', { key: 'nurture', value: { ...setting('nurture'), ...patch } }, 'key'); await nurtureReload(); };
+Object.assign(ACT, {
+  'nurture-on': el => busy(el, async () => { const on = !!el.dataset.v;
+    if (on && !confirm('Switch on? Members who are due get their email from tomorrow morning.')) return;
+    await nurtureSave({ on }); toast(on ? 'Switched on. The first emails go out tomorrow morning.' : 'Switched off. Nothing more is sent.'); }),
+  'nurture-run': el => busy(el, async () => { if (!confirm('Send every email that’s due now?')) return; const r = await DB.fn('mb-nurture-hook', { act: 'run' }); if (!r.ok) throw new Error(r.error); await nurtureReload(); toast(r.result || 'Done'); }),
+  'nurture-preview': el => busy(el, async () => { const r = await DB.fn('mb-nurture-hook', { act: 'preview' }); if (!r.ok) throw new Error(r.error); S.nPreview = r; S.nPeople = await DB.all('nurture_people'); draw(); }),
+  'nurture-test': el => busy(el, async () => { const r = await DB.fn('mb-nurture-hook', { act: 'test', key: el.dataset.k }); if (!r.ok) throw new Error(r.error); await nurtureReload(); toast('Test sent to ' + r.to); }),
+  'nurture-done': el => busy(el, async () => { await DB.update('nurture_sends', { id: el.dataset.id }, { handled_at: new Date().toISOString(), handled_by: S.me.id }); await nurtureReload(); }),
+  'nurture-skip': el => busy(el, async () => { await DB.update('nurture_people', { contact_id: el.dataset.id }, { skip: true, skip_note: 'Left out by ' + S.me.name, skipped_by: S.me.id, updated_at: new Date().toISOString() });
+    if (S.nPreview) { const x = S.nPreview.due.find(d => d.id === el.dataset.id); S.nPreview.due = S.nPreview.due.filter(d => d.id !== el.dataset.id); if (x) S.nPreview.waiting.unshift({ ...x, why: 'Left out' }); } await nurtureReload(); }),
+  'nurture-unskip': el => busy(el, async () => { await DB.update('nurture_people', { contact_id: el.dataset.id }, { skip: false, skip_note: null, updated_at: new Date().toISOString() }); await nurtureReload(); })
+});
+Object.assign(FORMS, {
+  async 'nurture-set'(f, d) { await nurtureSave({ first_after_days: Number(d.first_after_days), gap_days: Number(d.gap_days), per_run: Number(d.per_run) }); toast('Saved'); },
+  async 'nurture-email'(f, d) {
+    await DB.update('nurture_emails', { key: f.dataset.id }, { subject: d.subject, body: d.body, active: !!d.active, has_tags: (d.has_tags || '').split('\n').map(t => t.trim()).filter(Boolean), updated_at: new Date().toISOString(), updated_by: S.me.id });
+    await nurtureReload(); toast('Saved');
+  }
+});
 
 // ---------- super admin ----------
 async function superEnter(sid) {

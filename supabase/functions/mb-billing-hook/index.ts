@@ -7,6 +7,7 @@
 // (adding them as a person if they're new, so they can sign in with that email). Each event is handled once.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { sameText, stripeSigned } from "./sig.ts";
+import { alerts, invoiceRow } from "../_shared/money.ts";
 
 type Row = Record<string, unknown>;
 const s = (v: unknown) => String(v ?? "");
@@ -113,8 +114,13 @@ async function handle(req: Request) {
           cancel_at_period_end: !!o.cancel_at_period_end,
         }, { onConflict: "provider,subscription_ref" });
         summary = `Subscription ${status.replace("_", " ")}${made.length ? ": " + made.join(", ") : ""}${!school ? " (no school found for this customer)" : ""}`;
-      } else if (type === "invoice.payment_failed") {
-        summary = "A payment failed (Stripe will retry; the subscription shows past due)";
+      } else if (["invoice.payment_failed", "invoice.paid", "invoice.payment_succeeded", "invoice.voided", "invoice.marked_uncollectible"].includes(type)) {
+        // MAM's Money page (0038): the invoice as it is now, and an alert to MAM straight away when a payment fails.
+        const { data: sub } = await db.from("subscriptions").select("school_id").eq("provider", "stripe").eq("customer_ref", s(o.customer)).not("school_id", "is", null).limit(1);
+        school = sub?.[0]?.school_id ?? null;
+        await db.from("mam_invoices").upsert(invoiceRow(o, school), { onConflict: "id" });
+        if (type === "invoice.payment_failed") await alerts(db).catch(() => 0);
+        summary = type === "invoice.payment_failed" ? "A payment failed (Stripe will retry; MAM has been told)" : `Invoice ${s(o.status)}`;
       } else {
         summary = "Not used";
       }

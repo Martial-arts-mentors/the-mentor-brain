@@ -63,7 +63,7 @@
 
   // ---------------- demo (this browser only) ----------------
   function local() {
-    const KEY = 'mentor-brain-demo-v22', AS = 'mentor-brain-demo-as';
+    const KEY = 'mentor-brain-demo-v24', AS = 'mentor-brain-demo-as';
     let D = null;
     const save = () => localStorage.setItem(KEY, JSON.stringify(D));
     const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(16).slice(2) + Date.now());
@@ -420,6 +420,23 @@
           }
         }
         if (name === 'mb-push') return { ok: true, sent: 0 }; // the demo sends no notifications
+        if (name === 'mb-money-hook') {
+          // Demo only: no Stripe. Voiding marks the sample invoice void.
+          await ready();
+          if (body.act === 'void') { const i = (D.mam_invoices || []).find(x => x.id === body.id); if (i) { i.status = 'void'; i.amount_cents = 0; i.decision = 'void'; save(); } return { ok: true }; }
+          return { ok: true, result: 'Demo: sample Stripe data, nothing copied' };
+        }
+        if (name === 'mb-nurture-hook') {
+          // Demo only: made-up members and nothing sent. A test is logged as a test.
+          await ready();
+          if (body.act === 'preview') return { ok: true, on: false, from: 'ghl', members: 6, per_run: 30,
+            due: [{ id: 'demo-jamie', name: 'Jamie Fox (sample)', email: 'jamie@example.com', key: 'sales_lab' }, { id: 'demo-morgan', name: 'Morgan Diaz (sample)', email: 'morgan@example.com', key: 'instructor_academy' }],
+            waiting: [{ id: 'demo-alex', name: 'Alex Morgan (sample)', email: 'alex@example.com', why: 'Next email from 2027-02-01' }, { id: 'demo-new', name: 'Quinn Ross (sample)', email: 'quinn@example.com', why: 'Joined recently: first email from 2027-01-04' }] };
+          if (body.act === 'test') { const me = (D.people || []).find(p => p.id === meId()) || {};
+            D.nurture_sends = D.nurture_sends || []; D.nurture_sends.push({ id: crypto.randomUUID(), contact_id: 'demo-me', name: me.name, email: me.email, email_key: body.key, status: 'test', token: crypto.randomUUID(), sent_at: new Date().toISOString() }); save();
+            return { ok: true, to: me.email || 'you' }; }
+          return { ok: false, error: 'The demo sends no emails.' };
+        }
         if (name === 'mb-ai' && body.act === 'recording_match') return { ok: false, error: 'Zoom recordings only come to the live MAM Hub.' };
         if (name === 'mb-ai' && body.act === 'call_recap') {
           // Demo only: no Claude call. Builds a recap from the note lines ("-" lines become the school's work), to show the layout.

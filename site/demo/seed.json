@@ -328,6 +328,13 @@
     "last_sync": "2026-12-23T03:00:00Z",
     "last_result": "6 subscriptions, 2 unpaid invoices, 1 alerts sent"
    }
+  },
+  {
+   "key": "platform_fee",
+   "value": {
+    "on": false,
+    "percent": 2.5
+   }
   }
  ],
  "base": "2026-12-16",
@@ -13416,5 +13423,6 @@
    "decided_at": null,
    "updated_at": "2026-12-23T03:00:00Z"
   }
- ]
+ ],
+ "platform_fees": []
 }

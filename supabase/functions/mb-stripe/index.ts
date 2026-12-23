@@ -192,16 +192,20 @@ Deno.serve(async (req) => {
     if (!okBack(back)) return json({ ok: false, error: "This link isn't right." }, 400);
     // slow down anyone starting payments over and over
     if ((await db.rpc("take_try", { p_what: "stripe", p_ip: ipOf(req), p_limit: 30 })).data !== true) return json({ ok: false, error: "Too many tries. Please try again later or call the school." }, 429);
+    // MAM's platform fee (0040): nothing unless MAM has switched it on. Stripe moves it to MAM as part of this payment.
+    const { data: pct } = await db.rpc("platform_fee_for", { p_school: sid });
+    const fee = Math.max(0, Math.min(Math.round(it.cents * Number(pct || 0) / 100), Math.floor(it.cents / 5)));
     const sep = back.includes("?") ? "&" : "?", meta = { kind, ref: it.ref, school: sid };
     const params: Record<string, string> = {
       mode: "payment", "line_items[0][quantity]": "1", "line_items[0][price_data][currency]": "aud", "line_items[0][price_data][unit_amount]": String(it.cents),
       "line_items[0][price_data][product_data][name]": clean(it.name, 200), success_url: back + sep + "cs={CHECKOUT_SESSION_ID}", cancel_url: back,
       ...Object.fromEntries(Object.entries(meta).flatMap(([k, v]) => [["metadata[" + k + "]", v], ["payment_intent_data[metadata][" + k + "]", v]])),
       ...(it.email && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(it.email) ? { customer_email: it.email } : {}),
+      ...(fee > 0 ? { "payment_intent_data[application_fee_amount]": String(fee) } : {}),
     };
     // One open payment page per booking. Going back and paying again, or tapping twice, gets the same page.
     for (let go = 0; go < 4; go++) {
-      const { data: had } = await db.from("pay_sessions").select("session_id, amount_cents, status").eq("kind", kind).eq("ref_id", it.ref).eq("school_id", sid);
+      const { data: had } = await db.from("pay_sessions").select("session_id, amount_cents, fee_cents, status").eq("kind", kind).eq("ref_id", it.ref).eq("school_id", sid);
       const open = (had ?? []).find((x) => x.status === "open");
       if (open) {
         const o = await stripe("checkout/sessions/" + open.session_id, undefined, "GET", a!.stripe_account);
@@ -211,7 +215,7 @@ Deno.serve(async (req) => {
           if (["requires_payment_method", "canceled"].includes(pi?.status)) { await db.from("pay_sessions").update({ status: "expired" }).eq("session_id", open.session_id).eq("status", "open"); continue; } // it didn't go through
           return json({ ok: false, error: "Your payment is still going through. Please check back later, or contact the school." }, 409);
         }
-        if (o.status === "open" && open.amount_cents === it.cents && o.url) return json({ ok: true, url: o.url });
+        if (o.status === "open" && open.amount_cents === it.cents && (open.fee_cents ?? 0) === fee && o.url) return json({ ok: true, url: o.url });
         // The price changed: close the old page first. If it was paid just then, Stripe refuses and we look again.
         if (o.status === "open") { try { await stripe(`checkout/sessions/${open.session_id}/expire`, {}, "POST", a!.stripe_account); } catch (_) { continue; } }
         await db.from("pay_sessions").update({ status: "expired" }).eq("session_id", open.session_id).eq("status", "open");
@@ -219,9 +223,9 @@ Deno.serve(async (req) => {
       }
       // The same key for the same attempt: Stripe makes one page even if this is asked twice at the same moment.
       let cs;
-      try { cs = await stripe("checkout/sessions", params, "POST", a!.stripe_account, `mam-${kind}-${it.ref}-${it.cents}-${(had ?? []).length}`); }
+      try { cs = await stripe("checkout/sessions", params, "POST", a!.stripe_account, `mam-${kind}-${it.ref}-${it.cents}-${fee}-${(had ?? []).length}`); }
       catch (e) { if (!/idempotency/.test(String((e as { code?: string }).code))) throw e; await new Promise((r) => setTimeout(r, 600)); continue; }
-      const { error } = await db.from("pay_sessions").insert({ school_id: sid, kind, ref_id: it.ref, session_id: cs.id, amount_cents: it.cents });
+      const { error } = await db.from("pay_sessions").insert({ school_id: sid, kind, ref_id: it.ref, session_id: cs.id, amount_cents: it.cents, fee_cents: fee });
       if (!error || (error.code === "23505" && /session_id/.test(error.message))) return json({ ok: true, url: cs.url });
       if (error.code !== "23505") throw new Error("the payment couldn't be saved"); // never hand out a page we haven't kept a record of
     }

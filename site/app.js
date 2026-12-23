@@ -107,6 +107,7 @@ async function load() {
   S._w = Object.fromEntries(S.bmWeeks.map(w => [w.week, w]));
   [S.settings, S.ghlContacts] = isMam() ? await Promise.all([DB.all('settings'), DB.all('ghl_contacts')]) : [[], []];
   S.mInv = isMam() ? await DB.all('mam_invoices').catch(() => []) : [];
+  S.pfees = isMam() ? await DB.all('platform_fees').catch(() => []) : [];
   [S.nEmails, S.nSends, S.nPeople] = isMam() ? await Promise.all(['nurture_emails', 'nurture_sends', 'nurture_people'].map(t => DB.all(t).catch(() => []))) : [[], [], []];
   S._p = Object.fromEntries(S.people.map(p => [p.id, p]));
   S._s = Object.fromEntries(S.schools.map(s => [s.id, s]));
@@ -4896,7 +4897,7 @@ function stripeCard(sid) {
   else if (!a.charges_enabled) body = `<p>Stripe still needs a few details from you before you can take payments.</p>
     ${canPay ? `<div class="row"><button class="btn pri" data-act="pay-connect" data-school="${sid}">Finish on Stripe</button><button class="btn" data-act="pay-status" data-school="${sid}">Check again</button></div>` : ''}`;
   else body = `<dl class="facts"><div><dt>Stripe account</dt><dd>Ending ${esc(String(a.stripe_account).slice(-4))}</dd></div><div><dt>Mode</dt><dd>${a.mode === 'live' ? 'Live' : 'Test (no real money)'}</dd></div>
-      <div><dt>Card payments</dt><dd>${a.card_on ? 'On' : 'Off'}</dd></div><div><dt>Linked</dt><dd>${esc(fmtD(String(a.connected_at || '').slice(0, 10)) || '–')}</dd></div></dl>
+      <div><dt>Card payments</dt><dd>${a.card_on ? 'On' : 'Off'}</dd></div>${(S.feePct || {})[sid] > 0 ? `<div><dt>MAM platform fee</dt><dd>${esc(String((S.feePct || {})[sid]))}% of each online payment, taken by Stripe as part of the payment</dd></div>` : ''}<div><dt>Linked</dt><dd>${esc(fmtD(String(a.connected_at || '').slice(0, 10)) || '–')}</dd></div></dl>
     <p class="muted small">${a.card_on ? `Families see a “Pay by card” button on their ${what}. Paid bookings are marked paid here by themselves.` : 'Card payments are off: families use the payment pages you set in each add-on instead.'}</p>
     ${canPay ? `<div class="row"><button class="btn${a.card_on ? '' : ' pri'}" data-act="pay-card" data-school="${sid}" data-on="${a.card_on ? '' : '1'}">${a.card_on ? 'Turn card payments off' : 'Turn card payments on'}</button><a class="btn" href="https://dashboard.stripe.com/" target="_blank" rel="noopener">Open Stripe</a><button class="btn" data-act="pay-status" data-school="${sid}">Check again</button></div>` : ''}`;
   const extra = (S.pay_sessions || []).filter(x => x.school_id === sid && x.extra);
@@ -4921,6 +4922,7 @@ async function payAfterLoad() {
   let paid = 0;
   for (const a of (S.pay_accounts || []).filter(a => a.charges_enabled && can(a.school_id, 'payments'))) { try { const r = await DB.fn('mb-stripe', { act: 'sync', school: a.school_id }); paid += (r && r.paid) || 0; } catch (_) {} }
   if ((S.pay_accounts || []).length) S.pay_sessions = await DB.all('pay_sessions').catch(() => []);
+  if (!DB.demo) { S.feePct = {}; for (const a of S.pay_accounts || []) { try { S.feePct[a.school_id] = Number(await DB.rpc('platform_fee_for', { p_school: a.school_id })) || 0; } catch (_) {} } }
   if (paid) await refresh(); else if ((S.pay_sessions || []).some(x => x.extra)) draw();
 }
 
@@ -5732,7 +5734,7 @@ function vMoney() {
     <section class="card stack gap-top"><h2>Subscriptions</h2>${subs.length ? `<div class="list">${subs.slice().sort((a, b) => ['past_due', 'unpaid', 'incomplete', 'active', 'trialing', 'cancelled'].indexOf(a.status) - ['past_due', 'unpaid', 'incomplete', 'active', 'trialing', 'cancelled'].indexOf(b.status) || String(a.customer_name).localeCompare(String(b.customer_name)))
         .filter(x => x.status !== 'cancelled' || !x.current_period_end || daysOld(x.current_period_end) < 120)
         .map(x => { const [t, k] = BSTAT[x.status] || [x.status, '']; return `<div class="item"><span class="grow">${who(x)}<span class="s">${esc([x.product_name, x.amount_cents != null ? aud(x.amount_cents) + ' ' + every(x) : '', x.current_period_end ? (x.cancel_at_period_end ? 'ends ' : 'next ') + fmtD(x.current_period_end.slice(0, 10)) : '', x.school_id && S._s[x.school_id] ? S._s[x.school_id].name : 'not linked to a school'].filter(Boolean).join(' · '))}</span></span>${pill(t, k)}</div>`; }).join('')}</div>`
-      : '<div class="empty">Nothing copied from Stripe yet. Press “Check Stripe now”.</div>'}</section>`;
+      : '<div class="empty">Nothing copied from Stripe yet. Press “Check Stripe now”.</div>'}</section>` + feeCard();
 }
 const moneyReload = async () => { [S.mInv, S.settings] = await Promise.all([DB.all('mam_invoices'), DB.all('settings')]); const subs = await DB.all('subscriptions'); S.subs = subs; draw(); };
 Object.assign(ACT, {
@@ -5744,6 +5746,36 @@ Object.assign(ACT, {
     if (!confirm(`Void ${aud(i.amount_cents)} for ${i.customer_name || i.customer_email || 'this client'} in Stripe? It can’t be undone and they won’t be asked to pay it.`)) return;
     const r = await DB.fn('mb-money-hook', { act: 'void', id: el.dataset.id }); if (!r.ok) throw new Error(r.error); await moneyReload(); toast('Voided in Stripe.'); })
 });
+// ---------- MAM's platform fee on school payments (0040) ----------
+// Shown at the foot of the Money page. Off for everyone until a MAM admin switches it on.
+function feeCard() {
+  const st = { on: false, percent: 2.5, ...setting('platform_fee') }, admin = isMamAdmin(), rates = Object.fromEntries((S.pfees || []).map(r => [r.school_id, r]));
+  const linked = (S.pay_accounts || []).map(a => S._s[a.school_id]).filter(Boolean);
+  const paid = (S.pay_sessions || []).filter(x => x.status === 'paid' && !x.extra), months = {};
+  paid.forEach(x => { const m = String(x.paid_at || x.created_at).slice(0, 7); const r = months[m] = months[m] || { n: 0, total: 0, fee: 0 }; r.n++; r.total += x.amount_cents; r.fee += x.fee_cents || 0; });
+  const ml = Object.entries(months).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 12);
+  return `<section class="card stack gap-top"><div class="row between"><h2>Platform fee on school payments</h2>${pill(st.on ? `On · ${st.percent}%` : 'Off', st.on ? 'ok' : '')}</div>
+    <p class="muted small">Families pay camps, parties, private lessons and gradings into the school’s own Stripe. With the fee on, Stripe moves MAM’s share to MAM’s Stripe as part of each payment. MAM never holds a school’s money.
+      Before switching it on: MAM’s own company and Stripe account, platform terms the schools have agreed to, and GST on the fee.</p>
+    ${admin ? `<form data-form="fee-set" class="row"><label>Standard rate (%)<input type="number" name="percent" min="0" max="10" step="0.1" value="${esc(st.percent)}"></label><button class="btn" type="submit">Save</button>
+      <button class="btn ${st.on ? '' : 'pri'}" type="button" data-act="fee-on" data-v="${st.on ? '' : '1'}">${st.on ? 'Switch off' : 'Switch on'}</button></form>` : ''}
+    ${linked.length ? `<h3>Schools taking card payments</h3><div class="list">${linked.map(sc => { const r = rates[sc.id]; return `<div class="item"><span class="grow"><span class="t">${esc(brandOf(sc.id))}</span><span class="s">${r ? `Own rate: ${r.percent}%${r.note ? ' · ' + esc(r.note) : ''}` : `Standard rate (${st.percent}%)`}</span></span>
+      ${admin ? `<button class="btn sm" data-act="fee-school" data-id="${sc.id}">Set its rate</button>` : ''}</div>`; }).join('')}</div>` : '<p class="muted small">No school has linked its Stripe yet.</p>'}
+    <h3>Statement</h3>${ml.length ? `<table class="tbl"><thead><tr><th>Month</th><th>Payments</th><th>Paid to schools</th><th>MAM’s fee</th></tr></thead><tbody>${ml.map(([m, r]) => `<tr><td>${esc(MONTHS[Number(m.slice(5)) - 1] + ' ' + m.slice(0, 4))}</td><td>${r.n}</td><td>${aud(r.total)}</td><td>${aud(r.fee)}</td></tr>`).join('')}</tbody></table>`
+      : '<p class="muted small">No online payments through the hub yet.</p>'}</section>`;
+}
+const feeReload = async () => { [S.pfees, S.settings, S.pay_accounts, S.pay_sessions] = await Promise.all([DB.all('platform_fees'), DB.all('settings'), DB.all('pay_accounts'), DB.all('pay_sessions')].map(p => p.catch(() => []))); draw(); };
+Object.assign(ACT, {
+  'fee-on': el => busy(el, async () => { const on = !!el.dataset.v;
+    if (on && !confirm('Switch the platform fee on? From now on, every online payment a family makes to a school through the hub includes MAM’s fee. Only do this once MAM’s company, Stripe account, platform terms and GST are in place.')) return;
+    await DB.upsert('settings', { key: 'platform_fee', value: { ...setting('platform_fee'), on } }, 'key'); await feeReload(); toast(on ? 'The platform fee is on.' : 'The platform fee is off.'); }),
+  'fee-school': el => busy(el, async () => { const cur = (S.pfees || []).find(r => r.school_id === el.dataset.id);
+    const v = prompt(`Rate for ${brandOf(el.dataset.id)} in %, e.g. 1.5. Leave it empty to use the standard rate.`, cur ? String(cur.percent) : ''); if (v === null) return;
+    if (v.trim() === '') { if (cur) await DB.del('platform_fees', { school_id: el.dataset.id }); }
+    else { const n = Number(v); if (!(n >= 0 && n <= 10)) throw new Error('Use a number from 0 to 10.'); await DB.upsert('platform_fees', { school_id: el.dataset.id, percent: n, updated_by: S.me.id, updated_at: new Date().toISOString() }, 'school_id'); }
+    await feeReload(); })
+});
+Object.assign(FORMS, { async 'fee-set'(f, d) { const n = Number(d.percent); if (!(n >= 0 && n <= 10)) throw new Error('Use a number from 0 to 10.'); await DB.upsert('settings', { key: 'platform_fee', value: { ...setting('platform_fee'), percent: n } }, 'key'); await feeReload(); toast('Saved'); } });
 // ---------- nurture emails (0037): Business Mastery members hear about the programs they don't have yet ----------
 // The hub decides who gets which email and when, from MAM's GHL tags, and sends it through MAM's GHL (mb-nurture-hook).
 // Off until a MAM admin switches it on. Anyone who replies "interested" or taps the button shows here and on MAM's phones.

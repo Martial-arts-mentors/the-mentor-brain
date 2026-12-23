@@ -328,6 +328,13 @@
     "last_sync": "2026-12-23T03:00:00Z",
     "last_result": "6 subscriptions, 2 unpaid invoices, 1 alerts sent"
    }
+  },
+  {
+   "key": "platform_fee",
+   "value": {
+    "on": false,
+    "percent": 2.5
+   }
   }
  ],
  "base": "2026-12-16",
@@ -13452,5 +13459,1028 @@
    "created_at": "2026-11-30T02:00:00Z",
    "updated_at": "2026-12-15T02:00:00Z"
   }
- ]
+ ],
+ "vault_items": [
+  {
+   "id": "2f292ce2-94e1-51ab-ada6-6b78b06f5554",
+   "title": "Fact Finding 101",
+   "area": "Sales",
+   "year": 2026,
+   "session": 1,
+   "course": "Business Mastery Program (2026)",
+   "link": "https://example.com/sample-lesson",
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "9c7b3ae1-098d-5a81-b6bd-a1f44495122e",
+   "title": "Objection Handling Basics",
+   "area": "Sales",
+   "year": 2026,
+   "session": 2,
+   "course": "Business Mastery Program (2026)",
+   "link": "https://example.com/sample-lesson",
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "51cda48c-3e50-552c-8d8b-119df6258676",
+   "title": "Marketing",
+   "area": "Leads and marketing",
+   "year": 2026,
+   "session": 3,
+   "course": "Business Mastery Program (2026)",
+   "link": "https://example.com/sample-lesson",
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "5546c1c2-13e3-5e98-a246-62cf5cdb5d77",
+   "title": "Attention Basics",
+   "area": "Leads and marketing",
+   "year": 2026,
+   "session": 4,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "b6154e61-05a7-50d4-812e-0e849d9bf9bb",
+   "title": "Timetable Fixes",
+   "area": "Classes and programs",
+   "year": 2026,
+   "session": 5,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "22f60f9d-9416-5d8c-8523-3f84f6ed2258",
+   "title": "Starter Upgrade Programs",
+   "area": "Sales",
+   "year": 2026,
+   "session": 6,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "bb1c7f7c-a9f3-5140-8d61-e54ce63609fa",
+   "title": "Instructor Pathways",
+   "area": "Team",
+   "year": 2026,
+   "session": 7,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "46d89bb9-c2b2-5997-9d9c-5070aa3b927c",
+   "title": "Social Media Basics",
+   "area": "Leads and marketing",
+   "year": 2026,
+   "session": 8,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "de2431b9-d6a6-5fb6-b2f4-a48412dcf9e5",
+   "title": "Handling Holds/Cancellations",
+   "area": "Retention",
+   "year": 2026,
+   "session": 9,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "884aa2f0-a178-5717-9518-0ef7c5aa6f64",
+   "title": "Absentee Follow Up Systems",
+   "area": "Retention",
+   "year": 2026,
+   "session": 10,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "418409ee-9bd9-5df1-b4f2-3ad9b4de109d",
+   "title": "Retention Events",
+   "area": "Retention",
+   "year": 2026,
+   "session": 11,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "3ff11afe-f0a3-5409-af79-4fabcc08a088",
+   "title": "Culture Foundations",
+   "area": "Team",
+   "year": 2026,
+   "session": 12,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "9b05416b-9697-57ab-8db0-e33f9d8ca980",
+   "title": "Advanced Objection Handling",
+   "area": "Sales",
+   "year": 2026,
+   "session": 13,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "2839fd3a-f422-5336-9921-4bca7f7c5ae3",
+   "title": "Call/DM Conversion",
+   "area": "Sales",
+   "year": 2026,
+   "session": 14,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "24eb6ef7-86c7-5e72-9bfd-c6f4b301864b",
+   "title": "Enrolment Conference Deep Dive",
+   "area": "Sales",
+   "year": 2026,
+   "session": 15,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "e0556ab6-9ae9-5861-9b9b-dab3bd8e18bd",
+   "title": "High Value Offer Stacks",
+   "area": "Sales",
+   "year": 2026,
+   "session": 16,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "22d3d332-7d6a-5219-8a94-ddc2fad148e4",
+   "title": "Ratio Planning",
+   "area": "Classes and programs",
+   "year": 2026,
+   "session": 17,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "4cbf225d-db68-5e49-9a5e-6e4e6e5cd1ef",
+   "title": "Class Flow",
+   "area": "Classes and programs",
+   "year": 2026,
+   "session": 18,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "4cd0037c-1a45-5a3d-8db4-36489497264a",
+   "title": "Program Launching",
+   "area": "Classes and programs",
+   "year": 2026,
+   "session": 19,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "ed4a3d94-70fa-5f1e-83cc-bd95dd714a1a",
+   "title": "Instructor KPIs & Front Desk Systems",
+   "area": "Team",
+   "year": 2026,
+   "session": 20,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "c599df88-2894-53dc-a3d0-b24e0a822ef3",
+   "title": "Progress Checks",
+   "area": "Retention",
+   "year": 2026,
+   "session": 21,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "54b232fc-7b93-5e10-a7f1-df179c8af990",
+   "title": "Risk Tracking",
+   "area": "Retention",
+   "year": 2026,
+   "session": 22,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "bcc9dea0-cab1-5e60-9d9b-66ec8f01a6af",
+   "title": "Parent Communication Systems",
+   "area": "Retention",
+   "year": 2026,
+   "session": 23,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "9c9e4b96-3fcf-55c4-8a55-231ef3a3a66d",
+   "title": "Belt Progression Systems",
+   "area": "Retention",
+   "year": 2026,
+   "session": 24,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "01364f43-7d94-5361-9399-dd4cd177d1b6",
+   "title": "Sales KPIs",
+   "area": "Sales",
+   "year": 2026,
+   "session": 25,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "da1711ed-c1dd-5739-8aca-973da72f0b66",
+   "title": "Daily Lead-Gen Habits",
+   "area": "Leads and marketing",
+   "year": 2026,
+   "session": 26,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "1fa4d19f-33cc-53d2-913a-72ea20a1b6f9",
+   "title": "Multi-Channel Lead Sources Offer",
+   "area": "Leads and marketing",
+   "year": 2026,
+   "session": 27,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "00d14f06-cf6f-502e-98c5-e5eaabfd96d8",
+   "title": "Calendar Planning",
+   "area": "Systems",
+   "year": 2026,
+   "session": 28,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "e7e2ad16-2f62-5dd6-9542-94611c7b23e2",
+   "title": "CRM Automation",
+   "area": "Systems",
+   "year": 2026,
+   "session": 29,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "6da5d144-da76-5362-8d2a-efe100cd94fc",
+   "title": "Enrolment Pipelines",
+   "area": "Systems",
+   "year": 2026,
+   "session": 30,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "56824a79-bc30-50b1-9419-6d7d97526984",
+   "title": "Reporting Dashboards",
+   "area": "Systems",
+   "year": 2026,
+   "session": 31,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "0833bceb-316e-556b-a856-c66acce58789",
+   "title": "SOP Templates",
+   "area": "Systems",
+   "year": 2026,
+   "session": 32,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "09425646-3e80-578d-a5df-299940c24e88",
+   "title": "Birthday Parties",
+   "area": "Events",
+   "year": 2026,
+   "session": 33,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "afcafd53-5fcf-5680-abe1-ba8a36c70a89",
+   "title": "Holiday Camps",
+   "area": "Events",
+   "year": 2026,
+   "session": 34,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "8088ca47-0135-569c-b66e-4413cde1c5d7",
+   "title": "Parents' Night Out",
+   "area": "Events",
+   "year": 2026,
+   "session": 35,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "642c1263-389c-5e5a-a451-b0bd0ee9924b",
+   "title": "Community Referral Events",
+   "area": "Leads and marketing",
+   "year": 2026,
+   "session": 36,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "28ce50f6-f57c-5f1f-812e-8912d2936a01",
+   "title": "CRM Follow-Up",
+   "area": "Systems",
+   "year": 2026,
+   "session": 37,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "44ddae07-7da1-51d6-8b66-ae0f5276f27b",
+   "title": "Automation",
+   "area": "Systems",
+   "year": 2026,
+   "session": 38,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "1632e0a7-8936-5e91-95e6-e272727e6028",
+   "title": "90-Day Sales Funnel",
+   "area": "Leads and marketing",
+   "year": 2026,
+   "session": 39,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "d4174504-65b9-5264-8285-ca367912917c",
+   "title": "Referral Engines including Reactivation Campaigns",
+   "area": "Leads and marketing",
+   "year": 2026,
+   "session": 40,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "f3ecf22f-66b9-5960-8b02-0f0eab152b89",
+   "title": "Instructor Pathway Mastery",
+   "area": "Team",
+   "year": 2026,
+   "session": 41,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "b1e37498-b3cb-560a-b804-5a07ba26be2a",
+   "title": "Staff Reviews & KPIs",
+   "area": "Team",
+   "year": 2026,
+   "session": 42,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "be765351-32f3-5477-8a1c-2f7455f4c70e",
+   "title": "Hiring & Training",
+   "area": "Team",
+   "year": 2026,
+   "session": 43,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "c28163ab-4312-5d54-ab50-112ec9e97205",
+   "title": "Building Positive Team Culture",
+   "area": "Team",
+   "year": 2026,
+   "session": 44,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "e48de868-7fe8-5667-bbf5-f8ec54387f7d",
+   "title": "Creating Long-Term Loyalty",
+   "area": "Retention",
+   "year": 2026,
+   "session": 45,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "6536db58-1cc1-542c-861e-fad790376f98",
+   "title": "Internal Social Media",
+   "area": "Retention",
+   "year": 2026,
+   "session": 46,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "53ee3f52-c3d7-56dd-89c8-6770fb197a84",
+   "title": "Teen Leadership Development",
+   "area": "Classes and programs",
+   "year": 2026,
+   "session": 47,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "b178a4e1-d574-5fd6-ac49-649f9f993f3a",
+   "title": "Parent Relationship Mastery",
+   "area": "Retention",
+   "year": 2026,
+   "session": 48,
+   "course": "Business Mastery Program (2026)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "efb4b293-991e-5002-ac7e-f1a570c858d9",
+   "title": "Generating Attention",
+   "area": "Leads and marketing",
+   "year": 2025,
+   "session": 1,
+   "course": "12 Week Business Mastery (2025)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "747b9546-dc01-5526-aa16-124bf6c0eff0",
+   "title": "Fact Finding",
+   "area": "Sales",
+   "year": 2025,
+   "session": 2,
+   "course": "12 Week Business Mastery (2025)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "74d44ee8-b23d-57de-8262-ce2b57eba273",
+   "title": "Objection Handling",
+   "area": "Sales",
+   "year": 2025,
+   "session": 3,
+   "course": "12 Week Business Mastery (2025)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "6db347ed-b346-5b13-83c0-eb1206008cf4",
+   "title": "Setting & Closing",
+   "area": "Sales",
+   "year": 2025,
+   "session": 4,
+   "course": "12 Week Business Mastery (2025)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "b0f5a6aa-dd22-5e44-904e-52debf197496",
+   "title": "Mastering Your Timetable",
+   "area": "Classes and programs",
+   "year": 2025,
+   "session": 5,
+   "course": "12 Week Business Mastery (2025)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "9d530ad1-7e5a-521c-8dbb-1167683f39a0",
+   "title": "Upgrade Programs",
+   "area": "Sales",
+   "year": 2025,
+   "session": 6,
+   "course": "12 Week Business Mastery (2025)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "a4c917c8-b3d8-5a4e-aafb-17ad0c83c141",
+   "title": "Staff Succession Plans",
+   "area": "Team",
+   "year": 2025,
+   "session": 7,
+   "course": "12 Week Business Mastery (2025)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "a2a90028-6d4a-54e5-8972-0d63b80dd4fd",
+   "title": "Calendar & Social Media",
+   "area": "Systems",
+   "year": 2025,
+   "session": 8,
+   "course": "12 Week Business Mastery (2025)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "3ddacfb3-99ac-593a-b339-aa00dce983c7",
+   "title": "Holds & Cancels",
+   "area": "Retention",
+   "year": 2025,
+   "session": 9,
+   "course": "12 Week Business Mastery (2025)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "eee9f4c2-709b-5e08-b5d3-6d8576ebf1b3",
+   "title": "Follow Up Systems",
+   "area": "Retention",
+   "year": 2025,
+   "session": 10,
+   "course": "12 Week Business Mastery (2025)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "8397ec4c-4c0b-594c-8061-75b80c727148",
+   "title": "Revenue Generating Events",
+   "area": "Events",
+   "year": 2025,
+   "session": 11,
+   "course": "12 Week Business Mastery (2025)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  },
+  {
+   "id": "ff57ffcf-9ba6-51db-8985-7f121b227dc1",
+   "title": "Creating Culture & Community",
+   "area": "Team",
+   "year": 2025,
+   "session": 12,
+   "course": "12 Week Business Mastery (2025)",
+   "link": null,
+   "kinds": [
+    "Recording",
+    "Notes and slides"
+   ],
+   "blurb": null,
+   "hidden": false,
+   "created_at": "2026-12-23T00:00:00Z",
+   "updated_at": "2026-12-23T00:00:00Z"
+  }
+ ],
+ "platform_fees": []
 }

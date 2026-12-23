@@ -40,10 +40,12 @@ async function ghl(path: string, token: string, version: string, init: RequestIn
   return body;
 }
 
+// GHL's search gives names in lower case: "thomas william lowe" becomes "Thomas William Lowe" (a name with capitals is kept).
+const proper = (t: string) => (t && t === t.toLowerCase() ? t.replace(/(^|[\s'-])(\p{L})/gu, (_m, a, b) => a + b.toUpperCase()) : t);
 const toContact = (c: Row): Contact => {
-  const name = s(c.contactName || c.name || [c.firstName, c.lastName].filter(Boolean).join(" ")).trim();
-  const first = s(c.firstName || name.split(" ")[0]).trim();
-  return { id: s(c.id), name, first: first ? first[0].toUpperCase() + first.slice(1) : "", email: s(c.email).toLowerCase(), tags: ((c.tags as string[]) ?? []).map((t) => s(t).toLowerCase()), added: s(c.dateAdded || c.added_at) };
+  const name = proper(s(c.contactName || c.name || [c.firstName, c.lastName].filter(Boolean).join(" ")).trim());
+  const first = proper(s(c.firstName || name.split(" ")[0]).trim());
+  return { id: s(c.id), name, first, email: s(c.email).toLowerCase(), tags: ((c.tags as string[]) ?? []).map((t) => s(t).toLowerCase()), added: s(c.dateAdded || c.added_at) };
 };
 
 // Everyone with an audience tag, read fresh from GHL. If GHL can't be searched, the hub's last copy (ghl_contacts) is used.

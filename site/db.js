@@ -63,7 +63,7 @@
 
   // ---------------- demo (this browser only) ----------------
   function local() {
-    const KEY = 'mentor-brain-demo-v30', AS = 'mentor-brain-demo-as';
+    const KEY = 'mentor-brain-demo-v31', AS = 'mentor-brain-demo-as';
     let D = null;
     const save = () => localStorage.setItem(KEY, JSON.stringify(D));
     const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(16).slice(2) + Date.now());
@@ -456,10 +456,11 @@
               ['Form refinement', 'Speed and accuracy', 'Power and balance', 'Spinning kicks', 'Combination flow', 'Leading the warm-up', 'Helping a junior', 'Board-break prep', 'Form performance', 'Sparring strategy', 'Personal best day', 'Year in review']];
             const W = ['Skipping and high knees', 'Animal walks', 'Partner tag', 'Line-up drill', 'Mirror game', 'Dynamic stretch circuit'], G = ['Stance relay', 'Block the noodle', 'Sensei says', 'Dodgeball dodge', 'Ninja freeze', 'Team challenge', 'Pad tag'];
             const grad = String(i.grading || '').match(/\d+/) ? Math.max(4, Math.min(26, Number(String(i.grading).match(/\d+/)[0]))) : 13;
-            const weeks = Array.from({ length: 52 }, (_, k) => { const w = k + 1, q = Math.floor(k / 13), m = (start + Math.floor(k / (52 / 12))) % 12, review = w % grad === 0, topic = Q[q][k % 13 % 12];
+            const nw = new Date(), yr = start >= nw.getUTCMonth() ? nw.getUTCFullYear() : nw.getUTCFullYear() + 1, first = new Date(Date.UTC(yr, start, 1)); first.setUTCDate(1 + ((8 - first.getUTCDay()) % 7));
+            const weeks = Array.from({ length: 52 }, (_, k) => { const w = k + 1, q = Math.floor(k / 13), day = new Date(first.getTime() + k * 7 * 864e5), m = day.getUTCMonth(), review = w % grad === 0, topic = Q[q][k % 13 % 12];
               return { week: w, title: review ? 'Review: grading prep' : topic, focus: review ? 'Everything since the last grading, at grading standard' : topic + ' for ' + (i.ages ? 'ages ' + i.ages : prog),
                 warmup: W[k % W.length], drills: review ? 'Grading run-through; partner checks; one-on-one feedback' : topic + ' on the spot; ' + topic.toLowerCase() + ' moving; partner pads', game: G[k % G.length],
-                matchat: 'This month is about ' + T[m].toLowerCase() + '. Where can you show ' + T[m].toLowerCase() + ' at home or at school this week?', month: M[m], theme: T[m] }; });
+                matchat: 'This month is about ' + T[m].toLowerCase() + '. Where can you show ' + T[m].toLowerCase() + ' at home or at school this week?', month: M[m], theme: T[m], starts: day.toISOString().slice(0, 10) }; });
             const row = { id: crypto.randomUUID(), school_id: body.school_id, program: prog, inputs: { ...i, docs: (body.files || []).map(f => f.name) }, plan: { weeks }, status: 'draft', created_by: meId(), created_at: now, added_at: null };
             D.curriculum_builds.unshift(row); save(); return { ok: true, id: row.id, weeks };
           }
@@ -468,7 +469,7 @@
             if (bd.status === 'added') return { ok: false, error: 'This one is already in your lesson plans.' };
             if (body.replace === true) D.hub_items = D.hub_items.filter(x => !(x.school_id === bd.school_id && x.kind === 'lesson' && x.section === bd.program && (x.fields || {}).builder === '1'));
             bd.plan.weeks.forEach(w => D.hub_items.push({ id: crypto.randomUUID(), school_id: bd.school_id, source_id: null, kind: 'lesson', section: bd.program, title: ('Week ' + w.week + ': ' + w.title).slice(0, 200), sort: w.week, published: true, archived: false,
-              body: w.matchat ? 'Mat chat (' + w.theme + '): ' + w.matchat : '', fields: { week: String(w.week), focus: w.focus, warmup: w.warmup, drills: w.drills, game: w.game, builder: '1', build: bd.id }, created_at: now, updated_at: now, updated_by: meId() }));
+              body: w.matchat ? 'Mat chat (' + w.theme + '): ' + w.matchat : '', fields: { week: String(w.week), starts: w.starts, focus: w.focus, warmup: w.warmup, drills: w.drills, game: w.game, builder: '1', build: bd.id }, created_at: now, updated_at: now, updated_by: meId() }));
             bd.status = 'added'; bd.added_at = now; save(); return { ok: true, added: bd.plan.weeks.length };
           }
           return { ok: false, error: 'Unknown request.' };

@@ -371,7 +371,7 @@ function vSchool(id) {
   const done = actionsOf(id, 'done').slice(0, 5);
   return head(s.name, esc([s.city, ownerOf(id) && 'Owner: ' + ownerOf(id).name].filter(Boolean).join(' · ')),
     `${isSuper() ? `<button class="btn" data-act="act-as" data-id="${id}">Open as owner</button>` : ''}<button class="btn" data-act="school-edit" data-id="${id}">Edit school</button>${oc ? `<a class="btn pri" href="#call/${oc.id}">Back to the open call</a>` : `<button class="btn pri" data-act="call-start" data-id="${id}">Start a coaching call</button>`}`, ['clients', 'Clients']) +
-    `<div class="grid two">
+    `${nextCard(id) ? nextCard(id).replace('<section class="card stack next">', '<section class="card stack next" style="margin-bottom:16px">') : ''}<div class="grid two">
       <div class="card stack"><div class="row between"><h2>Health</h2>${dot(h.level)}<span class="grow b">${HEALTH[h.level]}</span></div>
         ${h.reasons.length ? `<ul class="reasons">${h.reasons.map(r => `<li class="${r.level}">${esc(r.text)}</li>`).join('')}</ul>` : `<p class="muted">${h.level === 'na' ? 'This school isn’t active.' : 'Nothing to flag.'}</p>`}
         <dl class="facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
@@ -1725,7 +1725,7 @@ function vHub(arg) {
       <p class="hsub">Business Mastery gives you the brain to build it yourself. Want it done for you? Plug in our systems.</p>
       <div class="row gap-top"><span class="pill">${esc(brandOf(sid))}</span>${right}</div></div>
       <img class="hlogo" src="img/mam-logo.png" alt="Martial Arts Mentors"></div>` +
-    numsNudge(sid) + (can(sid, 'numbers') ? stageCard(sid, true) : '') + (owner ? guideNudge(sid) : '') + quickBanner(sid) +
+    numsNudge(sid) + (can(sid, 'numbers') ? stageCard(sid, true) : '') + nextCard(sid, 'hub') + (owner ? guideNudge(sid) : '') + quickBanner(sid) +
     `<section class="hframe"><p class="hframe-l">Systems + people = your complete business</p>
       <div class="hwrap"><div class="hring">
         <svg class="hlines" viewBox="0 0 1100 880" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>
@@ -5685,7 +5685,8 @@ function vToday(arg) {
     : `<div class="row"><button class="btn" data-act="today-push">Send me this at 8am</button><span class="muted small">A notification each morning with what needs doing today. Only when there is something.</span></div>`;
   return head(`${hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'}${first ? ', ' + first : ''}`, `${esc(brandOf(sid))} · ${esc(fmtD(d))}`, schoolSwitch(list, sid, 'today'))
     + `<section class="card stack"><h2>Needs you today</h2>${rows ? `<div class="hn-list">${rows}</div>` : '<div class="empty">Nothing waiting. A good day to work on your Business Mastery topic.</div>'}${push}</section>`
-    + (!desk && leads(sid) ? `<section class="card stack gap-top"><h2>See your trials and follow-ups here</h2><p class="muted small">With the Admin Hub, every trial, follow-up call, hold and cancellation lands on this screen, with MAM’s scripts for each call.</p><div class="row"><a class="btn" href="#addons/${sid}">See the Admin Hub</a></div></section>` : '')
+    + (nextCard(sid) ? `<div class="gap-top">${nextCard(sid)}</div>` : '')
+    + (!desk && leads(sid) && !nextCard(sid) ? `<section class="card stack gap-top"><h2>See your trials and follow-ups here</h2><p class="muted small">With the Admin Hub, every trial, follow-up call, hold and cancellation lands on this screen, with MAM’s scripts for each call.</p><div class="row"><a class="btn" href="#addons/${sid}">See the Admin Hub</a></div></section>` : '')
     + `<div class="grid two gap-top">`
     + (bm ? `<section class="card stack"><h2>This week in Business Mastery</h2><p><b>Week ${bm.week}${bm.w ? ': ' + esc(bm.w.title) : ''}</b></p><p class="muted small">Live on Thursday at 10:30am. ${bm.status === 'implemented' ? 'You’ve put this one in place.' : 'Watch it, then put one thing in place this week.'}</p><div class="row"><a class="btn" href="#week/${sid}/${bm.week}">Open this week</a></div></section>` : '')
     + (cls.length ? `<section class="card stack"><h2>Classes today</h2><div class="list">${cls.map(x => `<div class="item"><span class="grow"><span class="t">${esc(timeLabel(new Date(`${d}T${x.time}`)))} · ${esc(x.name)}</span>${x.cap ? `<span class="s">${x.cap} places</span>` : ''}</span></div>`).join('')}</div></section>` : '')
@@ -5849,6 +5850,41 @@ Object.assign(ACT, {
     await feeReload(); })
 });
 Object.assign(FORMS, { async 'fee-set'(f, d) { const n = Number(d.percent); if (!(n >= 0 && n <= 10)) throw new Error('Use a number from 0 to 10.'); await DB.upsert('settings', { key: 'platform_fee', value: { ...setting('platform_fee'), percent: n } }, 'key'); await feeReload(); toast('Saved'); } });
+// ---------- What's next: the hub as a coach, suggesting one next step at a time ----------
+// From what the hub knows (the school's numbers over the last 8 weeks, its stage, and the systems it has switched on)
+// it picks the single most useful next system to add, says why in the school's own numbers, and offers to unlock it.
+// One suggestion at a time, so owners never face a menu. "Not now" hides that one for 30 days on this device.
+// MAM benchmarks: 80% of trials booked turn up, 80% of those join, stops under 3% of active students a month.
+function nextSteps(sid) {
+  const k = kpiSums(sid, 8), n = nowStudents(sid), on = key => hasSys(sid, key), out = [];
+  const add = (key, why, gain) => { if (!on(key) && (S.hubSys || []).some(h => h.key === key && h.active)) out.push({ key, why, gain }); };
+  if (k.weeks < 3) return [{ key: 'numbers', why: 'Your weekly numbers are how the hub knows what will help you most.', gain: 'Enter starts, stops, holds and trials each week. It takes two minutes.' }];
+  if (k.join_rate != null && k.sh >= 4 && k.join_rate < 0.6) add('admin_hub', `Only ${pct(k.join_rate)} of your trials joined in the last 8 weeks. Schools running MAM’s enrolment process aim for 80%.`, 'Every trial tracked, the follow-up calls with MAM’s scripts, and enrolment links families sign on their phone.');
+  if (k.show_rate != null && k.b >= 4 && k.show_rate < 0.7) add('nurture', `${pct(k.show_rate)} of booked trials turned up. The aim is 80%.`, 'Reminders and nurture from the moment they enquire, so more families turn up and join.');
+  if (k.stops_month != null && k.stops_month > 0.03) add('retention', `You lost about ${pct(k.stops_month)} of your students a month. Under 3% is the aim.`, 'Absent follow-ups, hold and cancel saves, and win-backs, ready to run.');
+  if (k.weeks && k.b / k.weeks < 3) { add('birthday_party', `You averaged ${(k.b / k.weeks).toFixed(1)} trials a week. Parties bring a room full of new families every weekend.`, 'Bookings, deposits and staffing for parties, end to end.');
+    add('holiday_camp', 'Camps bring in families who don’t train with you yet, and income in the school holidays.', 'Bookings, payments and rosters for holiday camps.'); }
+  if (n != null && n >= 100) { add('instructor_hub', `At ${n} students your instructors carry the school. The Instructor Hub keeps every class at the same standard.`, 'Curriculum, training, sign-offs and KPIs for your instructors.');
+    add('instructor_academy', 'Live weekly training for your instructors, run by Mark and Hakan.', 'Your team learns to teach the way you would.'); }
+  if (k.join_rate != null && k.join_rate < 0.8) add('sales_lab', 'Your front desk practises the booking call and the enrolment conference live with MAM every Friday.', 'More of your trials say yes.');
+  if (n != null && n >= 150) add('mentoring', `At ${n} students, a plan built just for your school is the fastest way to the next stage.`, 'A weekly 1:1 with Mark and Hakan, with a written recap after every session.');
+  add('private_lessons', 'Private lessons are extra income from families who already love your school.', 'Availability, rates and online booking.');
+  add('grading', 'Gradings that run themselves keep students motivated and paying.', 'Eligibility, invites and results.');
+  return out;
+}
+const nextSeen = sid => { try { return JSON.parse(localStorage.getItem('mam-next-' + sid) || '{}'); } catch (_) { return {}; } };
+function nextCard(sid, where = 'today') {
+  if (!leads(sid) && !isMam()) return '';
+  const hide = nextSeen(sid), list = nextSteps(sid).filter(x => !(hide[x.key] && hide[x.key] > Date.now()));
+  const x = list[0]; if (!x) return '';
+  if (x.key === 'numbers') return `<section class="card stack next"><p class="hkick">Your next step</p><h2>Start with your numbers</h2><p>${esc(x.why)}</p><p class="muted small">${esc(x.gain)}</p><div class="row"><a class="btn pri" href="#nums/${sid}">Enter my numbers</a></div></section>`;
+  const h = (S.hubSys || []).find(y => y.key === x.key) || { name: x.key }, price = sysPrice(h);
+  return `<section class="card stack next"><p class="hkick">Your next step</p><h2>${esc(h.name)}</h2><p>${esc(x.why)}</p><p class="muted small">${esc(x.gain)}${price ? ' · ' + esc(price) : ''}</p>
+    <div class="row">${isMam() ? '<span class="muted small">This is what the school sees as its next step.</span>' : `<button class="btn pri" data-act="sys-info" data-school="${sid}" data-k="${esc(x.key)}">See what it unlocks</button><button class="btn" data-act="next-later" data-school="${sid}" data-k="${esc(x.key)}">Not now</button>`}</div></section>`;
+}
+Object.assign(ACT, {
+  'next-later': el => { const h = nextSeen(el.dataset.school); h[el.dataset.k] = Date.now() + 30 * 864e5; try { localStorage.setItem('mam-next-' + el.dataset.school, JSON.stringify(h)); } catch (_) {} draw(); }
+});
 // ---------- nurture emails (0037): Business Mastery members hear about the programs they don't have yet ----------
 // The hub decides who gets which email and when, from MAM's GHL tags, and sends it through MAM's GHL (mb-nurture-hook).
 // Off until a MAM admin switches it on. Anyone who replies "interested" or taps the button shows here and on MAM's phones.

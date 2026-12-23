@@ -2178,7 +2178,7 @@ function pkHome(it, p) {
 function pkView(id) {
   const it = pkItem(id); if (!it) return; const f = it.fields || {}, p = f.pack;
   if (!p) {
-    modal(it.title, `<div class="stack"><p>This week’s outline is ready. Write the full week to get the timed class plan, word-for-word teaching scripts, the set-up with a floor plan, the family talk and a take-home sheet.</p>
+    modal(it.title, `<div class="stack"><p>This week’s outline is ready. Write the full week to get the timed class plan, word-for-word teaching scripts, the set-up with a floor plan, the family talk (if you run one) and a take-home sheet.</p>
       <p class="muted small">It takes about a minute and uses your answers, documents and photos.</p>
       <div class="row"><button class="btn pri" data-act="pk-write" data-id="${id}">Write the full week</button><button class="btn" data-act="close">Close</button></div></div>`);
     return;
@@ -2189,7 +2189,11 @@ function pkView(id) {
   modal(`${it.section}: week ${f.week || ''}`, `<div class="pack cb-protect" ${cbMark(it.school_id)}>${pkHead(it, p)}
     <div class="chips pk-tabs">${tabs.map(([k, t]) => `<button class="chip${k === tab ? ' on' : ''}" data-act="pk-tab" data-id="${id}" data-v="${k}">${t}</button>`).join('')}</div>
     ${p.sample ? '<p class="muted small">Demo: this is MAM’s sample week for Northside Karate. On the live hub Claude writes each week from the school’s own answers, documents and photos.</p>' : ''}
+    ${(p.checks || []).length ? `<div class="pk-box pk-tip"><b>Check before class:</b><ul class="pk-ul">${li(p.checks)}</ul></div>` : ''}
     <div class="pk-body">${body}</div>
+    ${leads(it.school_id) ? `<details class="pk-box"><summary><b>Ask for changes</b> <span class="muted small">Tell it what to change and it rewrites the week</span></summary>
+      <form data-form="pk-change" data-id="${id}" class="stack"><textarea name="change" rows="3" maxlength="2000" required placeholder="Swap the game for something quieter. We only have 8 kids this week. Add more stranger safety."></textarea>
+      <div class="row"><button class="btn pri" type="submit">Rewrite this week</button></div></form></details>` : ''}
     <div class="row">${tab === 'home' ? '<button class="btn" data-act="pk-print">Print the take-home sheet</button>' : ''}${leads(it.school_id) ? `<button class="btn" data-act="pk-write" data-id="${id}">Write this week again</button>` : ''}<button class="btn" data-act="close">Close</button></div></div>`, true);
 }
 const cbReload = async () => { S.cbuilds = await DB.all('curriculum_builds', { order: 'created_at.desc' }).catch(() => []); };
@@ -6190,6 +6194,15 @@ Object.assign(ACT, {
     if (!r.ok) throw new Error(r.error); close(); await cbReload(); await refresh(); toast(r.added + ' weeks added to ' + b.program); }),
 });
 Object.assign(FORMS, {
+  async 'pk-change'(f, d) {
+    const it = pkItem(f.dataset.id), btn = f.querySelector('button[type=submit]'); if (!it) return;
+    btn.disabled = true; btn.textContent = 'Rewriting the week... about a minute';
+    try {
+      const r = await DB.fn('mb-curriculum', { act: 'pack', school_id: it.school_id, item_id: it.id, change: d.change });
+      if (!r.ok) throw new Error(r.error);
+      it.fields = { ...(it.fields || {}), pack: r.pack }; await refresh(); pkView(it.id); toast(DB.demo ? 'Demo: on the live hub Claude rewrites the week with your change' : 'Week rewritten');
+    } finally { btn.disabled = false; btn.textContent = 'Rewrite this week'; }
+  },
   async 'cb-build'(f, d) {
     const sid = f.dataset.id, btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Writing your 52 weeks. This takes about a minute...';
     try {

@@ -11,7 +11,7 @@ import Anthropic from "npm:@anthropic-ai/sdk@1";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const ipOf = (req: Request) => String(req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "").slice(0, 60) || "unknown";
-const MODEL = "claude-sonnet-5-5", HOLD = 0.8; // four quarters; the most a build could cost, held before it starts
+const MODEL = "claude-sonnet-5-5", HOLD = 1.2; // reading the documents, then four quarters; the most a build could cost, held before it starts
 type Used = { usage: { input_tokens: number; output_tokens: number } };
 const costOf = (m: Used) => (m.usage.input_tokens * 5 + m.usage.output_tokens * 25) / 1e6; // counted high on purpose
 const txt = (v: unknown, n = 600) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -26,6 +26,15 @@ Use the month's character theme in every mat chat that month. Never invent the s
 
 const WEEK = { type: "object", additionalProperties: false, required: ["week", "title", "focus", "warmup", "drills", "game", "matchat"],
   properties: { week: { type: "integer" }, title: { type: "string" }, focus: { type: "string" }, warmup: { type: "string" }, drills: { type: "string" }, game: { type: "string" }, matchat: { type: "string" } } };
+// Step 1 (only when the owner talked it through or added documents): read it all and write a plain brief for one program.
+const BRIEF = `You read what a martial arts school owner said about one of their programs (often spoken, so loose) and any documents they added
+(syllabus, grading sheets, class plans, photos of notes). Write a brief that another writer will use to plan 52 weeks of classes.
+Plain text, no emoji. Cover only what is there: style and terminology they use; belts in order and what each belt must know;
+grading cycle; class format and length; the techniques, forms and drills they already teach; games they use; anything they want changed or added;
+anything to avoid. Keep their own names for techniques and forms. If documents cover several programs, keep only the one named. Do not invent anything.`;
+type FileIn = { name?: string; kind?: string; media?: string; data?: string; text?: string };
+const IMG = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+
 const SCHEMA = { type: "object", additionalProperties: false, required: ["weeks"], properties: { weeks: { type: "array", items: WEEK } } };
 
 Deno.serve(async (req) => {
@@ -66,7 +75,22 @@ Deno.serve(async (req) => {
     if (!Deno.env.get("ANTHROPIC_API_KEY")) return json({ ok: false, error: "Claude isn't connected yet. MAM needs to add the key." });
     const i = (b.inputs ?? {}) as Record<string, unknown>;
     const inputs = { ages: txt(i.ages, 60), style: txt(i.style, 120), belts: txt(i.belts, 400), grading: txt(i.grading, 200), length: txt(i.length, 40),
-      size: txt(i.size, 80), space: txt(i.space, 120), now: txt(i.now, 3000), goals: txt(i.goals, 1000), start: Math.min(12, Math.max(1, Number(i.start) || 1)) };
+      size: txt(i.size, 80), space: txt(i.space, 120), now: txt(i.now, 3000), goals: txt(i.goals, 1000), start: Math.min(12, Math.max(1, Number(i.start) || 1)),
+      talk: String(i.talk ?? "").trim().slice(0, 8000), docs: [] as string[], brief: "" };
+    // The owner's documents: up to 5, about 10 MB of PDFs and pictures, 80,000 characters of text. Read once, never stored.
+    const files = (Array.isArray(b.files) ? b.files : []).slice(0, 5) as FileIn[];
+    let bytes = 0, chars = 0; const blocks: Record<string, unknown>[] = [];
+    for (const f of files) {
+      const name = txt(f.name, 120) || "document";
+      if (f.kind === "text") { const t = String(f.text ?? "").slice(0, 80_000 - chars); chars += t.length; if (t.trim()) blocks.push({ type: "text", text: `Document "${name}":\n${t}` }); }
+      else if (f.kind === "pdf" || (f.kind === "image" && IMG.includes(String(f.media)))) {
+        const d = String(f.data ?? "").replace(/\s/g, ""); bytes += d.length * 0.75;
+        if (bytes > 10.5e6) return json({ ok: false, error: "Those documents are too big together. Keep it under 10 MB." });
+        blocks.push(f.kind === "pdf" ? { type: "document", title: name, source: { type: "base64", media_type: "application/pdf", data: d } }
+          : { type: "image", source: { type: "base64", media_type: f.media, data: d } }, { type: "text", text: `(That was "${name}".)` });
+      } else continue;
+      inputs.docs.push(name);
+    }
     // The school's monthly character themes (Settings), or the hub's defaults.
     const { data: hc } = await db.from("hub_config").select("cfg").eq("school_id", school).maybeSingle();
     const DEF = ["Respect", "Focus", "Confidence", "Discipline", "Perseverance", "Self-control", "Courage", "Kindness", "Teamwork", "Goal setting", "Gratitude", "Leadership"];
@@ -76,7 +100,7 @@ Deno.serve(async (req) => {
     const themeOf = (w: number) => themes[MONTHS.indexOf(monthOf(w))] || "";
     const about = [`Program: ${program}`, `Ages: ${inputs.ages || "not given"}`, `Style: ${inputs.style || "not given"}`, `Belts: ${inputs.belts || "not given"}`,
       `Gradings: ${inputs.grading || "not given"}`, `Class length: ${inputs.length || "45 minutes"}`, `Students in a class: ${inputs.size || "not given"}`,
-      `Floor space and gear: ${inputs.space || "not given"}`, `What they teach now:\n${inputs.now || "not given"}`, `What the owner wants from it:\n${inputs.goals || "not given"}`].join("\n");
+      `Floor space and gear: ${inputs.space || "not given"}`, `What they teach now:\n${inputs.now || "not given"}`, `What the owner wants from it:\n${inputs.goals || "not given"}`];
 
     const { data: go, error: ge } = await db.rpc("ai_start", { p_person: me, p_school: school, p_kind: "curriculum", p_ref: null, p_hold: HOLD, p_ip: ipOf(req) });
     if (ge || !go) return json({ ok: false, error: "Something went wrong on our side. Try again in a minute." });
@@ -84,6 +108,14 @@ Deno.serve(async (req) => {
     let cost = 0, known = true;
     const client = new Anthropic({ maxRetries: 1, timeout: 140_000 });
     try {
+      if (inputs.talk || blocks.length) {
+        const m = await client.messages.create({ model: MODEL, max_tokens: 5000, output_config: { effort: "low" }, system: BRIEF,
+          messages: [{ role: "user", content: [...blocks, { type: "text", text: `Program: ${program}\n\nWhat the owner said:\n${inputs.talk || "(nothing said, documents only)"}` }] }],
+        } as never) as unknown as Used & { stop_reason: string; content: { type: string; text?: string }[] };
+        cost += costOf(m);
+        inputs.brief = m.content.filter((c) => c.type === "text").map((c) => c.text).join("").trim().slice(0, 12_000);
+        if (inputs.brief) about.push(`The owner's own brief for this program, from what they said and their documents (follow it closely):\n${inputs.brief}`);
+      }
       const quarters = [0, 1, 2, 3].map(async (q) => {
         const from = q * 13 + 1, to = from + 12;
         const months = Array.from({ length: 13 }, (_, k) => from + k).map((w) => `Week ${w}: ${monthOf(w)}${themeOf(w) ? `, theme ${themeOf(w)}` : ""}`).join("\n");
@@ -91,7 +123,7 @@ Deno.serve(async (req) => {
           model: MODEL, max_tokens: 9000,
           output_config: { effort: "low", format: { type: "json_schema", schema: SCHEMA } },
           system: SYSTEM,
-          messages: [{ role: "user", content: `${about}\n\nWrite weeks ${from} to ${to} of 52 (quarter ${q + 1} of 4). ${q ? "Earlier quarters covered the basics; build on them." : "Start from the basics for this program."}\nThe month and character theme of each week:\n${months}` }],
+          messages: [{ role: "user", content: `${about.join("\n")}\n\nWrite weeks ${from} to ${to} of 52 (quarter ${q + 1} of 4). ${q ? "Earlier quarters covered the basics; build on them." : "Start from the basics for this program."}\nThe month and character theme of each week:\n${months}` }],
         } as never) as unknown as Used & { stop_reason: string; content: { type: string; text?: string }[] };
         cost += costOf(msg);
         if (msg.stop_reason !== "end_turn") throw new Error("cut");

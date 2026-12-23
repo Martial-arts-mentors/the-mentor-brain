@@ -2012,6 +2012,12 @@ function cbForm(sid, prog) {
   const progs = ((setupOf(sid) || {}).programs || []).filter(p => p.name), p = progs.find(x => x.name === prog) || progs[0] || {};
   const nm = new Date().getMonth() + 2 > 12 ? 1 : new Date().getMonth() + 2, MON = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   modal('Build a program’s 52 weeks', `<form data-form="cb-build" data-id="${sid}" class="stack">
+    <div class="card cb-talk stack"><b>Tell it about this program</b>
+      <p class="muted small">Talk it through like you would to a new head instructor: what you teach, how classes run, what each belt needs, what you want to fix. Add your syllabus, grading sheets or class plans and it builds from those.</p>
+      <textarea name="talk" rows="5" maxlength="8000" placeholder="Type here, or press Talk and just speak."></textarea>
+      <div class="row">${SR ? '<button class="btn" type="button" data-act="cb-mic">Talk</button>' : ''}<label class="btn cb-file">Add documents<input type="file" name="docs" multiple accept=".pdf,.docx,.txt,.md,.csv,image/*" data-cbfiles hidden></label></div>
+      <div class="cb-files muted small" id="cb-files">PDF, Word, text or photos. Up to 5 files, 10 MB in all. They’re read for this build and not kept.</div></div>
+    <p class="muted small">Then fill in what you can below. Anything you said or added counts too.</p>
     <label>Program${progs.length ? `<select name="program">${progs.map(x => `<option${x.name === p.name ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : '<input name="program" required maxlength="80" placeholder="Little Dragons">'}</label>
     <div class="two"><label>Ages<input name="ages" maxlength="60" value="${esc(p.ages || '')}" placeholder="6 to 8"></label><label>Style<input name="style" maxlength="120" placeholder="Karate, taekwondo, BJJ..."></label></div>
     <label>Belts, in order<input name="belts" maxlength="400" value="${esc((p.belts || []).join(', '))}" placeholder="White, yellow, orange..."></label>
@@ -2028,12 +2034,44 @@ function cbView(id) {
   const weeks = b.plan.weeks || [], g = groupBy(weeks, w => w.month + (w.theme ? ' · ' + w.theme : ''));
   const old = itemsOf(b.school_id, 'lesson').filter(l => l.section === b.program && (l.fields || {}).builder === '1').length;
   modal(b.program + ': 52 weeks', `<div class="stack">
+    ${((b.inputs || {}).docs || []).length || (b.inputs || {}).talk ? `<p class="muted small">Built from ${[(b.inputs || {}).talk ? 'what you said' : '', ((b.inputs || {}).docs || []).length ? esc(b.inputs.docs.join(', ')) : ''].filter(Boolean).join(' and ')}.</p>` : ''}${DB.demo ? '<p class="muted small">Demo: these weeks are sample text. On the live hub Claude writes them from your answers and documents.</p>' : ''}
     ${Object.entries(g).map(([m, ws]) => `<h3>${esc(m)}</h3><div class="list">${ws.map(w => `<details class="item cb-week"><summary><b>Week ${w.week}: ${esc(w.title)}</b> <span class="muted small">${esc(w.focus)}</span></summary>
       <dl class="facts"><div><dt>Warm-up</dt><dd>${esc(w.warmup)}</dd></div><div><dt>Drills</dt><dd>${esc(w.drills)}</dd></div><div><dt>Game</dt><dd>${esc(w.game)}</dd></div><div><dt>Mat chat</dt><dd>${esc(w.matchat)}</dd></div></dl></details>`).join('')}</div>`).join('')}
     ${b.status === 'added' ? '<p class="muted">These weeks are in your lesson plans. Change any week there with Edit.</p><div class="row"><button class="btn" data-act="close">Close</button></div>'
       : `${old ? `<label class="row"><input type="checkbox" id="cb-replace" checked> Replace the ${old} builder weeks already in ${esc(b.program)} (weeks you wrote yourself stay)</label>` : ''}
       <div class="row"><button class="btn pri" data-act="cb-add" data-id="${b.id}">Add to my lesson plans</button><button class="btn" data-act="cb-again" data-id="${b.school_id}" data-p="${esc(b.program)}">Build it again</button><button class="btn" data-act="close">Close</button></div>`}</div>`, true);
 }
+// Reading the owner's files in the browser: PDFs and pictures go to Claude as they are; Word and text files as text.
+const b64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = no; r.readAsDataURL(f); });
+async function docxText(buf) {
+  const u = new Uint8Array(buf), dv = new DataView(buf), dec = new TextDecoder(); let e = u.length - 22;
+  while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error('Not a Word file');
+  let p = dv.getUint32(e + 16, true); const n = dv.getUint16(e + 10, true);
+  for (let i = 0; i < n && dv.getUint32(p, true) === 0x02014b50; i++) {
+    const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), el = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    if (dec.decode(u.slice(p + 46, p + 46 + nl)) === 'word/document.xml') {
+      const start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), data = u.slice(start, start + csize);
+      const xml = method === 0 ? dec.decode(data) : await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+      const t = document.createElement('textarea'); t.innerHTML = xml.replace(/<\/w:p>/g, '\n').replace(/<w:tab\/>/g, '\t').replace(/<[^>]+>/g, ''); return t.value;
+    }
+    p += 46 + nl + el + cl;
+  }
+  throw new Error('Not a Word file');
+}
+async function cbReadFiles(list) {
+  const out = []; let size = 0;
+  for (const f of [...list].slice(0, 5)) {
+    const nm = f.name.toLowerCase(); size += f.size;
+    if (size > 10.5e6) throw new Error('Those files are too big together. Keep it under 10 MB.');
+    if (nm.endsWith('.pdf')) out.push({ name: f.name, kind: 'pdf', data: await b64(f) });
+    else if (f.type.startsWith('image/')) out.push({ name: f.name, kind: 'image', media: f.type, data: await b64(f) });
+    else if (nm.endsWith('.docx')) out.push({ name: f.name, kind: 'text', text: (await docxText(await f.arrayBuffer())).slice(0, 80000) });
+    else out.push({ name: f.name, kind: 'text', text: (await f.text()).slice(0, 80000) });
+  }
+  return out;
+}
+document.addEventListener('change', e => { const el = e.target; if (!el.matches || !el.matches('input[data-cbfiles]')) return;
+  const fs = [...el.files], box = $('#cb-files'); if (box) box.textContent = fs.length ? 'Added: ' + fs.slice(0, 5).map(f => f.name).join(' · ') + (fs.length > 5 ? ' (only the first 5 are used)' : '') : 'No documents added.'; });
 const cbReload = async () => { S.cbuilds = await DB.all('curriculum_builds', { order: 'created_at.desc' }).catch(() => []); };
 const fillMerge = (sid, text, prog) => text.replace(/\{school\}/g, brandOf(sid)).replace(/\{staff_name\}/g, S.me.name.split(' ')[0]).replace(/\{program\}/g, prog || '{program}');
 function scriptsTab(sid) {
@@ -5999,6 +6037,15 @@ Object.assign(ACT, {
   'cb-new': el => cbForm(el.dataset.id),
   'cb-again': el => cbForm(el.dataset.id, el.dataset.p),
   'cb-view': el => cbView(el.dataset.id),
+  'cb-mic': el => {
+    if (S.cbRec) { S.cbRec.stop(); return; }
+    try {
+      hush(); const r = new SR(), tx = el.form.elements.talk, base = tx.value ? tx.value.trimEnd() + ' ' : ''; r.lang = 'en-AU'; r.interimResults = true; r.continuous = true;
+      r.onresult = e => { let t = ''; for (let i = 0; i < e.results.length; i++) t += e.results[i][0].transcript; tx.value = base + t; };
+      r.onend = () => { S.cbRec = null; el.textContent = 'Talk'; el.classList.remove('pri'); };
+      S.cbRec = r; el.textContent = 'Listening… tap to stop'; el.classList.add('pri'); r.start();
+    } catch (e) { S.cbRec = null; el.disabled = true; toast('The microphone isn’t available here. Type instead.'); }
+  },
   'cb-buy': el => busy(el, async () => {
     const r = await DB.fn('mb-billing', { act: 'checkout', school_id: el.dataset.id, price_ref: el.dataset.price, return_url: location.origin + location.pathname });
     if (!r.ok) throw new Error(r.error);
@@ -6013,7 +6060,11 @@ Object.assign(FORMS, {
   async 'cb-build'(f, d) {
     const sid = f.dataset.id, btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Writing your 52 weeks. This takes about a minute...';
     try {
-      const r = await DB.fn('mb-curriculum', { act: 'build', school_id: sid, program: d.program, inputs: d });
+      if (S.cbRec) S.cbRec.stop();
+      const fi = f.elements.docs, files = fi && fi.files.length ? await cbReadFiles(fi.files) : [];
+      if (files.length) btn.textContent = 'Reading your documents and writing your 52 weeks. About a minute...';
+      const { docs, ...inp } = d;
+      const r = await DB.fn('mb-curriculum', { act: 'build', school_id: sid, program: d.program, inputs: inp, files });
       if (!r.ok) throw new Error(r.error);
       close(); await cbReload(); draw(); cbView(r.id);
     } finally { btn.disabled = false; btn.textContent = 'Write my 52 weeks'; }

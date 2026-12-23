@@ -460,7 +460,7 @@
               return { week: w, title: review ? 'Review: grading prep' : topic, focus: review ? 'Everything since the last grading, at grading standard' : topic + ' for ' + (i.ages ? 'ages ' + i.ages : prog),
                 warmup: W[k % W.length], drills: review ? 'Grading run-through; partner checks; one-on-one feedback' : topic + ' on the spot; ' + topic.toLowerCase() + ' moving; partner pads', game: G[k % G.length],
                 matchat: 'This month is about ' + T[m].toLowerCase() + '. Where can you show ' + T[m].toLowerCase() + ' at home or at school this week?', month: M[m], theme: T[m] }; });
-            const row = { id: crypto.randomUUID(), school_id: body.school_id, program: prog, inputs: i, plan: { weeks }, status: 'draft', created_by: meId(), created_at: now, added_at: null };
+            const row = { id: crypto.randomUUID(), school_id: body.school_id, program: prog, inputs: { ...i, docs: (body.files || []).map(f => f.name) }, plan: { weeks }, status: 'draft', created_by: meId(), created_at: now, added_at: null };
             D.curriculum_builds.unshift(row); save(); return { ok: true, id: row.id, weeks };
           }
           if (body.act === 'add') {

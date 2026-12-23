@@ -38,6 +38,9 @@
     "/party.js",
     "/pay.js",
     "/quest.js",
-    "/sw.js"
+    "/sw.js",
+    "/interested.html",
+    "/interested",
+    "/interested.js"
   ]
 }

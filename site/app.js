@@ -56,6 +56,7 @@ const ICON = {
   lessons: '<circle cx="8" cy="7" r="2.5"/><circle cx="16" cy="7" r="2.5"/><path d="M3.5 20v-3a4.5 4.5 0 0 1 9 0v3M11.5 20v-3a4.5 4.5 0 0 1 9 0v3"/>',
   kc: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7M8 11h5"/>',
   grading: '<circle cx="12" cy="9" r="5"/><path d="M8.5 12.5L7 21l5-2.5 5 2.5-1.5-8.5"/>',
+  nurture: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
   bm: '<path d="M4 5.5C6.5 4.3 9.5 4.3 12 6c2.5-1.7 5.5-1.7 8-.5V19c-2.5-1.2-5.5-1.2-8 .5-2.5-1.7-5.5-1.7-8-.5z"/><path d="M12 6v13.5"/>'
 };
 const BMSTATUS = { none: 'Not started', started: 'Working on it', implemented: 'Implemented' };
@@ -103,6 +104,7 @@ async function load() {
   S.bmWeeks.sort((a, b) => a.week - b.week);
   S._w = Object.fromEntries(S.bmWeeks.map(w => [w.week, w]));
   [S.settings, S.ghlContacts] = isMam() ? await Promise.all([DB.all('settings'), DB.all('ghl_contacts')]) : [[], []];
+  [S.nEmails, S.nSends, S.nPeople] = isMam() ? await Promise.all(['nurture_emails', 'nurture_sends', 'nurture_people'].map(t => DB.all(t).catch(() => []))) : [[], [], []];
   S._p = Object.fromEntries(S.people.map(p => [p.id, p]));
   S._s = Object.fromEntries(S.schools.map(s => [s.id, s]));
   S._g = Object.fromEntries(S.ghlContacts.map(c => [c.id, c]));
@@ -246,7 +248,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = 
 addEventListener('appinstalled', () => { installEvt = null; if (S.me) { draw(); toast('MAM Hub is on your home screen'); } });
 
 // ---------- shell ----------
-const NAV_MAM = [['clients', 'Clients'], ['dash', 'Numbers'], ['actions', 'Actions'], ['mat', 'Community'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['addons', 'Add-ons'], ['hubadmin', 'Hub content'], ['practice', 'Practice'], ['templates', 'Templates'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
+const NAV_MAM = [['clients', 'Clients'], ['dash', 'Numbers'], ['actions', 'Actions'], ['mat', 'Community'], ['bm', 'Business Mastery'], ['courses', 'Courses'], ['addons', 'Add-ons'], ['hubadmin', 'Hub content'], ['practice', 'Practice'], ['templates', 'Templates'], ['nurture', 'Nurture'], ['people', 'People'], ['programs', 'Programs'], ['connections', 'Connections']];
 const PARENT = { recap: 'clients', team: 'clients', cpost: 'mat', setup: 'clients', school: 'clients', call: 'clients', week: 'bm', course: 'courses', learn: 'courses', lesson: 'courses', quiz: 'courses', cert: 'courses', pcall: 'practice', tpl: 'clients' };
 // Each add-on a school has switched on gets its own place in the menu (built ones only), after "Add-ons".
 const ADDON_NAV = [['birthday_party', 'party', 'Birthday parties'], ['holiday_camp', 'camp', 'Holiday camps'], ['private_lessons', 'lessons', 'Private lessons'], ['grading', 'grading', 'Gradings'], ['kids_curriculum', 'kc', 'Kids curriculum']];
@@ -4956,7 +4958,7 @@ const invitesBar = () => (S.myInvites || []).map(i => `<div class="card stack" r
   <div class="row"><button class="btn pri" data-act="invite-answer" data-v="yes" data-id="${i.id}">Join ${esc(i.school)}</button><button class="btn" data-act="invite-answer" data-v="no" data-id="${i.id}">No thanks</button></div></div>`).join('');
 function draw() {
   const [want, arg, arg2] = location.hash.slice(1).split('/');
-  const views = isMam() ? { clients: vClients, dash: vDash, mat: () => vMat(arg), cpost: () => vCPost(arg), actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, addons: () => vAddons(arg), school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2), recap: () => vRecap(arg), team: () => vTeamAct(arg, arg2) }
+  const views = isMam() ? { clients: vClients, dash: vDash, mat: () => vMat(arg), cpost: () => vCPost(arg), actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, nurture: vNurture, addons: () => vAddons(arg), school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2), recap: () => vRecap(arg), team: () => vTeamAct(arg, arg2) }
     : { hub: () => vHub(arg), nums: () => vNums(arg), mat: () => vMat(arg), cpost: () => vCPost(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), lessons: () => vLessons(arg, arg2), grading: () => vGrading(arg, arg2), kc: () => vKc(arg), recap: () => vRecap(arg), team: () => vTeamAct(arg, arg2), addons: () => vAddons(arg), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
   views.setup = () => vSetup(arg);
   Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg), practice: vPractice, pcall: () => vPracticeCall(arg) });
@@ -5650,6 +5652,67 @@ const FORMS = {
     close(); await refresh(); toast(`Added ${adds.length} action${adds.length === 1 ? '' : 's'}${ups.length ? `, updated ${ups.length}` : ''}`);
   }
 };
+// ---------- nurture emails (0037): Business Mastery members hear about the programs they don't have yet ----------
+// The hub decides who gets which email and when, from MAM's GHL tags, and sends it through MAM's GHL (mb-nurture-hook).
+// Off until a MAM admin switches it on. Anyone who replies "interested" or taps the button shows here and on MAM's phones.
+const NDEF = { on: false, first_after_days: 14, gap_days: 42, per_run: 30, audience_tags: [], exclude_tags: [] };
+const nset = () => ({ ...NDEF, ...setting('nurture') });
+const nName = k => ((S.nEmails || []).find(e => e.key === k) || {}).name || k;
+function vNurture() {
+  const st = nset(), admin = isMamAdmin(), sends = (S.nSends || []).slice().sort((a, b) => b.sent_at.localeCompare(a.sent_at));
+  const keen = sends.filter(x => x.interested_at && !x.handled_at), out = (S.nPeople || []).filter(p => p.skip), pv = S.nPreview;
+  const who = x => `<span class="t">${esc(x.name || x.email)}</span><span class="s">${esc([x.name ? x.email : '', nName(x.email_key || x.key)].filter(Boolean).join(' · '))}</span>`;
+  return head('Nurture emails', 'Business Mastery members hear about the programs they don’t have yet: Instructor Academy, Sales Lab and 1:1. One email at a time, never for a program they already have.')
+    + `<section class="card stack"><div class="row between"><h2>${st.on ? 'On' : 'Off'}</h2>${pill(st.on ? 'Sending' : 'Nothing is sent', st.on ? 'ok' : '')}</div>
+      <p class="muted small">Sent every morning from MAM’s GoHighLevel as <b>Mark and Hakan &lt;info@martialartsmentors.com&gt;</b>, so replies land in GHL. Members are the contacts tagged
+      <code>${esc((st.audience_tags || []).join(', ') || 'not set')}</code>. Anyone tagged <code>${esc((st.exclude_tags || []).join(', '))}</code> is left out.</p>
+      ${st.last_run ? `<p class="small">Last run ${esc(ago(st.last_run))}: ${esc(st.last_result || '')}</p>` : '<p class="small muted">It hasn’t run yet.</p>'}
+      ${admin ? `<form data-form="nurture-set" class="grid three"><label>First email after joining (days)<input type="number" min="0" max="120" name="first_after_days" value="${esc(st.first_after_days)}"></label>
+        <label>Days between emails<input type="number" min="14" max="180" name="gap_days" value="${esc(st.gap_days)}"></label>
+        <label>Most emails in one morning<input type="number" min="1" max="100" name="per_run" value="${esc(st.per_run)}"></label>
+        <div class="row"><button class="btn" type="submit">Save</button></div></form>
+        <div class="row"><button class="btn ${st.on ? '' : 'pri'}" data-act="nurture-on" data-v="${st.on ? '' : '1'}">${st.on ? 'Switch off' : 'Switch on'}</button>
+        ${st.on ? '<button class="btn" data-act="nurture-run">Send what’s due now</button>' : ''}</div>` : '<p class="muted small">A MAM admin switches it on or off.</p>'}</section>
+    <section class="card stack gap-top"><div class="row between"><h2>Interested</h2>${keen.length ? pill(keen.length + ' to follow up', 'warn') : ''}</div>
+      ${keen.length ? `<div class="list">${keen.map(x => `<div class="item"><span class="grow">${who(x)}<span class="s">${esc(x.interested_via === 'reply' ? 'Replied' : 'Tapped the button')} ${esc(ago(x.interested_at))}</span></span>
+        <button class="btn sm" data-act="nurture-done" data-id="${x.id}">Followed up</button></div>`).join('')}</div>` : '<div class="empty">Nobody yet. When a member replies “interested” or taps the button, they show here and you get a notification.</div>'}</section>
+    <section class="card stack gap-top"><div class="row between"><h2>Who’s next</h2><button class="btn sm" data-act="nurture-preview">${pv ? 'Check again' : 'Check who’s due'}</button></div>
+      ${!pv ? '<p class="muted small">Reads the members from GHL now and shows who would get which email at the next run. Nothing is sent.</p>'
+        : `<p class="small">${pv.members} members (read from ${pv.from === 'ghl' ? 'GHL' : 'the hub’s copy of GHL'}). <b>${pv.due.length}</b> due${pv.due.length > pv.per_run ? `, ${pv.per_run} a morning` : ''}.</p>
+        ${pv.due.length ? `<div class="list">${pv.due.map(x => `<div class="item"><span class="grow">${who(x)}</span>${admin ? `<button class="btn sm" data-act="nurture-skip" data-id="${esc(x.id)}">Leave out</button>` : ''}</div>`).join('')}</div>` : ''}
+        ${pv.waiting.length ? `<details><summary class="small">${pv.waiting.length} not due yet</summary><div class="list">${pv.waiting.map(x => `<div class="item"><span class="grow"><span class="t">${esc(x.name || x.email)}</span><span class="s">${esc(x.why)}</span></span></div>`).join('')}</div></details>` : ''}`}
+      ${out.length ? `<details><summary class="small">${out.length} left out</summary><div class="list">${out.map(p => `<div class="item"><span class="grow"><span class="t">${esc(p.name || p.email || p.contact_id)}</span><span class="s">${esc(p.skip_note || '')}</span></span>${admin ? `<button class="btn sm" data-act="nurture-unskip" data-id="${esc(p.contact_id)}">Put back</button>` : ''}</div>`).join('')}</div></details>` : ''}</section>
+    <section class="card stack gap-top"><h2>The emails</h2><p class="muted small">In this order. {first name} is filled in. Each email ends with an “I’m interested” button and a link to stop these emails.</p>
+      ${(S.nEmails || []).map(e => `<form data-form="nurture-email" data-id="${esc(e.key)}" class="stack nmail"><div class="row between"><h3>${esc(e.name)}</h3>${e.active ? pill('In use', 'ok') : pill('Not sent')}</div>
+        <label>Subject<input name="subject" value="${esc(e.subject)}" ${admin ? '' : 'readonly'} required></label>
+        <label>Email<textarea name="body" rows="12" ${admin ? '' : 'readonly'} required>${esc(e.body)}</textarea></label>
+        <label>Skip anyone tagged (one per line)<textarea name="has_tags" rows="2" ${admin ? '' : 'readonly'}>${esc((e.has_tags || []).join('\n'))}</textarea></label>
+        <label class="check"><input type="checkbox" name="active" ${e.active ? 'checked' : ''} ${admin ? '' : 'disabled'}> Send this email</label>
+        <div class="row">${admin ? '<button class="btn" type="submit">Save</button>' : ''}<button class="btn" type="button" data-act="nurture-test" data-k="${esc(e.key)}">Send me a test</button></div></form>`).join('')}</section>
+    <section class="card stack gap-top"><h2>Sent</h2>${sends.length ? `<div class="list">${sends.slice(0, 60).map(x => `<div class="item"><span class="grow">${who(x)}<span class="s">${esc(fmtD(x.sent_at.slice(0, 10)))}${x.error ? ' · ' + esc(x.error) : ''}</span></span>
+      ${x.status === 'failed' ? pill('Failed', 'warn') : x.status === 'test' ? pill('Test') : x.interested_at ? pill('Interested', 'ok') : pill('Sent')}</div>`).join('')}</div>` : '<div class="empty">Nothing sent yet.</div>'}</section>`;
+}
+const nurtureReload = async () => { [S.nEmails, S.nSends, S.nPeople, S.settings] = await Promise.all([DB.all('nurture_emails'), DB.all('nurture_sends'), DB.all('nurture_people'), DB.all('settings')]); draw(); };
+const nurtureSave = async patch => { await DB.upsert('settings', { key: 'nurture', value: { ...setting('nurture'), ...patch } }, 'key'); await nurtureReload(); };
+Object.assign(ACT, {
+  'nurture-on': el => busy(el, async () => { const on = !!el.dataset.v;
+    if (on && !confirm('Switch on? Members who are due get their email from tomorrow morning.')) return;
+    await nurtureSave({ on }); toast(on ? 'Switched on. The first emails go out tomorrow morning.' : 'Switched off. Nothing more is sent.'); }),
+  'nurture-run': el => busy(el, async () => { if (!confirm('Send every email that’s due now?')) return; const r = await DB.fn('mb-nurture-hook', { act: 'run' }); if (!r.ok) throw new Error(r.error); await nurtureReload(); toast(r.result || 'Done'); }),
+  'nurture-preview': el => busy(el, async () => { const r = await DB.fn('mb-nurture-hook', { act: 'preview' }); if (!r.ok) throw new Error(r.error); S.nPreview = r; S.nPeople = await DB.all('nurture_people'); draw(); }),
+  'nurture-test': el => busy(el, async () => { const r = await DB.fn('mb-nurture-hook', { act: 'test', key: el.dataset.k }); if (!r.ok) throw new Error(r.error); await nurtureReload(); toast('Test sent to ' + r.to); }),
+  'nurture-done': el => busy(el, async () => { await DB.update('nurture_sends', { id: el.dataset.id }, { handled_at: new Date().toISOString(), handled_by: S.me.id }); await nurtureReload(); }),
+  'nurture-skip': el => busy(el, async () => { await DB.update('nurture_people', { contact_id: el.dataset.id }, { skip: true, skip_note: 'Left out by ' + S.me.name, skipped_by: S.me.id, updated_at: new Date().toISOString() });
+    if (S.nPreview) { const x = S.nPreview.due.find(d => d.id === el.dataset.id); S.nPreview.due = S.nPreview.due.filter(d => d.id !== el.dataset.id); if (x) S.nPreview.waiting.unshift({ ...x, why: 'Left out' }); } await nurtureReload(); }),
+  'nurture-unskip': el => busy(el, async () => { await DB.update('nurture_people', { contact_id: el.dataset.id }, { skip: false, skip_note: null, updated_at: new Date().toISOString() }); await nurtureReload(); })
+});
+Object.assign(FORMS, {
+  async 'nurture-set'(f, d) { await nurtureSave({ first_after_days: Number(d.first_after_days), gap_days: Number(d.gap_days), per_run: Number(d.per_run) }); toast('Saved'); },
+  async 'nurture-email'(f, d) {
+    await DB.update('nurture_emails', { key: f.dataset.id }, { subject: d.subject, body: d.body, active: !!d.active, has_tags: (d.has_tags || '').split('\n').map(t => t.trim()).filter(Boolean), updated_at: new Date().toISOString(), updated_by: S.me.id });
+    await nurtureReload(); toast('Saved');
+  }
+});
 
 // ---------- super admin ----------
 async function superEnter(sid) {

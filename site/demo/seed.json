@@ -14515,5 +14515,374 @@
   }
  ],
  "platform_fees": [],
- "curriculum_builds": []
+ "curriculum_builds": [],
+ "sample_pack": {
+  "title": "Strong Roots",
+  "value": "Respect",
+  "motto": "I stand strong, I bow with respect.",
+  "main_skill": "Front stance (zenkutsu dachi) and straight punch (choku zuki)",
+  "minutes": 30,
+  "group_count": 3,
+  "group_size": 4,
+  "equipment": [
+   {
+    "item": "Floor dots",
+    "qty": 12
+   },
+   {
+    "item": "Small pads",
+    "qty": 3
+   },
+   {
+    "item": "Kick shields",
+    "qty": 3
+   },
+   {
+    "item": "Cones",
+    "qty": 6
+   },
+   {
+    "item": "Sticker sheet",
+    "qty": 1
+   }
+  ],
+  "belt_checklist": [
+   {
+    "belts": "White",
+    "skill": "Bow in and out, ready stance (yoi), front stance, straight punch on the pad"
+   },
+   {
+    "belts": "Yellow stripe, Yellow",
+    "skill": "Front stance step and punch; high block or low block before the punch"
+   },
+   {
+    "belts": "Orange stripe, Orange",
+    "skill": "Step-punch across the mat; Taikyoku shodan, first eight moves"
+   }
+  ],
+  "blocks": [
+   {
+    "start": 0,
+    "end": 3,
+    "kind": "welcome",
+    "title": "Dots, bow and the big question",
+    "what": "Children find a dot: three lines of four, one line per group. Bow in together (rei). Say the motto, then ask this month's question and tell them they'll answer it at the end of class.",
+    "say": "Good afternoon, Little Dragons! This month is all about respect. Here's our big question: what does respect look like on the mat? Keep thinking. I'll ask you at the end.",
+    "rounds": [],
+    "why": "Starting on the dots in groups means no time is lost forming groups later.",
+    "tiers": []
+   },
+   {
+    "start": 3,
+    "end": 8,
+    "kind": "warmup",
+    "title": "Sticky Feet Stances",
+    "what": "Children move around the mat the way the instructor calls. On a stance word, everyone freezes with sticky feet in that stance and the instructor checks three children by name before moving on.",
+    "say": "When I call a stance, your feet get sticky. Nobody can unstick them until I clap!",
+    "rounds": [
+     "Bear walk to the back wall. Call: Yoi! (ready stance)",
+     "Crab walk to the side wall. Call: Zenkutsu! (front stance)",
+     "Frog jumps back to the front. Call: Yoi!",
+     "Tiptoe anywhere. Call: Zenkutsu, other leg forward!"
+    ],
+    "why": "Every freeze practises the two stances children need in core learning.",
+    "tiers": []
+   },
+   {
+    "start": 8,
+    "end": 18,
+    "kind": "core",
+    "title": "Strong Roots: stance and punch",
+    "what": "Each group stays on its own line of dots. Instructor 1 holds a small pad for the White group, Instructor 2 coaches the Yellow group, and the assistant runs the Orange group along the back of the mat. Swap who is checked every two minutes so every child hears their name.",
+    "say": "Your front stance is your roots. Strong roots mean a strong punch!",
+    "rounds": [],
+    "why": "One skill, three levels: everyone works on the same stance and punch, at their own belt.",
+    "tiers": [
+     {
+      "name": "Seedlings",
+      "belts": "White",
+      "what": "Ready stance, bow, then front stance with feet on the train tracks. Five straight punches to the pad with a kiai on five. Rest, swap legs, repeat.",
+      "goal": "Hold front stance for five punches without the feet moving."
+     },
+     {
+      "name": "Saplings",
+      "belts": "Yellow stripe, Yellow",
+      "what": "Step forward into front stance and punch. Add a high block before the punch, then a low block before the punch.",
+      "goal": "Block, then punch, three times on each side with feet staying put."
+     },
+     {
+      "name": "Tall Trees",
+      "belts": "Orange stripe, Orange",
+      "what": "Step-punch four steps across the back of the mat and turn. Then the first eight moves of Taikyoku shodan together, slowly, then at normal speed.",
+      "goal": "First eight moves of Taikyoku shodan with one strong kiai."
+     }
+    ]
+   },
+   {
+    "start": 18,
+    "end": 25,
+    "kind": "game",
+    "title": "Bridge Keepers",
+    "what": "Each group lines up behind a cone. An instructor kneels at the bridge (a second cone, four metres away) holding a kick shield low and side-on. Each child runs to the bridge, makes front stance, kicks the shield (mae geri) to open the bridge, then runs around the cone and back to tag the next child.",
+    "say": "The bridge only opens for a strong front kick. Knee up first!",
+    "rounds": [
+     "Round 1: one front kick to open the bridge",
+     "Round 2: front stance and punch the shield, then kick",
+     "Round 3: two kicks, one with each leg",
+     "Round 4: the whole team says the motto when the last runner gets back"
+    ],
+    "why": "Every run repeats the front stance and adds the front kick from the syllabus.",
+    "tiers": []
+   },
+   {
+    "start": 25,
+    "end": 30,
+    "kind": "close",
+    "title": "Stickers and bow out",
+    "what": "Back to the dots. One sticker for each child, said with what they did well. Ask the big question again and take three answers. Bow out (rei) and give high fives at the door.",
+    "say": "So, Little Dragons, what does respect look like on the mat?",
+    "rounds": [],
+    "why": "Answering the question they heard at the start shows them the value is part of every class.",
+    "tiers": []
+   }
+  ],
+  "teaching": {
+   "idea": "Name it, fix one thing, then cheer. Every child should hear their name with one specific praise this class.",
+   "scripts": [
+    {
+     "title": "Sticky feet",
+     "lines": [
+      "Bear walks to the back wall... and YOI! Sticky feet!",
+      "Wow, Mia, your hands are already in fists. Lucas, you froze like a statue!",
+      "Everyone check your feet: are they glued? Super. Ready to unstick? Clap!"
+     ]
+    },
+    {
+     "title": "Train-track front stance",
+     "lines": [
+      "Front foot on one train track, back foot on the other track.",
+      "Bend your front knee until you can't see your toes. Ava, look at that bend!",
+      "Noah, can you make your back leg long like a ruler? That's it! Now hold it while I count: ichi, ni, san, shi, go."
+     ]
+    },
+    {
+     "title": "Punch and pocket",
+     "lines": [
+      "Punch the pad and pull your other hand back to your belt, like you're putting something in your pocket.",
+      "Zara, pocket hand, yes! Sam, your fist is so tight. Brilliant.",
+      "Five punches, big kiai on five! I heard that one from the car park!"
+     ]
+    },
+    {
+     "title": "Bridge keeper kick",
+     "lines": [
+      "Knee up first, like you're stepping over a puddle, then push the shield with the bottom of your foot.",
+      "Leo, knee up, beautiful. Ella, kick then put your foot back down nice and gently. Perfect.",
+      "Everyone cheer for the runner!"
+     ]
+    }
+   ],
+   "order": [
+    {
+     "tier": "Seedlings (Instructor 1)",
+     "what": "Coach first and most closely: new children need the stance and the bow right from week one."
+    },
+    {
+     "tier": "Saplings (Instructor 2)",
+     "what": "Block and punch in pairs on the line, checking feet after each set."
+    },
+    {
+     "tier": "Tall Trees (assistant)",
+     "what": "Step-punch and kata at the back of the mat; Instructor 2 checks them every two minutes."
+    }
+   ],
+   "sequence": "Show, say, try, coach. Instructions under 30 seconds. One fix at a time, four praises for every fix.",
+   "safety": [
+    "Kicks only to the shield, never towards a friend",
+    "Shield holders kneel side-on and hold the shield low",
+    "One runner at a time; the next child waits until the runner is back past the cone",
+    "Keep two metres between lines in the game",
+    "Punches stop at the pad; no contact to the head"
+   ]
+  },
+  "setup": {
+   "room": {
+    "width_m": 10,
+    "length_m": 8,
+    "front": "Instructors' wall",
+    "back": "Door and parents' seats",
+    "left": "Mat edge",
+    "right": "Mat edge"
+   },
+   "layouts": [
+    {
+     "name": "Welcome, core learning and close",
+     "groups": [
+      {
+       "label": "Seedlings",
+       "colour": "green",
+       "spots": 4
+      },
+      {
+       "label": "Saplings",
+       "colour": "yellow",
+       "spots": 4
+      },
+      {
+       "label": "Tall Trees",
+       "colour": "orange",
+       "spots": 4
+      }
+     ],
+     "items": [
+      {
+       "kind": "spot",
+       "label": "Floor dot",
+       "group": -1,
+       "count": 12
+      },
+      {
+       "kind": "teacher",
+       "label": "Instructor 1",
+       "group": 0,
+       "count": 1
+      },
+      {
+       "kind": "pad",
+       "label": "Small pad",
+       "group": 0,
+       "count": 1
+      },
+      {
+       "kind": "teacher",
+       "label": "Instructor 2",
+       "group": 1,
+       "count": 1
+      },
+      {
+       "kind": "teacher",
+       "label": "Assistant",
+       "group": 2,
+       "count": 1
+      }
+     ]
+    },
+    {
+     "name": "Game: Bridge Keepers",
+     "groups": [
+      {
+       "label": "Seedlings",
+       "colour": "green",
+       "spots": 4
+      },
+      {
+       "label": "Saplings",
+       "colour": "yellow",
+       "spots": 4
+      },
+      {
+       "label": "Tall Trees",
+       "colour": "orange",
+       "spots": 4
+      }
+     ],
+     "items": [
+      {
+       "kind": "cone",
+       "label": "Start cone",
+       "group": 0,
+       "count": 1
+      },
+      {
+       "kind": "cone",
+       "label": "Start cone",
+       "group": 1,
+       "count": 1
+      },
+      {
+       "kind": "cone",
+       "label": "Start cone",
+       "group": 2,
+       "count": 1
+      },
+      {
+       "kind": "shield",
+       "label": "Bridge shield",
+       "group": 0,
+       "count": 1
+      },
+      {
+       "kind": "shield",
+       "label": "Bridge shield",
+       "group": 1,
+       "count": 1
+      },
+      {
+       "kind": "shield",
+       "label": "Bridge shield",
+       "group": 2,
+       "count": 1
+      },
+      {
+       "kind": "teacher",
+       "label": "Bridge keeper",
+       "group": 0,
+       "count": 1
+      },
+      {
+       "kind": "teacher",
+       "label": "Bridge keeper",
+       "group": 1,
+       "count": 1
+      },
+      {
+       "kind": "teacher",
+       "label": "Bridge keeper",
+       "group": 2,
+       "count": 1
+      }
+     ]
+    }
+   ],
+   "making_groups": [
+    "Group by belt: White on the green line, Yellow stripe and Yellow on the yellow line, Orange stripe and Orange on the orange line",
+    "More white belts than dots? Put the newest two with Instructor 1 and move a confident white belt to the yellow line",
+    "A shy child goes second in line, never first"
+   ],
+   "before_class": [
+    "12 dots in three lines of four, one metre apart, facing the instructors' wall",
+    "One small pad ready for Instructor 1",
+    "Three kick shields and six cones by the instructors' wall for the game",
+    "Sticker sheet in the instructor's pocket"
+   ]
+  },
+  "family": {
+   "used": false,
+   "welcome": "",
+   "thanks": "",
+   "demos": [],
+   "value_chat": "",
+   "parent_tip": "",
+   "creed": "",
+   "finish": []
+  },
+  "takehome": {
+   "title": "My Strong Roots week",
+   "learned": [
+    "Respect means listening, bowing and being kind to your partner",
+    "Ready stance (yoi) and front stance (zenkutsu dachi)",
+    "A straight punch with the other hand in your pocket",
+    "Front kick with the knee up first"
+   ],
+   "ask": [
+    "Can you show me your strongest front stance?",
+    "What does the pocket hand do when you punch?",
+    "What is one way you showed respect this week?"
+   ],
+   "tracker_label": "Five front-stance punches with a kiai",
+   "challenge": "Bow to someone in your family each day this week and say thank you for something they did.",
+   "parent_tip": "At this age, children learn by doing it with you. Try the stance together and let them correct you: it builds their confidence fast."
+  },
+  "sample": true
+ }
 }

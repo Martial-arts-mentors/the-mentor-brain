@@ -63,7 +63,7 @@
 
   // ---------------- demo (this browser only) ----------------
   function local() {
-    const KEY = 'mentor-brain-demo-v31', AS = 'mentor-brain-demo-as';
+    const KEY = 'mentor-brain-demo-v32', AS = 'mentor-brain-demo-as';
     let D = null;
     const save = () => localStorage.setItem(KEY, JSON.stringify(D));
     const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(16).slice(2) + Date.now());
@@ -463,6 +463,11 @@
                 matchat: 'This month is about ' + T[m].toLowerCase() + '. Where can you show ' + T[m].toLowerCase() + ' at home or at school this week?', month: M[m], theme: T[m], starts: day.toISOString().slice(0, 10) }; });
             const row = { id: crypto.randomUUID(), school_id: body.school_id, program: prog, inputs: { ...i, docs: (body.files || []).map(f => f.name) }, plan: { weeks }, status: 'draft', created_by: meId(), created_at: now, added_at: null };
             D.curriculum_builds.unshift(row); save(); return { ok: true, id: row.id, weeks };
+          }
+          if (body.act === 'pack') {
+            // Demo only: every week opens MAM's hand-written sample week for Northside Karate.
+            const it = D.hub_items.find(x => x.id === body.item_id && x.school_id === body.school_id); if (!it) return { ok: false, error: 'That week isn’t there any more.' };
+            const pack = JSON.parse(JSON.stringify(D.sample_pack || {})); it.fields = { ...(it.fields || {}), pack, pack_at: now }; save(); return { ok: true, pack };
           }
           if (body.act === 'add') {
             const bd = D.curriculum_builds.find(x => x.id === body.build_id && x.school_id === body.school_id); if (!bd) return { ok: false, error: 'That draft isn’t there any more.' };

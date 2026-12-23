@@ -63,11 +63,11 @@
 
   // ---------------- demo (this browser only) ----------------
   function local() {
-    const KEY = 'mentor-brain-demo-v18', AS = 'mentor-brain-demo-as';
+    const KEY = 'mentor-brain-demo-v22', AS = 'mentor-brain-demo-as';
     let D = null;
     const save = () => localStorage.setItem(KEY, JSON.stringify(D));
     const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(16).slice(2) + Date.now());
-    const PK = { os_settings: ['school_id'], os_checkins: ['student_id', 'day'], school_people: ['school_id', 'person_id'], programs: ['key'], settings: ['key'], kpi_weekly: ['school_id', 'week_start'], bm_weeks: ['week'], bm_progress: ['school_id', 'week'], quiz_keys: ['question_id'], lesson_progress: ['person_id', 'lesson_id'], hub_systems: ['key'], school_systems: ['school_id', 'system_key'], school_setup: ['school_id'], hub_ticks: ['item_id', 'day', 'person_id'], hub_targets: ['school_id', 'hub', 'metric'], program_systems: ['program_key', 'system_key'], hub_config: ['school_id'], ih_staff: ['school_id', 'person_id'], pl_teachers: ['school_id', 'person_id'] };
+    const PK = { os_settings: ['school_id'], os_checkins: ['student_id', 'day'], school_people: ['school_id', 'person_id'], programs: ['key'], settings: ['key'], kpi_weekly: ['school_id', 'week_start'], school_numbers: ['school_id', 'year'], bm_weeks: ['week'], bm_progress: ['school_id', 'week'], quiz_keys: ['question_id'], lesson_progress: ['person_id', 'lesson_id'], hub_systems: ['key'], school_systems: ['school_id', 'system_key'], school_setup: ['school_id'], hub_ticks: ['item_id', 'day', 'person_id'], hub_targets: ['school_id', 'hub', 'metric'], program_systems: ['program_key', 'system_key'], hub_config: ['school_id'], ih_staff: ['school_id', 'person_id'], pl_teachers: ['school_id', 'person_id'] };
     const meId = () => (localStorage.getItem(AS) === 'owner' ? D.demo_owner : D.demo_mam);
     // What the database triggers do on bm_progress (see 0004_business_mastery.sql), for the demo.
     // What the School OS triggers do (see 0007_school_os.sql), for the demo.
@@ -418,6 +418,19 @@
             Object.assign(c, { status: 'scored', score, scored_at: now, result: { score, summary: 'Demo score: worked out from the checklist words you used, not by Claude.', checks, well: ['You kept the call going.'], change: ['Ask more about the child.'], line: 'What did they enjoy most about the class?' } });
             save(); return { ok: true, call: JSON.parse(JSON.stringify(c)) };
           }
+        }
+        if (name === 'mb-push') return { ok: true, sent: 0 }; // the demo sends no notifications
+        if (name === 'mb-ai' && body.act === 'recording_match') return { ok: false, error: 'Zoom recordings only come to the live MAM Hub.' };
+        if (name === 'mb-ai' && body.act === 'call_recap') {
+          // Demo only: no Claude call. Builds a recap from the note lines ("-" lines become the school's work), to show the layout.
+          await ready();
+          const c = D.calls.find(x => x.id === body.call_id); if (!c || !c.notes.trim()) return { ok: false, error: 'Add some notes first (the live hub uses the Zoom recording).' };
+          const lines = c.notes.split('\n').map(s => s.trim()).filter(Boolean), work = lines.filter(s => /^[-*]/.test(s)).map(s => s.replace(/^[-*]\s*/, '')), talk = lines.filter(s => !/^[-*]/.test(s));
+          c.recap = { from: 'notes', headline: [], letter: talk.slice(0, 3).join(' ') || 'We went through your numbers and your open actions.', quote: '', win: { title: '', body: '' },
+            points: talk.slice(0, 5).map(t => ({ title: t.split(/[.:]/)[0].slice(0, 60), body: t })), insight: '', numbers: [], unclear: '',
+            money_work: work.map(w => ({ title: w, body: '' })), bring_next: [], next_agenda: [], rx: '', follow_ups: [], one_sentence: talk[0] || 'Your 1:1 recap.', next_session: '' };
+          c.recap_status = 'draft'; c.recap_at = new Date().toISOString(); save();
+          return { ok: true, demo: true, recap: c.recap };
         }
         if (name === 'mb-ai') {
           // Demo only: no Claude call. Turns note lines that start with "-" into suggested actions, so the review step can be tried.

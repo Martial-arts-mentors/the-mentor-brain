@@ -4,6 +4,7 @@
 // The key is the Supabase secret ANTHROPIC_API_KEY; callers must be signed-in MAM staff, and RLS applies to every read.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@1";
+import { draftRecap } from "../_shared/recap.ts";
 
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -57,7 +58,23 @@ Deno.serve(async (req) => {
   if (!mam || !me) return json({ ok: false, error: "MAM staff only." }, 403);
   if (!Deno.env.get("ANTHROPIC_API_KEY")) return json({ ok: false, error: "No Claude key yet. Add ANTHROPIC_API_KEY in Supabase: Edge Functions, Secrets." });
 
-  const body = (await req.json().catch(() => ({}))) as { act?: string; call_id?: string };
+  const body = (await req.json().catch(() => ({}))) as { act?: string; call_id?: string; rec_id?: string; school_id?: string };
+  // act "call_recap": writes the 1:1 recap from the call's Zoom transcript (or the notes) and saves it as a draft.
+  if (body.act === "call_recap" && body.call_id) return json(await draftRecap(db, body.call_id, { person: me as string, ip: ipOf(req) }));
+  // act "recording_match": a Zoom recording no school claimed; MAM picks the school, the hub opens that day's call and drafts the recap.
+  if (body.act === "recording_match" && body.rec_id && body.school_id) {
+    const { data: rec } = await db.from("call_recordings").select("*").eq("id", body.rec_id).maybeSingle();
+    const { data: s } = await db.from("schools").select("id, coach_id, bm_week").eq("id", body.school_id).maybeSingle();
+    if (!rec || !s) return json({ ok: false, error: "Recording or school not found." }, 404);
+    const day = new Date(rec.started_at ?? Date.now()).toLocaleDateString("en-CA", { timeZone: "Australia/Sydney" });
+    let { data: call } = await db.from("calls").select("id").eq("school_id", s.id).eq("call_date", day).eq("status", "open").limit(1).maybeSingle();
+    if (!call) ({ data: call } = await db.from("calls").insert({ school_id: s.id, coach_id: s.coach_id ?? me, call_date: day, status: "open", notes: "", source: "zoom",
+      minutes: rec.minutes, bm_week_before: s.bm_week, bm_week_after: s.bm_week, created_by: me }).select("id").single());
+    await db.from("call_recordings").update({ call_id: call!.id, school_id: s.id, status: "matched", error: null }).eq("id", rec.id);
+    const r = await draftRecap(db, call!.id, { person: me as string, ip: ipOf(req) });
+    await db.from("call_recordings").update(r.ok ? { status: "drafted" } : { status: "failed", error: r.error }).eq("id", rec.id);
+    return json({ ...r, call_id: call!.id });
+  }
   if (body.act !== "call_summary" || !body.call_id) return json({ ok: false, error: "Unknown action." }, 400);
 
   const { data: call } = await db.from("calls").select("*").eq("id", body.call_id).maybeSingle();

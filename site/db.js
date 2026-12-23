@@ -63,7 +63,7 @@
 
   // ---------------- demo (this browser only) ----------------
   function local() {
-    const KEY = 'mentor-brain-demo-v29', AS = 'mentor-brain-demo-as';
+    const KEY = 'mentor-brain-demo-v30', AS = 'mentor-brain-demo-as';
     let D = null;
     const save = () => localStorage.setItem(KEY, JSON.stringify(D));
     const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'x' + Math.random().toString(16).slice(2) + Date.now());
@@ -436,6 +436,37 @@
             D.nurture_sends = D.nurture_sends || []; D.nurture_sends.push({ id: crypto.randomUUID(), contact_id: 'demo-me', name: me.name, email: me.email, email_key: body.key, status: 'test', token: crypto.randomUUID(), sent_at: new Date().toISOString() }); save();
             return { ok: true, to: me.email || 'you' }; }
           return { ok: false, error: 'The demo sends no emails.' };
+        }
+        if (name === 'mb-curriculum') {
+          // Demo only: no Claude. A sample 52 weeks is put together from the answers so the flow can be tried end to end.
+          await ready(); D.curriculum_builds = D.curriculum_builds || []; D.hub_items = D.hub_items || []; const now = new Date().toISOString();
+          if (body.act === 'build') {
+            const prog = String(body.program || '').trim(); if (!prog) return { ok: false, error: 'Choose the program first.' };
+            const i = body.inputs || {}, start = Math.min(12, Math.max(1, Number(i.start) || 1)) - 1;
+            const M = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+            const T = ['Respect', 'Focus', 'Confidence', 'Discipline', 'Perseverance', 'Self-control', 'Courage', 'Kindness', 'Teamwork', 'Goal setting', 'Gratitude', 'Leadership'];
+            const Q = [['Ready stance and bowing in', 'Front stance', 'Back stance', 'Horse stance', 'Straight punch', 'Front kick', 'High block', 'Low block', 'Middle block', 'Safe falling', 'Roundhouse kick', 'Stance changes'],
+              ['Block and counter', 'Punch combinations', 'Kick combinations', 'Moving in stance', 'Knee strikes', 'Elbow strikes', 'Side kick', 'Back kick', 'Pad work power', 'Form section one', 'Form section two', 'Partner timing'],
+              ['Awareness and boundaries', 'Wrist release', 'Escape from a grab', 'Stranger safety', 'Distance and footwork', 'Sparring rules and control', 'Light sparring: hands', 'Light sparring: kicks', 'Blocking under pressure', 'Shout and run', 'Ground escape', 'Self-defence scenarios'],
+              ['Form refinement', 'Speed and accuracy', 'Power and balance', 'Spinning kicks', 'Combination flow', 'Leading the warm-up', 'Helping a junior', 'Board-break prep', 'Form performance', 'Sparring strategy', 'Personal best day', 'Year in review']];
+            const W = ['Skipping and high knees', 'Animal walks', 'Partner tag', 'Line-up drill', 'Mirror game', 'Dynamic stretch circuit'], G = ['Stance relay', 'Block the noodle', 'Sensei says', 'Dodgeball dodge', 'Ninja freeze', 'Team challenge', 'Pad tag'];
+            const grad = String(i.grading || '').match(/\d+/) ? Math.max(4, Math.min(26, Number(String(i.grading).match(/\d+/)[0]))) : 13;
+            const weeks = Array.from({ length: 52 }, (_, k) => { const w = k + 1, q = Math.floor(k / 13), m = (start + Math.floor(k / (52 / 12))) % 12, review = w % grad === 0, topic = Q[q][k % 13 % 12];
+              return { week: w, title: review ? 'Review: grading prep' : topic, focus: review ? 'Everything since the last grading, at grading standard' : topic + ' for ' + (i.ages ? 'ages ' + i.ages : prog),
+                warmup: W[k % W.length], drills: review ? 'Grading run-through; partner checks; one-on-one feedback' : topic + ' on the spot; ' + topic.toLowerCase() + ' moving; partner pads', game: G[k % G.length],
+                matchat: 'This month is about ' + T[m].toLowerCase() + '. Where can you show ' + T[m].toLowerCase() + ' at home or at school this week?', month: M[m], theme: T[m] }; });
+            const row = { id: crypto.randomUUID(), school_id: body.school_id, program: prog, inputs: i, plan: { weeks }, status: 'draft', created_by: meId(), created_at: now, added_at: null };
+            D.curriculum_builds.unshift(row); save(); return { ok: true, id: row.id, weeks };
+          }
+          if (body.act === 'add') {
+            const bd = D.curriculum_builds.find(x => x.id === body.build_id && x.school_id === body.school_id); if (!bd) return { ok: false, error: 'That draft isn’t there any more.' };
+            if (bd.status === 'added') return { ok: false, error: 'This one is already in your lesson plans.' };
+            if (body.replace === true) D.hub_items = D.hub_items.filter(x => !(x.school_id === bd.school_id && x.kind === 'lesson' && x.section === bd.program && (x.fields || {}).builder === '1'));
+            bd.plan.weeks.forEach(w => D.hub_items.push({ id: crypto.randomUUID(), school_id: bd.school_id, source_id: null, kind: 'lesson', section: bd.program, title: ('Week ' + w.week + ': ' + w.title).slice(0, 200), sort: w.week, published: true, archived: false,
+              body: w.matchat ? 'Mat chat (' + w.theme + '): ' + w.matchat : '', fields: { week: String(w.week), focus: w.focus, warmup: w.warmup, drills: w.drills, game: w.game, builder: '1', build: bd.id }, created_at: now, updated_at: now, updated_by: meId() }));
+            bd.status = 'added'; bd.added_at = now; save(); return { ok: true, added: bd.plan.weeks.length };
+          }
+          return { ok: false, error: 'Unknown request.' };
         }
         if (name === 'mb-ai' && body.act === 'recording_match') return { ok: false, error: 'Zoom recordings only come to the live MAM Hub.' };
         if (name === 'mb-ai' && body.act === 'call_recap') {

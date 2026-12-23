@@ -295,6 +295,13 @@
    "kind": "tool",
    "active": true,
    "sort": 92
+  },
+  {
+   "key": "curriculum_builder",
+   "name": "Curriculum Builder",
+   "kind": "tool",
+   "active": true,
+   "sort": 60
   }
  ],
  "settings": [
@@ -5653,6 +5660,19 @@
    "school_id": null,
    "blurb": "Lesson plans, the instructor training path and weekly scorecards.",
    "created_at": "2026-12-01T00:00:00.000Z"
+  },
+  {
+   "id": "5c000000-0000-4000-8000-0000000000cb",
+   "provider": "stripe",
+   "ref": "price_curriculum_builder_sample",
+   "label": "Curriculum Builder, one program (sample)",
+   "program_key": "curriculum_builder",
+   "course_id": null,
+   "active": true,
+   "created_at": "2026-12-23T00:00:00.000Z",
+   "trial_days": 0,
+   "school_id": null,
+   "blurb": "$99 a month for each program"
   }
  ],
  "billing_events": [
@@ -5749,7 +5769,7 @@
    "price_setup": 299,
    "program_key": null,
    "in_platinum": false,
-   "active": true,
+   "active": false,
    "sort": 40
   },
   {
@@ -5895,6 +5915,18 @@
    "in_platinum": true,
    "active": true,
    "sort": 220
+  },
+  {
+   "key": "curriculum_builder",
+   "name": "Curriculum Builder",
+   "blurb": "Your own 52-week curriculum for each program, built with you in minutes.",
+   "tier": "addon",
+   "price_month": 99,
+   "price_setup": null,
+   "program_key": "curriculum_builder",
+   "in_platinum": false,
+   "active": true,
+   "sort": 40
   }
  ],
  "program_systems": [
@@ -14482,5 +14514,6 @@
    "updated_at": "2026-12-23T00:00:00Z"
   }
  ],
- "platform_fees": []
+ "platform_fees": [],
+ "curriculum_builds": []
 }

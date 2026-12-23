@@ -730,3 +730,7 @@ body.touring .main{padding-bottom:260px}
 a.hn-r{text-decoration:none}
 /* What next (the hub as coach) */
 .card.next{border-left:4px solid var(--gold,#c9a227)}.card.next h2{margin:0}
+/* Curriculum Builder */
+.eyebrow{font-size:.78rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--gold,#b8912a)}
+.cb h3,.cb-up h3{margin:.1rem 0 0}.cb-price{white-space:nowrap}
+.cb-week summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:.4rem;align-items:baseline}.cb-week .facts{margin:.5rem 0 0}

@@ -179,7 +179,8 @@ const PERMS = [
     ['grading', 'Gradings', ''], ['kids_curriculum', 'Kids curriculum', '']]],
   ['Management', [['manage', 'Change the school', 'Settings, prices, terms, forms, timetable, scripts and content'], ['approve', 'Approve holds and cancellations', 'The ones outside your terms'],
     ['fees', 'Adjust fees', 'Change prices on an enrolment'], ['records', 'See everyone’s records', 'All instructor records and incident reports, not just their own'],
-    ['numbers', 'Weekly numbers and coaching', 'Numbers, coaching calls and actions with MAM'], ['payments', 'Payments and billing', 'Card payments (Stripe) and the MAM plan']]]];
+    ['numbers', 'Weekly numbers and coaching', 'Numbers, coaching calls and actions with MAM'], ['payments', 'Payments and billing', 'Card payments (Stripe) and the MAM plan'],
+    ['curriculum_year', 'Full year of lesson plans', 'For head instructors and program directors. Everyone else sees one month at a time.']]]];
 const PERM_KEYS = PERMS.flatMap(([, xs]) => xs.map(x => x[0]));
 const PERM_NAME = Object.fromEntries(PERMS.flatMap(([, xs]) => xs.map(x => [x[0], x[1]])));
 const ROLE_DEF = { desk: ['admin_hub', 'school_os', 'birthday_party', 'holiday_camp', 'private_lessons', 'grading', 'kids_curriculum'],
@@ -1980,22 +1981,39 @@ function adoptBar(sid, kind) {
     <button class="btn pri" data-act="hub-adopt" data-id="${sid}" data-k="${kind}">${have ? 'Add them' : 'Use MAM’s ' + KIND[kind]}</button></div>`;
 }
 function lessonsTab(sid) {
-  const ls = itemsOf(sid, 'lesson'), g = groupBy(ls, l => l.section || 'Other'), theme = (cfgOf(sid).themes || [])[new Date().getMonth()];
-  return (theme ? `<div class="nudge">This month’s theme: <b>${esc(theme)}</b>. Weave it into every mat chat.</div>` : '') + cbCard(sid) + adoptBar(sid, 'lesson') + (leads(sid) ? `<div class="row"><button class="btn" data-act="item-new" data-id="${sid}" data-k="lesson">Add a lesson plan</button></div>` : '') +
+  const full = cbFull(sid), all = itemsOf(sid, 'lesson'), ls = all.filter(l => full || (l.fields || {}).builder !== '1' || cbOpen((l.fields || {}).starts)), theme = (cfgOf(sid).themes || [])[new Date().getMonth()];
+  const g = groupBy(ls.slice().sort((a, b) => (a.section || '').localeCompare(b.section || '') || (a.sort || 0) - (b.sort || 0)), l => l.section || 'Other'), hidden = all.length - ls.length;
+  return `<div class="cb-protect" ${cbMark(sid)}>` + (theme ? `<div class="nudge">This month’s theme: <b>${esc(theme)}</b>. Weave it into every mat chat.</div>` : '') + cbCard(sid)
+    + (hidden ? `<p class="muted small">These are this month’s lesson plans. The rest of the year opens month by month.</p>` : '') + adoptBar(sid, 'lesson') + (leads(sid) ? `<div class="row"><button class="btn" data-act="item-new" data-id="${sid}" data-k="lesson">Add a lesson plan</button></div>` : '') +
     (Object.entries(g).map(([sec, xs]) => `<h3>${esc(sec)}</h3><div class="lessons">${xs.map(l => { const f = l.fields || {}; return `<div class="card lesson">
       <div class="row between"><b>${esc(l.title)}</b>${leads(sid) ? `<button class="link" data-act="item-edit" data-id="${l.id}">Edit</button>` : ''}</div>
+      ${(l.fields || {}).starts ? `<p class="muted small">From ${esc(fmtD((l.fields || {}).starts))}</p>` : ''}
       ${f.focus ? `<p class="small"><span class="muted">Focus</span> ${esc(f.focus)}</p>` : ''}
       <dl class="facts">${[['Warm-up', f.warmup], ['Drills', f.drills], ['Game', f.game]].filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-      ${l.body ? `<p class="pre small">${esc(l.body)}</p>` : ''}</div>`; }).join('')}</div>`).join('') || '<div class="card"><div class="empty">No lesson plans yet.</div></div>');
+      ${l.body ? `<p class="pre small">${esc(l.body)}</p>` : ''}</div>`; }).join('')}</div>`).join('') || '<div class="card"><div class="empty">No lesson plans yet.</div></div>') + '</div>';
 }
 // ---------- the Curriculum Builder (a paid add-on, inside Lesson plans) ----------
+// Who sees the whole year: owners, admins and anyone given "Full year of lesson plans". Everyone else, one month at a time
+// (the database enforces this; the same rule here keeps the demo honest).
+const cbFull = sid => isMam() || can(sid, 'curriculum_year');
+function cbOpen(starts) {
+  if (!starts) return false; const d = new Date(starts + 'T00:00:00'), t = new Date(); t.setHours(0, 0, 0, 0);
+  const m = new Date(t.getFullYear(), t.getMonth(), 1), from = new Date(m.getTime() - 6 * 864e5), to = Math.max(new Date(t.getFullYear(), t.getMonth() + 1, 1).getTime(), t.getTime() + 8 * 864e5);
+  return d >= from && d.getTime() < to;
+}
+// A faint watermark with the school and the person looking, so a photo of the screen shows where it came from.
+function cbMark(sid) {
+  const t = (brandOf(sid) + ' · ' + (S.me.name || '')).replace(/[<>&"']/g, '');
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='360' height='200'><text x='20' y='120' transform='rotate(-24 180 100)' font-family='sans-serif' font-size='15' fill='rgba(120,100,40,0.10)'>${t}</text></svg>`;
+  return `style="--wm:url(&quot;data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, '%27')}&quot;)"`;
+}
 const cbPlan = () => (S.plans || []).find(p => p.program_key === 'curriculum_builder');
 const cbHas = sid => hasSys(sid, 'curriculum_builder');
 function cbCard(sid) {
   if (!leads(sid) || !(S.hubSys || []).some(h => h.key === 'curriculum_builder' && h.active)) return '';
   if (!cbHas(sid)) {
     const asked = (S.sysReq || []).some(r => r.school_id === sid && r.system_key === 'curriculum_builder' && r.status === 'open'), plan = cbPlan();
-    return `<div class="card next stack cb-up"><div class="row between"><div><div class="eyebrow">Upgrade</div><h3>Curriculum Builder</h3></div><b class="cb-price">$99 a month per program</b></div>
+    return `<div class="card next stack cb-up"><div class="row between"><div><div class="eyebrow">Upgrade</div><h3>Curriculum Builder</h3></div><b class="cb-price">$49 a month · up to 3 programs</b></div>
       <p>Answer a few questions about one of your programs and get a full 52-week plan written for your school: a focus, warm-up, drills, game and mat chat for every week, your monthly character themes, and review weeks before every grading.</p>
       <p class="muted small">It lands right here in your lesson plans, ready for your instructors, and you can change any week. Build it again whenever your program changes.</p>
       <div class="row">${asked ? pill('MAM has your request', 'ok') : plan && can(sid, 'payments') ? `<button class="btn pri" data-act="cb-buy" data-id="${sid}" data-price="${esc(plan.ref)}">Add the Curriculum Builder</button>`
@@ -2004,7 +2022,8 @@ function cbCard(sid) {
   const mine = (S.cbuilds || []).filter(b => b.school_id === sid);
   return `<div class="card stack cb"><div class="row between"><div><div class="eyebrow">Curriculum Builder</div><h3>Your 52-week curriculum</h3></div>
       <button class="btn pri" data-act="cb-new" data-id="${sid}">Build a program</button></div>
-    <p class="muted small">Tell it about one program and it writes all 52 weeks in about a minute. You check the draft before anything goes into your lesson plans.</p>
+    <p class="muted small">Tell it about one program and it writes all 52 weeks in about a minute. You check the draft before anything goes into your lesson plans. Your plan covers up to 3 programs.</p>
+    <p class="muted small">You see the full year. Your instructors see one month at a time so they’re not overwhelmed. To give a head instructor or program director the full year, tick <b>Full year of lesson plans</b> for their role in the Team tab.</p>
     ${mine.length ? `<div class="list">${mine.slice(0, 6).map(b => `<div class="item"><span class="grow"><span class="t">${esc(b.program)}</span><span class="s">${esc(fmtD(String(b.created_at).slice(0, 10)))} · ${b.status === 'added' ? 'In your lesson plans' : 'Draft, not added yet'}</span></span>
       <button class="btn sm" data-act="cb-view" data-id="${b.id}">${b.status === 'added' ? 'See it' : 'Review'}</button></div>`).join('')}</div>` : ''}</div>`;
 }
@@ -2033,9 +2052,9 @@ function cbView(id) {
   const b = (S.cbuilds || []).find(x => x.id === id); if (!b || !b.plan) return;
   const weeks = b.plan.weeks || [], g = groupBy(weeks, w => w.month + (w.theme ? ' · ' + w.theme : ''));
   const old = itemsOf(b.school_id, 'lesson').filter(l => l.section === b.program && (l.fields || {}).builder === '1').length;
-  modal(b.program + ': 52 weeks', `<div class="stack">
+  modal(b.program + ': 52 weeks', `<div class="stack cb-protect" ${cbMark(b.school_id)}>
     ${((b.inputs || {}).docs || []).length || (b.inputs || {}).talk ? `<p class="muted small">Built from ${[(b.inputs || {}).talk ? 'what you said' : '', ((b.inputs || {}).docs || []).length ? esc(b.inputs.docs.join(', ')) : ''].filter(Boolean).join(' and ')}.</p>` : ''}${DB.demo ? '<p class="muted small">Demo: these weeks are sample text. On the live hub Claude writes them from your answers and documents.</p>' : ''}
-    ${Object.entries(g).map(([m, ws]) => `<h3>${esc(m)}</h3><div class="list">${ws.map(w => `<details class="item cb-week"><summary><b>Week ${w.week}: ${esc(w.title)}</b> <span class="muted small">${esc(w.focus)}</span></summary>
+    ${Object.entries(g).map(([m, ws]) => `<h3>${esc(m)}</h3><div class="list">${ws.map(w => `<details class="item cb-week"><summary><b>Week ${w.week}: ${esc(w.title)}</b> <span class="muted small">${w.starts ? esc(fmtD(w.starts)) + ' · ' : ''}${esc(w.focus)}</span></summary>
       <dl class="facts"><div><dt>Warm-up</dt><dd>${esc(w.warmup)}</dd></div><div><dt>Drills</dt><dd>${esc(w.drills)}</dd></div><div><dt>Game</dt><dd>${esc(w.game)}</dd></div><div><dt>Mat chat</dt><dd>${esc(w.matchat)}</dd></div></dl></details>`).join('')}</div>`).join('')}
     ${b.status === 'added' ? '<p class="muted">These weeks are in your lesson plans. Change any week there with Edit.</p><div class="row"><button class="btn" data-act="close">Close</button></div>'
       : `${old ? `<label class="row"><input type="checkbox" id="cb-replace" checked> Replace the ${old} builder weeks already in ${esc(b.program)} (weeks you wrote yourself stay)</label>` : ''}
@@ -2072,6 +2091,8 @@ async function cbReadFiles(list) {
 }
 document.addEventListener('change', e => { const el = e.target; if (!el.matches || !el.matches('input[data-cbfiles]')) return;
   const fs = [...el.files], box = $('#cb-files'); if (box) box.textContent = fs.length ? 'Added: ' + fs.slice(0, 5).map(f => f.name).join(' · ') + (fs.length > 5 ? ' (only the first 5 are used)' : '') : 'No documents added.'; });
+// No copying from the lesson plans: no right-click menu, no copy (printing is blank, see app.css).
+['contextmenu', 'copy', 'dragstart'].forEach(ev => document.addEventListener(ev, e => { if (e.target.closest && e.target.closest('.cb-protect') && !e.target.closest('input, textarea')) e.preventDefault(); }));
 const cbReload = async () => { S.cbuilds = await DB.all('curriculum_builds', { order: 'created_at.desc' }).catch(() => []); };
 const fillMerge = (sid, text, prog) => text.replace(/\{school\}/g, brandOf(sid)).replace(/\{staff_name\}/g, S.me.name.split(' ')[0]).replace(/\{program\}/g, prog || '{program}');
 function scriptsTab(sid) {

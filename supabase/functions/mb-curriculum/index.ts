@@ -4,7 +4,7 @@
 //   The draft is saved in curriculum_builds and shown to the owner. Nothing reaches their lesson plans yet.
 // act "add": puts a draft's 52 weeks into the school's lesson plans (hub_items, kind lesson), where they can be edited.
 // Who: that school's owner or admin, and the school must have the add-on. One paid subscription is one program
-// (MAM switching it on by hand, or Platinum, allows any number). Limits and costs go through ai_start/ai_end like the others.
+// (each subscription covers 3; MAM switching it on by hand, or Platinum, allows any number). Limits and costs go through ai_start/ai_end like the others.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import Anthropic from "npm:@anthropic-ai/sdk@1";
 
@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
       db.from("subscriptions").select("id", { count: "exact", head: true }).eq("school_id", school).eq("program_key", "curriculum_builder").in("status", ["active", "trialing", "past_due"]),
     ]);
     if (ss?.switched_on || sc?.plan === "platinum") return 99;
-    return Math.max(1, count ?? 0);
+    return Math.max(1, count ?? 0) * 3; // $49 a month covers up to 3 programs
   };
   const builtPrograms = async () => {
     const { data } = await db.from("curriculum_builds").select("program").eq("school_id", school).eq("status", "added");
@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
     if (!program) return json({ ok: false, error: "Choose the program first." });
     const built = await builtPrograms();
     if (!built.has(program.toLowerCase()) && built.size >= await allowed())
-      return json({ ok: false, error: `Your plan covers ${built.size} program${built.size === 1 ? "" : "s"}, already built. Add another program to build ${program}.`, more: true });
+      return json({ ok: false, error: `Your plan covers ${built.size} programs, all built. Ask MAM about more programs to build ${program}.`, more: true });
     if (!Deno.env.get("ANTHROPIC_API_KEY")) return json({ ok: false, error: "Claude isn't connected yet. MAM needs to add the key." });
     const i = (b.inputs ?? {}) as Record<string, unknown>;
     const inputs = { ages: txt(i.ages, 60), style: txt(i.style, 120), belts: txt(i.belts, 400), grading: txt(i.grading, 200), length: txt(i.length, 40),
@@ -96,7 +96,11 @@ Deno.serve(async (req) => {
     const DEF = ["Respect", "Focus", "Confidence", "Discipline", "Perseverance", "Self-control", "Courage", "Kindness", "Teamwork", "Goal setting", "Gratitude", "Leadership"];
     const mine = (hc?.cfg as { themes?: unknown } | null)?.themes;
     const themes = Array.isArray(mine) && mine.length === 12 ? mine.map((t) => txt(t, 40)) : DEF;
-    const monthOf = (w: number) => MONTHS[(inputs.start - 1 + Math.floor((w - 1) / (52 / 12))) % 12];
+    // Week 1 is the first Monday of the start month (this year, or next year if that month has passed); each week is dated.
+    const now = new Date(), y = inputs.start - 1 >= now.getUTCMonth() ? now.getUTCFullYear() : now.getUTCFullYear() + 1;
+    const first = new Date(Date.UTC(y, inputs.start - 1, 1)); first.setUTCDate(1 + ((8 - first.getUTCDay()) % 7));
+    const startsOf = (w: number) => new Date(first.getTime() + (w - 1) * 7 * 864e5);
+    const monthOf = (w: number) => MONTHS[startsOf(w).getUTCMonth()];
     const themeOf = (w: number) => themes[MONTHS.indexOf(monthOf(w))] || "";
     const about = [`Program: ${program}`, `Ages: ${inputs.ages || "not given"}`, `Style: ${inputs.style || "not given"}`, `Belts: ${inputs.belts || "not given"}`,
       `Gradings: ${inputs.grading || "not given"}`, `Class length: ${inputs.length || "45 minutes"}`, `Students in a class: ${inputs.size || "not given"}`,
@@ -129,7 +133,7 @@ Deno.serve(async (req) => {
         if (msg.stop_reason !== "end_turn") throw new Error("cut");
         const out = JSON.parse(msg.content.filter((c) => c.type === "text").map((c) => c.text).join("")) as { weeks: Record<string, unknown>[] };
         return out.weeks.slice(0, 13).map((w, k) => ({ week: from + k, title: txt(w.title, 80), focus: txt(w.focus, 200), warmup: txt(w.warmup, 300),
-          drills: txt(w.drills, 500), game: txt(w.game, 200), matchat: txt(w.matchat, 500), month: monthOf(from + k), theme: themeOf(from + k) }));
+          drills: txt(w.drills, 500), game: txt(w.game, 200), matchat: txt(w.matchat, 500), month: monthOf(from + k), theme: themeOf(from + k), starts: startsOf(from + k).toISOString().slice(0, 10) }));
       });
       const weeks = (await Promise.all(quarters)).flat();
       const { data: row, error } = await db.from("curriculum_builds").insert({ school_id: school, program, inputs, plan: { weeks }, created_by: me }).select("id").single();
@@ -154,7 +158,7 @@ Deno.serve(async (req) => {
     const rows = (bd.plan.weeks as Record<string, string | number>[]).map((w) => ({
       school_id: school, kind: "lesson", section: bd.program, title: `Week ${w.week}: ${w.title}`.slice(0, 200), sort: Number(w.week), published: true,
       body: w.matchat ? `Mat chat${w.theme ? ` (${w.theme})` : ""}: ${w.matchat}` : "",
-      fields: { week: String(w.week), focus: w.focus, warmup: w.warmup, drills: w.drills, game: w.game, builder: "1", build: bd.id },
+      fields: { week: String(w.week), starts: String(w.starts ?? ""), focus: w.focus, warmup: w.warmup, drills: w.drills, game: w.game, builder: "1", build: bd.id },
     }));
     const { error } = await db.from("hub_items").insert(rows);
     if (error) return json({ ok: false, error: "They couldn't be added. Try again." });

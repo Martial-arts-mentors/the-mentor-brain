@@ -724,3 +724,7 @@ body.touring .main{padding-bottom:260px}
 .card.stat{display:flex;flex-direction:column;gap:2px}.card.stat b{font-size:1.6rem;line-height:1.2}
 /* The Vault (0041) */
 .chips{display:flex;flex-wrap:wrap}.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+/* Platform fee statement (0040) */
+.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl th,.tbl td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}.tbl th{color:var(--ink-3);font-weight:600}
+/* Today (0039): rows are links */
+a.hn-r{text-decoration:none}

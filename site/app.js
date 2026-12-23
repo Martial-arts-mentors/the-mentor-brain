@@ -291,7 +291,7 @@ function shell(inner) {
     </div>`;
   return `<div class="shell">${mobile}<nav class="side" aria-label="Main">
     <div class="logo"><img src="img/mam-logo.png" alt=""><div><b>MAM Hub</b><div class="tiny">Martial Arts Mentors</div></div></div>
-    <div class="nav">${nav.map(([k, t]) => `<a href="#${k}" class="${on === k ? 'on' : ''}">${icon(k)}<span>${t}</span>${badge(k) ? `<b class="count" title="${k === 'actions' ? 'Overdue' : k === 'courses' ? 'Asking for access' : isMam() ? 'Open questions' : 'New replies'}">${badge(k)}</b>` : ''}</a>`).join('')}</div>
+    <div class="nav">${nav.map(([k, t]) => `<a href="#${k}" class="${on === k ? 'on' : ''}">${icon(k)}<span>${t}</span>${badge(k) ? `<b class="count" title="${k === 'actions' ? 'Overdue' : k === 'courses' ? 'Asking for access' : k === 'referrals' ? 'New referrals and rewards to add' : isMam() ? 'Open questions' : 'New replies'}">${badge(k)}</b>` : ''}</a>`).join('')}</div>
     <div class="me"><div class="b">${esc(S.me.name)}</div><div class="muted tiny">${esc(MAMROLE[S.me.mam_role] || 'School team')}</div>
       ${DB.demo ? '' : '<button class="link" data-act="sign-out">Sign out</button>'}${installBtn('link install')}</div>
   </nav><main class="main">${demoBar}${superBar()}${pkBar()}${inner}</main></div>`;

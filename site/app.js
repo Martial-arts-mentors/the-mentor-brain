@@ -1572,7 +1572,8 @@ function vInstall(id) {
 function vMySchool() {
   const mine = schoolsOf(S.me.id);
   if (!mine.length) return head('My school') + '<div class="card"><p>You’re not linked to a school yet. Your Martial Arts Mentors coach will add you.</p></div>';
-  return head(mine.length > 1 ? 'My schools' : 'My school', 'Your coaching calls, what you agreed to do, and your weekly numbers.') +
+  const seeTeam = mine.find(x => can(x.s.id, 'records'));
+  return head(mine.length > 1 ? 'My schools' : 'My school', 'Your coaching calls, what you agreed to do, and your weekly numbers.', seeTeam ? `<a class="btn" href="#team/${seeTeam.s.id}">What everyone’s doing</a>` : '') +
     mine.map(({ s, role }) => {
       const c = S._p[s.coach_id], acts = actionsOf(s.id).filter(a => a.side === 'school'), mamActs = actionsOf(s.id).filter(a => a.side === 'mam');
       const calls = callsOf(s.id).filter(x => x.status === 'done').slice(0, 3), canNums = can(s.id, 'numbers');
@@ -4995,7 +4996,7 @@ function personEvents(sid, pid, acts) {
   return ev.filter(e => e.at && e.at.slice(0, 10) >= since).sort((a, b) => b.at.localeCompare(a.at));
 }
 function personStats(sid, pid, acts) {
-  const ev = personEvents(sid, pid, acts), d7 = addDays(today(), -7), d30 = addDays(today(), -30);
+  const ev = personEvents(sid, pid, acts), d7 = addDays(today(), -6), d30 = addDays(today(), -29);
   const last = ev.length ? ev[0].at : null, in30 = ev.filter(e => e.at.slice(0, 10) >= d30);
   const areas = {}; in30.forEach(e => { if (e.area !== 'Signed in') areas[e.area] = (areas[e.area] || 0) + 1; });
   return { ev, last, days30: new Set(in30.map(e => e.at.slice(0, 10))).size, opened7: ev.filter(e => e.kind === 'open' && e.at.slice(0, 10) >= d7).length,

@@ -2105,7 +2105,8 @@ const pkItem = id => (S.items || []).find(i => i.id === id);
 const li = xs => (xs || []).filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('');
 function pkHead(it, p) {
   const sid = it.school_id, st = setupOf(sid) || {}, f = it.fields || {}, col = /^#[0-9a-f]{6}$/i.test(st.colour || '') ? st.colour : '#6d4bb3';
-  return `<div class="pk-head" style="--sc:${col}">
+  const lum = (h => { const n = parseInt(h.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; })(col);
+  return `<div class="pk-head${lum > 0.62 ? ' light' : ''}" style="--sc:${col}">
     <div class="pk-logo">${st.logo_url ? `<img src="${esc(st.logo_url)}" alt="">` : `<span>${esc(brandOf(sid).slice(0, 1))}</span>`}</div>
     <div class="grow"><div class="pk-kicker">${esc(it.section)} · Week ${esc(f.week || '')}${f.starts ? ' · from ' + esc(fmtD(f.starts)) : ''}</div>
       <h2>${esc(p.title)}</h2>

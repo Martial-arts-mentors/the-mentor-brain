@@ -759,3 +759,4 @@ a.hn-r{text-decoration:none}
 @media (max-width:640px){.pk-block{grid-template-columns:1fr}.pk-time{flex-direction:row;justify-content:space-between}}
 /* Only the take-home sheet prints */
 @media print{body:has(.cb-takehome) .cb-takehome,body:has(.cb-takehome) .cb-takehome *{visibility:visible!important}body:has(.cb-takehome) .cb-takehome{position:absolute;left:0;top:0;width:100%}body:has(.cb-takehome)::after{content:none!important}}
+.pk-head.light{color:#111}.pk-head.light h2{color:#111}.pk-head.light .pk-pills span{border-color:rgba(0,0,0,.45)}.pk-head.light .pk-logo span{color:#111}

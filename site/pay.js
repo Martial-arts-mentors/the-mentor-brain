@@ -3,7 +3,7 @@
 // mb-stripe edge function from the booking itself, never taken from this page. Families never see MAM branding.
 // In the demo (?demo=1) nothing is sent: paying marks the booking paid in this browser's demo data.
 window.MBPay = (function () {
-  const q = new URLSearchParams(location.search), DEMO = q.has('demo'), cfg = window.MB_CONFIG || {}, DEMOKEY = 'mentor-brain-demo-v18';
+  const q = new URLSearchParams(location.search), DEMO = q.has('demo'), cfg = window.MB_CONFIG || {}, DEMOKEY = DEMO ? Object.keys(localStorage).filter(k => /^mentor-brain-demo-v\d+$/.test(k)).sort((a, b) => b.split('-v')[1] - a.split('-v')[1])[0] || 'mentor-brain-demo-none' : '';
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const M = { on: false, msg: '', s: '' };
   const TABLE = { grading: ['gr_entries', 'paid_at'], camp: ['hc_bookings', 'paid_at'], lessons: ['pl_lessons', 'paid_at'], party: ['bp_bookings', 'deposit_paid_at'] };
@@ -62,3 +62,11 @@ window.MBPay = (function () {
   });
   return M;
 })();
+// A half-filled booking stays in this tab until it's sent, so Back, or a slip of the thumb, doesn't lose it. The ticks to
+// agree and for photos are never kept: those are given fresh each time.
+window.MBKeep = {
+  key: () => 'mb-booking:' + location.pathname + ':' + (new URLSearchParams(location.search).get('s') || ''),
+  put(o) { try { const c = JSON.parse(JSON.stringify(o)); if (c.form) { delete c.form.agree; delete c.form.photo_ok; } sessionStorage.setItem(this.key(), JSON.stringify(c)); } catch (_) {} },
+  get() { try { return JSON.parse(sessionStorage.getItem(this.key()) || 'null'); } catch (_) { return null; } },
+  clear() { try { sessionStorage.removeItem(this.key()); } catch (_) {} }
+};

@@ -19,7 +19,7 @@
   let R = null, S = { camp: null, days: [], kids: [{}], form: {} };
 
   // ---------- talking to the school ----------
-  const DEMOKEY = 'mentor-brain-demo-v18';
+  const DEMOKEY = !DEMO ? '' : Object.keys(localStorage).filter(k => /^mentor-brain-demo-v\d+$/.test(k)).sort((a, b) => b.split('-v')[1] - a.split('-v')[1])[0] || 'mentor-brain-demo-none';
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const RULES = 'Drop off from 15 minutes before the start, and pick up by 15 minutes after the finish.\nPack a lunch, two snacks and a water bottle. We are a nut-free space.\nWear comfortable clothes. No shoes on the mats.\nOnly you and the people you list can collect your child. We will ask for ID if we do not know them.\nTell us about any medical needs or allergies before the first day.\nPlease pay in full before the camp starts.';
   function demoCall(b) {
@@ -83,7 +83,7 @@
     const f = $('#f'); if (!f) return;
     S.days = [...f.querySelectorAll('[name=day]:checked')].map(x => x.value);
     S.kids = [...f.querySelectorAll('.kid')].map(k => ({ name: k.querySelector('[data-k=name]').value, age: k.querySelector('[data-k=age]').value, medical: k.querySelector('[data-k=medical]').value }));
-    ['parent_name', 'mobile', 'email', 'pickup', 'notes'].forEach(k => { S.form[k] = f.elements[k].value; }); S.form.photo_ok = f.elements.photo_ok.checked; S.form.agree = f.elements.agree.checked;
+    ['parent_name', 'mobile', 'email', 'pickup', 'notes'].forEach(k => { S.form[k] = f.elements[k].value; }); S.form.photo_ok = f.elements.photo_ok.checked; S.form.agree = f.elements.agree.checked; MBKeep.put(S);
   }
   function totalLine() {
     const c = camp(), kids = S.kids.filter(k => String(k.name || '').trim()).length || 1, n = S.days.length;
@@ -95,7 +95,7 @@
       return `<div class="kid"><h2>${esc(c.name)}</h2><p class="small"><b>${esc(range(c.days.map(d => d.date)))}</b>, ${esc(hm(c.start_time))} to ${esc(hm(c.end_time))}${c.ages ? ', ages ' + esc(c.ages) : ''}</p>
         ${c.about ? `<p class="small">${esc(c.about)}</p>` : ''}<p class="small muted">${[c.price_day != null && money(c.price_day) + ' a day', c.price_all != null && money(c.price_all) + ' for the whole camp'].filter(Boolean).join(' or ')}</p>
         <div class="row">${left ? `<button class="pri" data-camp="${c.id}">Book this camp</button>` : '<b>Full</b>'}</div></div>`; }).join('')}${contactLine()}</div>`;
-    document.querySelectorAll('[data-camp]').forEach(b => b.addEventListener('click', () => { S.camp = b.dataset.camp; S.days = []; book(); scrollTo(0, 0); }));
+    document.querySelectorAll('[data-camp]').forEach(b => b.addEventListener('click', () => { if (S.camp !== b.dataset.camp) S.days = []; S.camp = b.dataset.camp; history.pushState({ camp: S.camp, from: true }, ''); book(); scrollTo(0, 0); }));
   }
   function book() {
     const c = camp(), F = S.form;
@@ -115,7 +115,7 @@
       <label class="check"><input type="checkbox" name="agree"${F.agree ? ' checked' : ''}> I’ve read and agree to the camp rules.</label>
       <p id="tot">${totalLine()}</p><p id="err" class="err" role="alert"></p><div class="row"><button class="pri" type="submit">Book</button></div>${contactLine()}</form>`;
     const f = $('#f');
-    if ($('#back')) $('#back').addEventListener('click', e => { e.preventDefault(); keep(); pickCamp(); });
+    if ($('#back')) $('#back').addEventListener('click', e => { e.preventDefault(); if (history.state && history.state.from) return history.back(); keep(); history.replaceState(null, ''); pickCamp(); });
     if ($('#all')) $('#all').addEventListener('click', () => { f.querySelectorAll('[name=day]').forEach(x => { x.checked = true; }); keep(); $('#tot').innerHTML = totalLine(); });
     $('#addkid') && $('#addkid').addEventListener('click', () => { keep(); S.kids.push({}); book(); f.querySelectorAll('.kid [data-k=name]'); const n = document.querySelectorAll('.kid [data-k=name]'); n[n.length - 1].focus(); });
     f.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => { keep(); S.kids.splice(Number(b.dataset.rm), 1); book(); }));
@@ -130,8 +130,9 @@
       const r = await call({ act: 'book', camp: c.id, days: S.days, kids, parent_name: S.form.parent_name.trim(), mobile: S.form.mobile.trim(), email: (S.form.email || '').trim(), pickup: (S.form.pickup || '').trim(),
         notes: (S.form.notes || '').trim(), photo_ok: !!S.form.photo_ok, agree: true });
       if (!r.ok) { btn.disabled = false; btn.textContent = 'Book'; if (/filled up/.test(r.error || '')) { const g = await call({ act: 'get' }); if (g.ok) { R = { ...R, ...g }; if (camp()) { book(); $('#err').textContent = r.error; return; } } } err.textContent = r.error || 'Something went wrong. Please try again.'; return; }
+      MBKeep.clear(); const got = S.days; S = { camp: null, days: [], kids: [{}], form: {} };
       $('#main').innerHTML = `<div class="card"><h1>You’re booked in.</h1>
-        <p>${esc(kids.map(k => k.name).join(' and '))}: ${esc(c.name)}, ${esc(S.days.length === c.all_days ? 'every day, ' + range(S.days) : S.days.map(fmtS).join(', '))}. The total is <b>${money(r.total)}</b>.</p>
+        <p>${esc(kids.map(k => k.name).join(' and '))}: ${esc(c.name)}, ${esc(got.length === c.all_days ? 'every day, ' + range(got) : got.map(fmtS).join(', '))}. The total is <b>${money(r.total)}</b>.</p>
         ${MBPay.can(r.pay_link) ? `<p>Please pay before the camp starts:</p>${MBPay.btn('camp', r.token, 'Pay now', r.pay_link, myLink(r.token))}` : '<p>The school will be in touch about payment.</p>'}
         <p class="small muted">Keep this page to see your booking any time: <a href="${esc(myLink(r.token))}">your booking</a>.</p>${contactLine()}</div>`;
       scrollTo(0, 0);
@@ -153,6 +154,10 @@
     if (R.brand) brand(R.brand, T ? 'your camp booking' : 'holiday camps'); else $('#top').innerHTML = '<b>Holiday camps</b>';
     if (!R.ok) return fail(R.error || 'This page isn’t available.');
     if (T) return status();
+    const k = MBKeep.get(); if (k) { S = { ...S, ...k }; const c = camp(); S.days = c ? S.days.filter(d => c.days.some(x => x.date === d && x.left)) : []; }
+    // Back from a camp goes to the list of camps, with anything typed kept.
+    if (R.camps.length > 1) { addEventListener('popstate', () => { keep(); const st = history.state; if (st && st.camp && R.camps.some(c => c.id === st.camp)) { S.camp = st.camp; book(); } else pickCamp(); scrollTo(0, 0); });
+      if (history.state && history.state.camp && camp()) return book(); }
     if (R.camps.length === 1) { S.camp = R.camps[0].id; return book(); }
     return pickCamp();
   })();

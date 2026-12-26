@@ -8,8 +8,8 @@
   const click = sel => () => { const el = document.querySelector(sel); if (el) el.click(); };
   const STEPS = [
     // ---------- the school owner ----------
-    { as: 'owner', hash: 'hub', sel: '.hhero', part: 'The school owner', title: 'My Hub: where every school lands',
-      text: 'A client school’s owner and staff sign in with an email link and land here. This is Northside Karate, a sample school. Everything a school uses with MAM starts from this page.' },
+    { as: 'owner', hash: 'hub', sel: '.hhero', part: 'The school owner', title: 'My Hub: everything a school has',
+      text: 'A client school’s owner and staff sign in with an email link and open on Today, the day’s to-do list. My Hub is the next tab. This is Northside Karate, a sample school. Everything a school uses with MAM starts from this page.' },
     { as: 'owner', hash: 'hub', sel: '.stagebar', part: 'The school owner', title: 'Their stage, at a glance (2027 preview)',
       text: 'Under the headline: the school’s stage (0 to 100 students here), how many are active now, the next milestone, and when they reach it at their current pace.' },
     { as: 'owner', hash: 'hub', sel: '.hring', part: 'The school owner', title: 'The brain and every system around it',

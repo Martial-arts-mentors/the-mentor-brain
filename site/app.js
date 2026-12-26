@@ -236,17 +236,94 @@ function modal(title, html, wide) {
   close();
   const el = document.createElement('div'); el.className = 'modal-back'; el.id = 'modal';
   el.innerHTML = `<div class="modal${wide ? ' wide' : ''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="row between"><h2>${esc(title)}</h2><button class="x" data-act="close" aria-label="Close">×</button></div>${html}</div>`;
-  el.addEventListener('click', e => { if (e.target === el) close(); });
-  document.body.appendChild(el);
-  const f = el.querySelector('input:not([type=checkbox]),select,textarea'); if (f) f.focus();
+  el.addEventListener('click', e => { if (e.target === el) close(true); });
+  el._title = title; el._src = html;
+  const kept = KEPT.get('modal|' + title); KEPT.delete('modal|' + title);
+  openStep();
+  if (kept && kept.src === html) { document.body.appendChild(kept.el); toastDo('We kept what you’d typed.', 'Start again', () => modal(title, html, wide)); }
+  else document.body.appendChild(el);
+  const f = $('#modal').querySelector('input:not([type=checkbox]),select,textarea'); if (f) f.focus();
 }
-function close() { const m = $('#modal'); if (m) m.remove(); }
+// keep: closed by Back, Escape, a tap outside or a link, so anything half typed is put aside. The × and Save don't keep it.
+function close(keep) {
+  const m = $('#modal'); if (!m) return;
+  m.remove();
+  if (keep !== true || !m._dirty) return;
+  putAside('modal|' + m._title, { src: m._src, el: m });
+  toastDo('We kept what you’d typed.', 'Open it again', () => { if (!KEPT.delete('modal|' + m._title)) return; close(true); openStep(); document.body.appendChild(m); });
+}
+
+// ---------- the Back button ----------
+// Every place has its own step in the browser's history: a page (its #address), a tab or an opened item (the UI keys
+// below), and an open pop-up or the More menu. history.state = { ui, over, from }: the tabs and opened items here;
+// over: this step only holds a pop-up, or shows the same thing as the one before it; from: what the step before showed.
+// A pop-up closed any other way leaves its step behind. The next pop-up, tab or page uses it up, and Back skips past it.
+const UI = ['ahubTab', 'ihubTab', 'partyTab', 'plTab', 'campTab', 'campOpen', 'grTab', 'grOpen', 'kcTab', 'osTab', 'osGroup', 'bmTab', 'haTab', 'guideOpen'];
+const NAVS = { over: false, popped: false, skipping: false, hash: null, place: null };
+const uiNow = () => { const u = {}; UI.forEach(k => { if (S[k] !== undefined) u[k] = S[k]; }); if (S.desk) { const { q, ...d } = S.desk; u.desk = d; }
+  if (!u.campOpen) delete u.campOpen; if (!u.grOpen) delete u.grOpen; return u; };
+const uiSet = u => { UI.forEach(k => { S[k] = u[k]; }); if (JSON.stringify(uiNow().desk) !== JSON.stringify(u.desk)) { S.desk = u.desk ? { ...u.desk, q: '' } : null; S.chk = null; } };
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const setStep = (st, how, url) => { try { history[how + 'State'](st, '', url); } catch (_) {} NAVS.over = !!st.over; };
+const overOpen = () => !!($('#modal') || $('.shell.more-open'));
+function openStep() { if (!NAVS.over) { const ui = (history.state && history.state.ui) || uiNow(); setStep({ ui, over: true, from: ui }, 'push'); } }
+// After each draw: note where we are, or add a step when a tab or an opened item changed on the same page.
+function drawStep() {
+  const ui = uiNow(), st = history.state;
+  if (!location.hash.slice(1)) { setStep({ ui }, 'replace', '#' + S.view); }
+  else if (!st || !st.ui || NAVS.popped || NAVS.hash !== location.hash) { if (!st || !same(st.ui, ui)) setStep({ ...(st || {}), ui, over: NAVS.over }, 'replace'); }
+  else if (!same(st.ui, ui)) {
+    if (st.from && same(st.from, ui)) setStep({ ui, over: true, from: st.from }, 'replace'); // back where the step before was
+    else if ((NAVS.over && !overOpen()) || (st.ui.desk && !ui.desk)) setStep({ ui, from: st.from }, 'replace');
+    else if (NAVS.over) setStep({ ...st, ui }, 'replace');
+    else setStep({ ui, from: st.ui }, 'push');
+  }
+  NAVS.hash = location.hash; NAVS.popped = false;
+}
+window.addEventListener('popstate', () => {
+  const st = history.state, was = NAVS.over, open = overOpen(), skipping = NAVS.skipping;
+  NAVS.over = !!(st && st.over); NAVS.skipping = false;
+  if (!S.me || !st) return; // no state: a new page, which hashchange draws
+  if (open) { if ($('#modal')) close(true); if ($('.shell.more-open')) ACT.more(); }
+  if (st.ui) { const moved = !same(st.ui, uiNow()); uiSet(st.ui); NAVS.popped = location.hash !== NAVS.hash; if (moved && !NAVS.popped) { NAVS.popped = true; draw(); } }
+  if (NAVS.over || (was && !open && !skipping && location.hash === NAVS.hash)) { NAVS.skipping = true; history.back(); }
+});
+// A link tapped in a pop-up or the More menu takes over that pop-up's step, so Back goes to the page it was opened from.
+const goOver = h => { NAVS.over = false; location.replace(h); };
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href^="#"]');
+  if (!a || !S.me || !NAVS.over || a.dataset.act || a.target || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || a.getAttribute('href').length < 2) return;
+  e.preventDefault();
+  if (a.getAttribute('href') === location.hash) { close(true); draw(); } else goOver(a.getAttribute('href'));
+});
+
+// ---------- half-filled forms ----------
+// Leaving a form that has something typed in it puts the form aside in this tab's memory; opening the same form again
+// brings it back, as long as what's behind it hasn't changed. Saving, Cancel and signing out forget it.
+const KEPT = new Map();
+const putAside = (k, v) => { KEPT.delete(k); KEPT.set(k, v); if (KEPT.size > 20) KEPT.delete(KEPT.keys().next().value); };
+const typedIn = e => { const el = e.target; if (!el.closest || !S.me || el.type === 'search' || /search|-q$/.test(el.dataset.act || '')) return;
+  const f = el.closest('form[data-form]'), m = el.closest('#modal'); if (f) f._dirty = true; if (m) m._dirty = true; };
+document.addEventListener('input', typedIn, true); document.addEventListener('change', typedIn, true);
+const pageForms = () => [...document.querySelectorAll('#app main form[data-form]')];
+const keepForms = place => pageForms().forEach(f => { if (f._dirty) putAside(place + '|' + f._src, f); });
+function bringBack(place) {
+  let n = 0, keys = [];
+  pageForms().forEach(f => { f._src = f.outerHTML; const k = place + '|' + f._src, old = KEPT.get(k); if (old) { KEPT.delete(k); f.replaceWith(old); keys.push(old); n++; } });
+  if (n) toastDo('We kept what you’d typed.', 'Start again', () => { keys.forEach(f => { f._dirty = false; }); draw(); });
+}
+function toastDo(t, label, fn) {
+  document.querySelectorAll('.toast').forEach(x => x.remove());
+  const el = document.createElement('div'), b = document.createElement('button'); el.className = 'toast'; el.textContent = t; el.setAttribute('role', 'status');
+  b.type = 'button'; b.className = 'toast-do'; b.textContent = label; b.onclick = () => { el.remove(); fn(); }; el.append(b);
+  document.body.appendChild(el); setTimeout(() => el.remove(), 9000);
+}
 const pill = (t, k = '') => `<span class="pill ${k}">${esc(t)}</span>`;
 const dot = l => `<span class="dot ${l}" title="${esc(HEALTH[l])}"></span>`;
 const opts = (o, v) => Object.entries(o).map(([k, t]) => `<option value="${k}"${k === v ? ' selected' : ''}>${esc(t)}</option>`).join('');
 const formData = f => Object.fromEntries([...new FormData(f).entries()].map(([k, v]) => [k, String(v).trim()]));
 const busy = async (btn, fn) => { if (btn) btn.disabled = true; try { await fn(); } catch (e) { toast(e.message || String(e)); } finally { if (btn) btn.disabled = false; } };
-const go = h => { if (location.hash === '#' + h) draw(); else location.hash = h; };
+const go = h => { if (location.hash === '#' + h) draw(); else if (NAVS.over) goOver('#' + h); else location.hash = h; };
 
 // ---------- install as an app (PWA: manifest.webmanifest and sw.js) ----------
 // Android and desktop Chrome/Edge offer their own install prompt; iPhones and iPads add it from Safari's Share menu.
@@ -270,6 +347,8 @@ const canPasskey = () => !DB.demo && 'PublicKeyCredential' in window && /(^|\.)m
 const pkSeen = () => { try { return !!localStorage.getItem('mam-passkey'); } catch (e) { return true; } };
 const pkMark = v => { try { localStorage.setItem('mam-passkey', v); } catch (e) {} };
 const pkBar = () => (canPasskey() && !pkSeen() ? `<div class="nudge row between"><span><b>Sign in with Face ID next time.</b> Add a passkey to this device and you won’t need an email to sign in.</span><span class="row"><button class="btn pri" data-act="pk-add">Add a passkey</button><button class="btn" data-act="pk-skip">Not now</button></span></div>` : '');
+// On a phone, people who use the Admin Hub get it in the bottom bar; the Vault moves to the top of More.
+const PHONE_FIRST = ['today', 'hub', 'ahub', 'ihub'];
 function shell(inner) {
   const nav = isMam() ? NAV_MAM.concat(isSuper() ? [['super', 'Super admin']] : []) : [['today', 'Today'], ['hub', 'My Hub'], ['vault', 'Vault'], ...(hubSchools('instructor_hub').length ? [['ihub', 'Instructor Hub']] : []), ...(hubSchools('admin_hub').length ? [['ahub', 'Admin Hub']] : []),
     ...addonNav(), ['addons', 'Add-ons'], ['school', 'My school'], ...(schoolsOf(S.me.id).some(x => x.s.status !== 'ended' && leads(x.s.id)) ? [['refer', 'Refer a school']] : []), ['mat', 'Community'], ...(schoolsOf(S.me.id).some(x => x.s.status !== 'ended' && can(x.s.id, 'numbers')) ? [['nums', 'My numbers']] : []), ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
@@ -280,8 +359,9 @@ function shell(inner) {
     <button data-act="demo-reset">Reset demo</button><button data-tour="start" class="tour-go">Take the tour</button></div>` : '';
   // Phones: a top bar with the page name, a tab bar with the main pages, and "More" for the rest and the account.
   const cmN = cmUnread(), refN = isMam() ? (S.refs || []).filter(r => r.status === 'new' || r.reward === 'owed').length : 0, badge = k => k === 'referrals' && refN ? refN : k === 'actions' && overdue ? overdue : k === 'courses' && asking ? asking : k === 'mat' && cmN ? cmN : 0;
-  const SHORT = { party: 'Parties', camp: 'Camps', lessons: 'Privates', bm: 'Mastery', connections: 'Connect', ihub: 'Instructors', ahub: 'Front desk', hubadmin: 'Hub' };
-  const tabs = nav.slice(0, 4), rest = nav.slice(4), restBadge = rest.some(([k]) => badge(k));
+  const SHORT = { party: 'Parties', camp: 'Camps', lessons: 'Privates', bm: 'Mastery', connections: 'Connect', ihub: 'Instructors', hubadmin: 'Hub' };
+  const byPhone = nav.some(([k]) => k === 'ahub') ? [...nav.filter(([k]) => PHONE_FIRST.includes(k)), ...nav.filter(([k]) => !PHONE_FIRST.includes(k))] : nav,
+    tabs = byPhone.slice(0, 4), rest = byPhone.slice(4), restBadge = rest.some(([k]) => badge(k));
   const here = (nav.find(([k]) => k === on) || [, 'MAM Hub'])[1];
   const mobile = `<header class="mtop"><img src="img/mam-logo.png" alt=""><b>${esc(here)}</b></header>
     <nav class="mbar" aria-label="Main">${tabs.map(([k, t]) => `<a href="#${k}" class="${on === k ? 'on' : ''}"${on === k ? ' aria-current="page"' : ''}>${icon(k)}<span>${esc(SHORT[k] || t)}</span>${badge(k) ? `<b class="count">${badge(k)}</b>` : ''}</a>`).join('')}
@@ -3925,7 +4005,7 @@ Object.assign(HUB_CHANGE, {
 Object.assign(HUB_ACT, {
   'hub-tab': el => { S.desk = null; S.chk = null; S[el.dataset.tk] = el.dataset.v; draw(); },
   'desk-new': el => deskOpen(el.dataset.k, el.dataset.school, el.dataset.fam || null),
-  'desk-close': () => { S.desk = null; draw(); },
+  'desk-close': () => { pageForms().forEach(f => { f._dirty = false; }); S.desk = null; draw(); },
   'desk-fam': el => { S.desk.fid = el.dataset.id || null; S.desk.q = ''; S.desk.kids = null; draw(); },
   'desk-go': el => { S.desk = null; S.ahubTab = el.dataset.v; if (el.dataset.v === 'trials') S.trF = el.dataset.f; else S.hcF = el.dataset.f; draw(); },
   'tr-mode': el => { S.trMode = el.dataset.v; draw(); },
@@ -5179,7 +5259,7 @@ const invitesBar = () => (S.myInvites || []).map(i => `<div class="card stack" r
 function draw() {
   const [want, arg, arg2] = location.hash.slice(1).split('/');
   const views = isMam() ? { clients: vClients, dash: vDash, mat: () => vMat(arg), cpost: () => vCPost(arg), actions: vActions, bm: vBM, people: vPeople, programs: vPrograms, connections: vConnections, referrals: vReferrals, vault: vVault, nurture: vNurture, money: vMoney, addons: () => vAddons(arg), school: () => vSchool(arg), call: () => vCall(arg), week: () => vWeek(arg, arg2), recap: () => vRecap(arg), team: () => vTeamAct(arg, arg2) }
-    : { hub: () => vHub(arg), refer: () => vRefer(arg), today: () => vToday(arg), vault: vVault, nums: () => vNums(arg), mat: () => vMat(arg), cpost: () => vCPost(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), lessons: () => vLessons(arg, arg2), grading: () => vGrading(arg, arg2), kc: () => vKc(arg), recap: () => vRecap(arg), team: () => vTeamAct(arg, arg2), addons: () => vAddons(arg), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
+    : { today: () => vToday(arg), hub: () => vHub(arg), refer: () => vRefer(arg), vault: vVault, nums: () => vNums(arg), mat: () => vMat(arg), cpost: () => vCPost(arg), school: vMySchool, week: () => vWeek(arg, arg2), os: () => vOS(arg), ihub: () => vIHub(arg), ahub: () => vAHub(arg, arg2), fam: () => vFamily(arg, arg2), party: () => vParty(arg, arg2), camp: () => vCamp(arg, arg2), lessons: () => vLessons(arg, arg2), grading: () => vGrading(arg, arg2), kc: () => vKc(arg), recap: () => vRecap(arg), team: () => vTeamAct(arg, arg2), addons: () => vAddons(arg), plans: () => vPlans(arg), quick: () => vQuick(arg, arg2) };
   views.setup = () => vSetup(arg);
   Object.assign(views, { learn: () => (arg ? vLearnCourse(arg) : vLearn()), lesson: () => vLesson(arg), quiz: () => vQuiz(arg), cert: () => vCert(arg), practice: vPractice, pcall: () => vPracticeCall(arg) });
   if (isMam()) Object.assign(views, { courses: vCourses, course: () => vCourse(arg), templates: vTemplates, hubadmin: vHubAdmin });
@@ -5193,10 +5273,14 @@ function draw() {
   if ((S.view === 'mat' || S.view === 'cpost') && S.me) { try { localStorage.setItem(cmSeenKey(), new Date().toISOString()); } catch (_) {} }
   const lg = $('#rpLog'); if (lg) lg.scrollTop = lg.scrollHeight;
   const scroll = window.scrollY;
-  $('#app').innerHTML = shell(invitesBar() + views[S.view]());
+  const page = shell(invitesBar() + views[S.view]()), place = (location.hash || '#' + S.view) + JSON.stringify(uiNow());
+  if (place !== NAVS.place) keepForms(NAVS.place);
+  $('#app').innerHTML = page;
+  bringBack(place); NAVS.place = place;
   document.querySelectorAll('form[data-live]').forEach(deskLive);
   if (S.view === S._lastView && S.arg === arg + '/' + arg2) window.scrollTo(0, scroll);
   S._lastView = S.view; S.arg = arg + '/' + arg2;
+  drawStep();
   track();
 }
 async function refresh() { await load(); draw(); }
@@ -5212,7 +5296,7 @@ const AREA = { refer: 'Refer a school', today: 'Today', vault: 'The Vault', hub:
 const tracked = {};
 function track() {
   if (!S.me || isMam() || actAs()) return;
-  const h = location.hash || '#hub', now = Date.now();
+  const h = location.hash || '#' + S.view, now = Date.now();
   const sids = schoolsOf(S.me.id).map(x => x.s.id); if (!sids.length) return;
   const arg = h.slice(1).split('/')[1], sid = sids.includes(arg) ? arg : sids[0];
   const add = (area, label, ref) => DB.insert('activity', { person_id: S.me.id, school_id: sid, area, label: label.slice(0, 160), ref: ref ? ref.slice(0, 200) : null }).catch(() => {});
@@ -5408,14 +5492,14 @@ function cmUnread() {
 
 // ---------- actions ----------
 const ACT = {
-  close,
+  close: () => close(),
   install: async () => {
     if (installEvt) { installEvt.prompt(); await installEvt.userChoice.catch(() => null); installEvt = null; draw(); return; }
     modal('Add MAM Hub to your home screen', `<ol class="stack steps-ios"><li>Open this page in <b>Safari</b>.</li>
       <li>Tap the <b>Share</b> button (the square with an arrow pointing up).</li><li>Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li></ol>
       <p class="muted small">MAM Hub then opens full screen from its own icon, like any other app.</p>`);
   },
-  more: () => { const sh = $('.shell'); const open = sh.classList.toggle('more-open'); const b = $('.mbar [data-act=more]'); if (b) b.setAttribute('aria-expanded', open); },
+  more: () => { const sh = $('.shell'); const open = sh.classList.toggle('more-open'); if (open) openStep(); const b = $('.mbar [data-act=more]'); if (b) b.setAttribute('aria-expanded', open); },
   'sign-out': async () => { await DB.auth.out(); location.hash = ''; location.reload(); },
   'pk-in': el => busy(el, async () => {
     try { await DB.auth.passkeyIn(); } catch (e) { throw new Error(/cancel|abort|not ?allowed/i.test(e.message) ? 'Passkey sign-in was cancelled.' : 'No passkey for MAM Hub on this device yet. Sign in with an email code, then add one.'); }
@@ -5894,6 +5978,7 @@ function vToday(arg) {
   const push = !pushOK() ? '' : S.todayPush ? `<p class="small ok">The 8am summary is on for this device.</p>`
     : `<div class="row"><button class="btn" data-act="today-push">Send me this at 8am</button><span class="muted small">A notification each morning with what needs doing today. Only when there is something.</span></div>`;
   return head(`${hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'}${first ? ', ' + first : ''}`, `${esc(brandOf(sid))} · ${esc(fmtD(d))}`, schoolSwitch(list, sid, 'today'))
+    + (leads(sid) ? guideNudge(sid) : '')
     + `<section class="card stack"><h2>Needs you today</h2>${rows ? `<div class="hn-list">${rows}</div>` : '<div class="empty">Nothing waiting. A good day to work on your Business Mastery topic.</div>'}${push}</section>`
     + (nextCard(sid) ? `<div class="gap-top">${nextCard(sid)}</div>` : '')
     + (!desk && leads(sid) && !nextCard(sid) ? `<section class="card stack gap-top"><h2>See your trials and follow-ups here</h2><p class="muted small">With the Admin Hub, every trial, follow-up call, hold and cancellation lands on this screen, with MAM’s scripts for each call.</p><div class="row"><a class="btn" href="#addons/${sid}">See the Admin Hub</a></div></section>` : '')
@@ -6378,19 +6463,22 @@ document.addEventListener('submit', async e => {
   if (f.dataset.form === 'signin') return signIn(f);
   if (f.dataset.form === 'signcode') return signCode(f);
   const btn = f.querySelector('[type=submit]');
+  // While it saves, the form no longer counts as half filled. If it's still here afterwards (something to fix), it does again.
+  const m = f.closest('#modal'), was = [f._dirty, m && m._dirty], h = location.hash; f._dirty = false; if (m) m._dirty = false;
   await busy(btn, () => FORMS[f.dataset.form](f, formData(f)));
+  if (f.isConnected && location.hash === h) { f._dirty = was[0]; if (m) m._dirty = was[1]; }
 });
 document.addEventListener('click', e => { if (e.target.matches && e.target.matches('[data-pick]')) e.target.select(); }); // tap a link box to select it all
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { close(); const sh = $('.shell.more-open'); if (sh) ACT.more(); }
+  if (e.key === 'Escape') { close(true); const sh = $('.shell.more-open'); if (sh) ACT.more(); }
   if (e.key === 'Enter' && !e.shiftKey && e.target.matches('form[data-form=p-say] textarea')) { e.preventDefault(); e.target.form.requestSubmit(); }
 });
 window.addEventListener('hashchange', () => {
   if (!S.me) return;
   if (bmTimer && S.bmPending) bmFlush(...S.bmPending).catch(err => toast('Not saved: ' + err.message)); // reads the answers before the page is redrawn
-  close(); draw();
+  close(true); draw();
 });
-window.addEventListener('beforeunload', e => { if ((saveTimer || bmTimer) && $('#saved') && $('#saved').textContent === 'Saving…') { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if ((S.me && [$('#modal'), ...pageForms()].some(x => x && x._dirty)) || ((saveTimer || bmTimer) && $('#saved') && $('#saved').textContent === 'Saving…')) { e.preventDefault(); e.returnValue = ''; } });
 
 // ---------- sign-in ----------
 function authScreen(msg = '') {
@@ -6439,12 +6527,11 @@ async function signCode(f) {
   catch (e) { return codeScreen(email, 'That code didn’t work. Check it, or ask for a new one.'); }
   if (!S.me) boot(); // usually the sign-in event has already started it
 }
-// The loading screen in index.html: shown for at least one full beat, then faded out.
-const splashFrom = performance.now();
+// The loading screen in index.html: gone as soon as the hub is ready.
 function hideSplash() {
   const el = document.getElementById('splash');
   if (!el || el.classList.contains('done')) return;
-  setTimeout(() => { el.classList.add('done'); setTimeout(() => el.remove(), 550); }, Math.max(0, 1500 - (performance.now() - splashFrom)));
+  el.classList.add('done'); setTimeout(() => el.remove(), 550);
 }
 async function boot() {
   try {
@@ -6455,7 +6542,11 @@ async function boot() {
       await DB.auth.out();
       return authScreen(`${esc(session.user.email)} isn’t set up in MAM Hub. Ask Martial Arts Mentors to add you, then sign in again.`);
     }
-    await load(); draw(); payAfterLoad().catch(() => {});
+    await load(); KEPT.clear(); NAVS.place = null;
+    // An app installed before Today became the first screen still opens at #hub.
+    if (!isMam() && installed() && location.hash === '#hub' && !history.state && history.length < 2) history.replaceState(null, '', '#today');
+    const st = history.state; NAVS.over = !!(st && st.over); if (st && st.ui) { uiSet(st.ui); NAVS.popped = true; } // a reload stays on the same tab
+    draw(); payAfterLoad().catch(() => {});
   } catch (e) { $('#app').innerHTML = `<div class="auth"><div class="card"><p class="err">${navigator.onLine ? 'Something went wrong: ' + esc(e.message) : 'You’re offline. MAM Hub needs a connection to load your school. It will be here as soon as you’re back online.'}</p><button class="btn" id="again">Try again</button></div></div>`; $('#again').addEventListener('click', () => location.reload()); }
   finally { hideSplash(); }
 }

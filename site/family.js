@@ -15,7 +15,7 @@
   let R = null, step = 0, D = {}, saveT = null;
 
   // ---------- talking to the school ----------
-  const DEMOKEY = 'mentor-brain-demo-v18', TABLE = { enrol: 'fd_enrolments', hold: 'fd_holds', cancel: 'fd_cancels' };
+  const DEMOKEY = !DEMO ? '' : Object.keys(localStorage).filter(k => /^mentor-brain-demo-v\d+$/.test(k)).sort((a, b) => b.split('-v')[1] - a.split('-v')[1])[0] || 'mentor-brain-demo-none', TABLE = { enrol: 'fd_enrolments', hold: 'fd_holds', cancel: 'fd_cancels' };
   function demoCall(b) {
     const db = JSON.parse(localStorage.getItem(DEMOKEY) || 'null');
     if (!db) return { ok: false, error: 'Open the MAM Hub demo first, then this link.' };
@@ -136,8 +136,16 @@
   // The joining form keeps what they've typed on their own device (never on the desk tablet); an enrolment link saves to the school.
   async function keep() { if (JOIN) { if (!DESK) try { localStorage.setItem(DRAFT, JSON.stringify(enrolData())); } catch (_) {} return { ok: !DESK }; } return call({ act: 'draft', draft: enrolData() }); }
   function autosave() { clearTimeout(saveT); saveT = setTimeout(async () => { grab(); const r = await keep(); const s = $('.saved'); if (s) s.textContent = r.ok ? 'Saved' : ''; }, 900); }
+  // Each step of the form is a step in the browser's history, so Back goes to the step before with everything still filled in.
+  let done = false, top = 0, begun = false;
+  const markStep = how => { try { history[how + 'State']({ step, from: how === 'push' }, ''); } catch (_) {} };
+  addEventListener('popstate', () => { const st = history.state; if (!STEPS || !R || !st || st.step == null) return;
+    if (done || st.step > top) return history.back(); // signed: nothing to go back to
+    grab(); step = st.step; keep(); enrol(); scrollTo(0, 0); });
+  addEventListener('pagehide', () => { if (JOIN && R && !done && $('#f')) { grab(); keep(); } });
   function enrol() {
     if (R.signed) return enrolDone(R.billing);
+    top = Math.max(top, step); if (!begun) { begun = true; markStep('replace'); }
     const p = R.plan || {}, fq = F().qs;
     const inp = (f, label, type = 'text', req = false, ac = '') => `<label>${label}<input data-f="${f}" type="${type}" value="${esc(D[f] || '')}"${req ? ' required' : ''}${ac ? ` autocomplete="${ac}"` : ''}></label>`;
     let body = '';
@@ -171,12 +179,12 @@
     const pad = step === 4 ? sigPad('sig') : null;
     if (pad) $('#sclear').onclick = () => pad.clear();
     if ($('#addkid')) $('#addkid').onclick = () => { grab(); D.students.push({}); enrol(); };
-    if ($('#back')) $('#back').onclick = () => { grab(); step--; enrol(); };
+    if ($('#back')) $('#back').onclick = () => { if (history.state && history.state.from) return history.back(); grab(); step--; markStep('replace'); enrol(); };
     $('#f').addEventListener('input', autosave);
     $('#f').onsubmit = async e => {
       e.preventDefault(); grab(); const m = $('#msg'), say = t => { m.textContent = t; };
       const miss = missing(); if (miss) return say(miss);
-      if (step < 4) { step++; await keep(); enrol(); window.scrollTo(0, 0); return; }
+      if (step < 4) { step++; top = Math.max(top, step); markStep('push'); await keep(); enrol(); window.scrollTo(0, 0); return; }
       if (!$('#agree').checked) return say('Tick that you agree to the terms first.');
       const sig = pad.get(), name = $('#sname').value.trim();
       if (name.length < 2) return say('Type your full name.'); if (!sig) return say('Sign in the box first.');
@@ -188,6 +196,7 @@
     };
   }
   function enrolDone(billing) {
+    done = true; clearTimeout(saveT);
     const link = billing && billing.link && /^https:\/\//.test(billing.link) ? billing.link : null;
     if (DESK) { $('#main').innerHTML = `<div class="card"><h1>Thank you</h1><p>Your form is signed. Please hand the tablet back to the front desk.</p>
       ${link ? `<p class="small">We’ll set up your payments with you now, or send you ${esc(billing.name || 'our billing provider')}’s secure page.</p>` : ''}<p><button class="pri" id="again">Start a new form</button></p></div>`;

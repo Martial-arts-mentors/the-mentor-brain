@@ -18,7 +18,7 @@
   let R = null, pick = { pkg: null, date: '', time: '' };
 
   // ---------- talking to the school ----------
-  const DEMOKEY = 'mentor-brain-demo-v18';
+  const DEMOKEY = !DEMO ? '' : Object.keys(localStorage).filter(k => /^mentor-brain-demo-v\d+$/.test(k)).sort((a, b) => b.split('-v')[1] - a.split('-v')[1])[0] || 'mentor-brain-demo-none';
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   // The starter set, as app.js PARTY_DEFAULTS and mb-party, until the school saves its own.
   const DEF = {
@@ -112,10 +112,11 @@
       <label class="check"><input type="checkbox" name="agree"> ${R.rules ? 'I’ve read and agree to the party rules.' : 'I understand the school will contact me to confirm this booking.'}</label>
       <p id="err" class="err" role="alert"></p>
       <div class="row"><button class="pri" type="submit">Request this party</button></div>${contactLine()}</form>`;
-    const f = $('#f'), keep = () => { const d = Object.fromEntries(new FormData(f)); pick.form = d; };
+    const f = $('#f'), keep = () => { const d = Object.fromEntries(new FormData(f)); pick.form = d; MBKeep.put(pick); };
     if (pick.form) Object.entries(pick.form).forEach(([k, v]) => { const el = f.elements[k]; if (el && el.type !== 'radio' && el.type !== 'checkbox') el.value = v; else if (el && el.type === 'checkbox') el.checked = v === 'on'; });
     f.addEventListener('change', e => { if (e.target.name === 'pkg') pick.pkg = Number(e.target.value); if (e.target.id === 'day') { keep(); pick.date = e.target.value; pick.time = ''; book(); $('#day').focus(); } });
-    f.querySelectorAll('[data-time]').forEach(b => b.addEventListener('click', () => { keep(); pick.time = b.dataset.time; book(); const x = $(`[data-time="${pick.time}"]`); if (x) x.focus(); }));
+    f.addEventListener('input', keep); f.addEventListener('change', () => { if (f.isConnected) keep(); });
+    f.querySelectorAll('[data-time]').forEach(b => b.addEventListener('click', () => { keep(); pick.time = b.dataset.time; MBKeep.put(pick); book(); const x = $(`[data-time="${pick.time}"]`); if (x) x.focus(); }));
     f.addEventListener('submit', async e => {
       e.preventDefault(); const d = Object.fromEntries(new FormData(f)), err = $('#err'), btn = f.querySelector('[type=submit]');
       const miss = pick.pkg == null ? 'Choose a package.' : !pick.date || !pick.time ? 'Choose a day and a start time.' : !String(d.child_name || '').trim() ? 'Add the birthday child’s name.'
@@ -125,6 +126,7 @@
       const r = await call({ act: 'book', pkg: pick.pkg, date: pick.date, time: pick.time, child_name: d.child_name.trim(), child_age: d.child_age ? Number(d.child_age) : null, kids: d.kids ? Number(d.kids) : null,
         parent_name: d.parent_name.trim(), mobile: d.mobile.trim(), email: (d.email || '').trim(), notes: (d.notes || '').trim(), agree: true });
       if (!r.ok) { err.textContent = r.error || 'Something went wrong. Please try again.'; btn.disabled = false; btn.textContent = 'Request this party'; if (/taken/.test(r.error || '')) { const g = await call({ act: 'get' }); if (g.ok) { R = { ...R, ...g }; pick.time = ''; keep(); book(); $('#err').textContent = r.error; } } return; }
+      MBKeep.clear();
       const p = R.packages[pick.pkg];
       $('#main').innerHTML = `<div class="card"><h1>Thank you. Your request is in.</h1>
         <p>${esc(d.child_name)}’s party, ${esc(fmtD(pick.date))} at ${esc(hm(pick.time))} (${esc(p.name)}). We’ll hold this time for you and be in touch to confirm.</p>
@@ -149,6 +151,8 @@
     R = await call({ act: T ? 'status' : 'get' });
     if (!R.ok) { $('#top').innerHTML = '<b>Birthday parties</b>'; return fail(R.error || 'This page isn’t available.'); }
     brand(R.brand, T ? 'your party' : 'birthday parties');
-    return T ? status() : book();
+    if (T) return status();
+    const k = MBKeep.get(); if (k) { pick = { ...pick, ...k }; if (!(R.packages || [])[pick.pkg]) pick.pkg = null; if (!(R.free || []).some(x => x.date === pick.date && x.time === pick.time)) pick.time = ''; }
+    return book();
   })();
 })();

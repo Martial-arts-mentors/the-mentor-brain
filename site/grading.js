@@ -18,7 +18,7 @@
   let R = null;
 
   // ---------- talking to the school ----------
-  const DEMOKEY = 'mentor-brain-demo-v18';
+  const DEMOKEY = !DEMO ? '' : Object.keys(localStorage).filter(k => /^mentor-brain-demo-v\d+$/.test(k)).sort((a, b) => b.split('-v')[1] - a.split('-v')[1])[0] || 'mentor-brain-demo-none';
   // What mb-grading sends back, from one entry and its grading.
   const slotOf = (ev, x) => (ev.slots || []).find(v => x.slot && v.id === x.slot) || (ev.slots || []).find(v => (v.belts || []).includes((x.program || '') + '|' + (x.from_belt || '')));
   const shape = (e, x, ev, brand, pay, sl = slotOf(ev, x)) => ({ ok: true, brand, pay_link: pay || null, grading: { name: ev.name, on_date: ev.on_date, start_time: sl ? sl.start : ev.start_time, end_time: sl ? sl.end || null : ev.end_time, place: ev.place, fee: ev.fee, notes: ev.notes, done: ev.status === 'done' },

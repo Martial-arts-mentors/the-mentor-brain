@@ -6,7 +6,7 @@
   const PM = /^\/([a-z0-9-]{1,40})\/member\/?$/.exec(location.pathname), SLUG = PM ? PM[1] : '', AT = SLUG ? ':' + SLUG : '';
   const cfg = window.MB_CONFIG || {}, TOK = (DEMO ? 'mh-demo-token' : 'mh-token') + AT, KEPT = (DEMO ? 'mh-demo-me' : 'mh-me') + AT;
   let BR = null;
-  let token = VIEW ? '' : localStorage.getItem(TOK) || '', ME = null, tab = 'home', kidId = localStorage.getItem('mh-kid') || '', kp = null, game = null, F = {};
+  let token = VIEW ? '' : localStorage.getItem(TOK) || '', ME = null, tab = 'home', kidId = localStorage.getItem('mh-kid') || '', kp = null, game = null, F = {}, drafts = {}, at = '';
   const $ = id => document.getElementById(id), app = $('app');
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // A child's own grading page (0027), at the school's own address when it has one.
@@ -37,7 +37,7 @@
     return j;
   }
   function noSchool(why) { $('nav').hidden = true; app.innerHTML = '<div class="card"><h2>School not found</h2><p class="sub">' + esc(why || 'Check the address, or ask the front desk for the link.') + '</p></div>'; }
-  function signedOut(why) { localStorage.removeItem(TOK); localStorage.removeItem(KEPT); token = ''; ME = null; signIn(why); }
+  function signedOut(why) { localStorage.removeItem(TOK); localStorage.removeItem(KEPT); token = ''; ME = null; drafts = {}; at = ''; tab = 'home'; kp = null; signIn(why); }
 
   // ---------- the school's look ----------
   function brand(b) {
@@ -86,10 +86,21 @@
   }
   const kid = () => ME.kids.find(k => k.id === kidId) || ME.kids[0];
 
-  function show(v, keep) {
+  // Back goes one screen at a time: each tab, and each page inside a child, is a step in the browser's history.
+  // Anything half typed stays with its page (drafts) until it's sent.
+  const grab = () => { if (at && app.querySelector('[data-f]')) { app.querySelectorAll('[data-f]').forEach(x => { F[x.dataset.f] = x.value; }); drafts[at] = F; } };
+  function step(how) {
+    const st = history.state, now = { tab, kp, kid: kidId };
+    try { if (how === 'back' || !st || !st.tab || (st.tab === tab && st.kp === kp)) history.replaceState(Object.assign({}, st, now), ''); else history.pushState(Object.assign(now, { from: 1 }), ''); } catch (_) {}
+  }
+  function up(v) { if (history.state && history.state.from) history.back(); else { kp = null; show(v, true); } }
+  addEventListener('popstate', () => { const st = history.state; if (!ME || !st || !st.tab) return; grab();
+    kp = st.kp; if (ME.kids.some(k => k.id === st.kid)) kidId = st.kid; show(st.tab, true, 'back'); });
+  function show(v, keep, how) {
+    grab();
     if (game) { game.stop(); game = null; }
     if (!keep) kp = null;
-    tab = v; document.body.classList.toggle('gm', v === 'game');
+    tab = v; at = v + '|' + (v === 'kids' ? kidId + '|' + (kp || '') : ''); F = drafts[at] || {}; step(how); document.body.classList.toggle('gm', v === 'game');
     document.querySelectorAll('nav [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
     if (v === 'game') return play();
     const y = scrollY;
@@ -190,7 +201,7 @@
     game = window.DojoQuest.mount($('dq'), { cfg: q, kid: { name: first(k.name), belts: k.belts, rank_i: k.rank_i }, save: k.game.save, open: k.game.open, preview: !!ME.view,
       onSave: s => { k.game.save = s; return api('save', { student: k.id, save: s }).then(r => { if (r && r.ok) { k.game.save = r.save; k.game.open = r.open; } return r; }); },
       onPrize: i => api('prize', { student: k.id, prize: i }).then(r => { if (r && r.ok) k.game.save = r.save; return r; }),
-      onExit: () => { game = null; show('home'); } });
+      onExit: () => { game = null; up('home'); } });
     if (pick) { const t = document.querySelector('.dq-tabs'); if (t) t.insertAdjacentHTML('afterend', '<div style="padding:8px 12px 0">' + pick + '</div>'); }
   }
 
@@ -198,9 +209,9 @@
   app.addEventListener('click', async e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.kid) { kidId = d.kid; localStorage.setItem('mh-kid', kidId); if (d.regame) { show('game'); return; } show(tab, true); return; }
-    if (d.kidGo) { kidId = d.kidGo; kp = d.p; F = {}; show('kids', true); scrollTo(0, 0); return; }
+    if (d.kidGo) { grab(); kidId = d.kidGo; kp = d.p; show('kids', true); scrollTo(0, 0); return; }
     if (d.go) { show(d.go); return; }
-    if (d.p != null && !d.v) { kp = d.p || null; F = {}; show('kids', true); scrollTo(0, 0); return; }
+    if (d.p != null && !d.v) { if (!d.p) return up('kids'); grab(); kp = d.p; show('kids', true); scrollTo(0, 0); return; }
     if (b.parentElement && b.parentElement.dataset.chip) { const box = b.parentElement, n = box.dataset.chip;
       if (box.dataset.multi) { const a = F[n] || []; F[n] = a.includes(d.v) ? a.filter(x => x !== d.v) : [...a, d.v]; } else F[n] = d.v;
       box.querySelectorAll('button').forEach(x => x.classList.toggle('on', box.dataset.multi ? F[n].includes(x.dataset.v) : x.dataset.v === F[n])); return; }
@@ -216,8 +227,9 @@
       if (kind === 'message') { if (!F.msg) return err('Type your message.'); data = { message: F.msg }; }
       b.disabled = true; const ask = { kind, student: kind === 'message' ? null : k.id, data }; const r = await api('request', Object.assign({ once: window.onceKey('ask', ask) }, ask)).catch(() => ({ ok: false, error: 'No internet just now.' })); b.disabled = false;
       if (!r.ok) return err(r.error || 'Not sent. Please try again.');
-      toast(kind === 'absence' ? 'Sent. Thanks for letting us know.' : 'Sent to the office.'); F = {}; kp = null;
-      const j = await api('me').catch(() => null); if (j && j.ok) ME = j; show(kind === 'message' ? 'more' : 'kids');
+      toast(kind === 'absence' ? 'Sent. Thanks for letting us know.' : 'Sent to the office.'); delete drafts[at]; const sent = at; at = ''; F = {};
+      const j = await api('me').catch(() => null); if (j && j.ok) ME = j; if (at && at !== sent) return; // they've moved on while it sent
+      if (kind === 'message') show('more'); else up('kids');
     }
   });
 

@@ -17,7 +17,7 @@
   let R = null, S = { type: null, who: '', date: '', slot: null, form: {} };
 
   // ---------- talking to the school ----------
-  const DEMOKEY = 'mentor-brain-demo-v18';
+  const DEMOKEY = !DEMO ? '' : Object.keys(localStorage).filter(k => /^mentor-brain-demo-v\d+$/.test(k)).sort((a, b) => b.split('-v')[1] - a.split('-v')[1])[0] || 'mentor-brain-demo-none';
   const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const p2 = n => String(n).padStart(2, '0'), toMin = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); }, toHM = n => p2(Math.floor(n / 60)) + ':' + p2(n % 60);
   // The starter set, as app.js PL_DEFAULTS and mb-lessons, until the school saves its own.
@@ -91,7 +91,7 @@
   const myLink = t => (SLUG ? `/${SLUG}/lessons/${t}` : `lessons.html?s=${encodeURIComponent(SID)}&t=${t}`) + (DEMO ? (SLUG ? '?' : '&') + 'demo=1' : '');
   const tname = id => (R.teachers.find(t => t.id === id) || {}).name || '';
 
-  function keep() { const f = $('#f'); if (!f) return; ['student_name', 'student_age', 'parent_name', 'mobile', 'email', 'notes'].forEach(k => { S.form[k] = f.elements[k].value; }); S.form.agree = f.elements.agree.checked; }
+  function keep() { const f = $('#f'); if (!f) return; ['student_name', 'student_age', 'parent_name', 'mobile', 'email', 'notes'].forEach(k => { S.form[k] = f.elements[k].value; }); S.form.agree = f.elements.agree.checked; MBKeep.put(S); }
   function book() {
     const F = S.form, free = S.type == null ? [] : (R.free[S.type] || []).filter(x => !S.who || x.who === S.who);
     // With "anyone", one button per start time: the first instructor free then.
@@ -113,7 +113,7 @@
       ${R.rules ? `<h2>Rules</h2><div class="terms">${esc(R.rules)}</div>` : ''}
       <label class="check"><input type="checkbox" name="agree"${F.agree ? ' checked' : ''}> I’ve read and agree to the rules.</label>
       <p id="err" class="err" role="alert"></p><div class="row"><button class="pri" type="submit">Book the lesson</button></div>${contactLine()}</form>`;
-    const f = $('#f');
+    const f = $('#f'); MBKeep.put(S); f.addEventListener('input', keep);
     f.querySelectorAll('[name=type]').forEach(x => x.addEventListener('change', () => { keep(); S.type = Number(x.value); S.slot = null; book(); }));
     $('#who') && $('#who').addEventListener('change', e => { keep(); S.who = e.target.value; S.slot = null; book(); $('#who').focus(); });
     $('#day') && $('#day').addEventListener('change', e => { keep(); S.date = e.target.value; S.slot = null; book(); $('#day').focus(); });
@@ -127,6 +127,7 @@
       const r = await call({ act: 'book', type: S.type, date: S.slot.date, time: S.slot.time, who: S.slot.who, student_name: F2.student_name.trim(), student_age: F2.student_age ? Number(F2.student_age) : null,
         parent_name: F2.parent_name.trim(), mobile: F2.mobile.trim(), email: (F2.email || '').trim(), notes: (F2.notes || '').trim(), agree: true });
       if (!r.ok) { btn.disabled = false; btn.textContent = 'Book the lesson'; if (/taken/.test(r.error || '')) { const g = await call({ act: 'get' }); if (g.ok) { R = { ...R, ...g }; S.slot = null; book(); $('#err').textContent = r.error; return; } } err.textContent = r.error || 'Something went wrong. Please try again.'; return; }
+      MBKeep.clear();
       const t = R.types[S.type];
       $('#main').innerHTML = `<div class="card"><h1>You’re booked in.</h1><p>${esc(F2.student_name)}: ${esc(t.name)} with ${esc(tname(S.slot.who))}, ${esc(fmtD(S.slot.date))} at ${esc(hm(S.slot.time))}.</p>
         ${MBPay.can(r.pay_link) && t.price ? `<p>Please pay ${money(t.price)} before the lesson:</p>${MBPay.btn('lessons', r.token, 'Pay now', r.pay_link, myLink(r.token))}` : ''}
@@ -149,6 +150,8 @@
     if (R.brand) brand(R.brand, T ? 'your lesson' : 'private lessons'); else $('#top').innerHTML = '<b>Private lessons</b>';
     if (!R.ok) return fail(R.error || 'This page isn’t available.');
     if (T) return status();
+    const k = MBKeep.get(); if (k) { S = { ...S, ...k }; if (!R.types[S.type]) S.type = null; if (S.who && !R.teachers.some(t => t.id === S.who)) S.who = '';
+      if (S.slot && !((R.free || [])[S.type] || []).some(x => x.date === S.slot.date && x.time === S.slot.time && x.who === S.slot.who)) S.slot = null; }
     if (R.types.length === 1) S.type = 0;
     return book();
   })();

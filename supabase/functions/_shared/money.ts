@@ -32,17 +32,16 @@ async function all(path: string, max = 1000) {
   return out;
 }
 
-// The school a Stripe customer belongs to: a subscription already linked, or a hub person with the same email.
+// The school a Stripe customer belongs to: a subscription already linked, or the one school that email owns or agreed to run
+// (buyer_school, 0047). Being typed in as staff by somebody else doesn't count; if it isn't clear, MAM links it.
 async function schoolFor(db: SupabaseClient, customer: string, email: string) {
   if (customer) {
     const { data } = await db.from("subscriptions").select("school_id").eq("provider", "stripe").eq("customer_ref", customer).not("school_id", "is", null).limit(1);
     if (data?.[0]?.school_id) return s(data[0].school_id);
   }
   if (!email) return null;
-  const { data: p } = await db.from("people").select("id").eq("email", email.toLowerCase()).maybeSingle();
-  if (!p) return null;
-  const { data: sp } = await db.from("school_people").select("school_id, role").eq("person_id", p.id).in("role", ["owner", "admin"]).limit(1);
-  return sp?.[0]?.school_id ? s(sp[0].school_id) : null;
+  const { data } = await db.rpc("buyer_school", { p_email: email });
+  return s((data as Row | null)?.school) || null;
 }
 
 const cust = (c: unknown) => (typeof c === "object" && c ? c as Row : { id: c }) as Row;

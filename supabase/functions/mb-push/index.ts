@@ -23,11 +23,13 @@ Deno.serve(async (req) => {
   if (body.act !== "event" || !body.id) return json({ ok: false, error: "Unknown action." }, 400);
   const { data: mam } = await user.rpc("is_mam");
   let sent = 0;
+  // Each event is announced once, however often it's asked for.
+  const first = async (key: string) => !(await db.from("push_events").insert({ key })).error;
 
   if (body.kind === "cm_post") {
     const { data: p } = await db.from("cm_posts").select("id, kind, title, author_id").eq("id", body.id).maybeSingle();
     if (!p || p.author_id !== me) return json({ ok: false, error: "Not your post." }, 403);
-    if (p.kind === "question") {
+    if (p.kind === "question" && await first("cm_post:" + p.id)) {
       const { data: staff } = await db.from("people").select("id").not("mam_role", "is", null).eq("active", true);
       sent = await notify(db, (staff ?? []).map((x) => x.id).filter((id) => id !== me),
         { topic: "questions", title: "New question for the mentors", body: short(p.title), url: "#cpost/" + p.id, tag: "q-" + p.id });
@@ -35,6 +37,7 @@ Deno.serve(async (req) => {
   } else if (body.kind === "cm_reply") {
     const { data: r } = await db.from("cm_replies").select("id, post_id, author_id, body, is_mentor").eq("id", body.id).maybeSingle();
     if (!r || r.author_id !== me) return json({ ok: false, error: "Not your reply." }, 403);
+    if (!(await first("cm_reply:" + r.id))) return json({ ok: true, sent: 0 });
     const [{ data: p }, { data: others }, { data: who }] = await Promise.all([
       db.from("cm_posts").select("id, title, author_id, kind").eq("id", r.post_id).maybeSingle(),
       db.from("cm_replies").select("author_id").eq("post_id", r.post_id),
@@ -50,14 +53,14 @@ Deno.serve(async (req) => {
   } else if (body.kind === "cm_approve") {
     if (!mam) return json({ ok: false, error: "MAM staff only." }, 403);
     const { data: r } = await db.from("cm_replies").select("id, post_id, author_id, approved").eq("id", body.id).maybeSingle();
-    if (r && r.approved && r.author_id !== me) {
+    if (r && r.approved && r.author_id !== me && await first("cm_approve:" + r.id)) {
       const { data: p } = await db.from("cm_posts").select("title").eq("id", r.post_id).maybeSingle();
       sent = await notify(db, [r.author_id], { topic: "answers", title: "A mentor approved your reply", body: short(p?.title), url: "#cpost/" + r.post_id, tag: "a-" + r.id });
     }
   } else if (body.kind === "recap") {
     if (!mam) return json({ ok: false, error: "MAM staff only." }, 403);
-    const { data: c } = await db.from("calls").select("id, school_id, status, recap_status, recap").eq("id", body.id).maybeSingle();
-    if (c && c.status === "done" && c.recap_status === "approved") {
+    const { data: c } = await db.from("calls").select("id, school_id, status, recap_status, recap_at, recap").eq("id", body.id).maybeSingle();
+    if (c && c.status === "done" && c.recap_status === "approved" && await first("recap:" + c.id + ":" + c.recap_at)) {
       const { data: team } = await db.from("school_people").select("person_id").eq("school_id", c.school_id).in("role", ["owner", "admin"]);
       sent = await notify(db, (team ?? []).map((x) => x.person_id), { topic: "recaps", title: "Your call recap is ready",
         body: short((c.recap as Record<string, unknown> | null)?.one_sentence) || "Your coach has written up your 1:1.", url: "#recap/" + c.id, tag: "r-" + c.id });
@@ -66,6 +69,7 @@ Deno.serve(async (req) => {
     // A school referred another school owner (0042): MAM staff hear straight away.
     const { data: r } = await db.from("referrals").select("id, school_id, referred_by, name, school_name").eq("id", body.id).maybeSingle();
     if (!r || r.referred_by !== me) return json({ ok: false, error: "Not your referral." }, 403);
+    if (!(await first("referral:" + r.id))) return json({ ok: true, sent: 0 });
     const [{ data: staff }, { data: sc }] = await Promise.all([db.from("people").select("id").not("mam_role", "is", null).eq("active", true), db.from("schools").select("name").eq("id", r.school_id).maybeSingle()]);
     sent = await notify(db, (staff ?? []).map((x) => x.id), { topic: "questions", title: `New referral from ${short(sc?.name, 50)}`,
       body: short(`${r.name}${r.school_name ? ", " + r.school_name : ""}`), url: "#referrals", tag: "ref-" + r.id });

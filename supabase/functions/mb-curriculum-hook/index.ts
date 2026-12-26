@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
     const school = String(r.school_id);
     if (!ok.has(school)) { const { data } = await db.rpc("has_system", { p_school: school, p_key: "curriculum_builder" }); ok.set(school, data === true); }
     if (!ok.get(school)) continue;
-    const { data: bd } = await db.from("curriculum_builds").select("created_by").eq("id", String((r.fields as Row)?.build ?? "")).maybeSingle();
+    const { data: bd } = await db.from("curriculum_builds").select("created_by").eq("id", String((r.fields as Row)?.build ?? "")).eq("school_id", school).maybeSingle();
     const person = String(bd?.created_by ?? "");
     if (!person || people.has(person)) continue;
     people.add(person); picked.push({ school, itemId: String(r.id), person });

@@ -11,3 +11,4 @@ alter default privileges in schema public grant all on tables to anon,authentica
 alter default privileges in schema public grant all on functions to anon,authenticated,service_role;
 alter default privileges in schema public grant all on sequences to anon,authenticated,service_role;
 create schema cron; create table cron.job(jobname text); create function cron.schedule(text,text,text) returns bigint language sql as 'select 1::bigint'; create function cron.unschedule(text) returns boolean language sql as 'select true';
+create extension if not exists pgcrypto; create schema if not exists net;

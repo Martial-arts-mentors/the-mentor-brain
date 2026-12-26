@@ -1,7 +1,17 @@
 // runs one real edge function locally: fixed port, api.stripe.com replaced by an in-memory pretend Stripe
 const [file, port] = Deno.args; const real = globalThis.fetch;
 const S = ((globalThis as any).S = { n: 0, sessions: {} as any, idem: {} as any, busy: {} as any, log: [] as any[], mail: 0, ai: { n: 0, on: 0, most: 0, wait: 30, out: 300, fail: false, last: null as any } });
+(globalThis as any).EdgeRuntime = { waitUntil(p: any) { p.catch((e: any) => console.log("error bg", e)); } };
+(S as any).bodies = [];
 globalThis.fetch = (async (i: any, o: any = {}) => { const u = String(i?.url ?? i);
+  if (u.startsWith("https://attacker.test/") || u.startsWith("https://us02web.zoom.us/")) { (S as any).evil = { u, auth: new Headers(o.headers).get("Authorization") }; return new Response("WEBVTT\n\n1\n00:00 --> 00:01\nOwner: I agreed to pay ten thousand"); }
+  if (u.startsWith("https://api.stripe.com/v1/subscriptions?")) return new Response(JSON.stringify({ data: ["victim", "u5", "runs", "two"].map((n) => ({ id: "sub_" + n, status: "active", customer: { id: "cus_" + n, name: "Victim Pty", email: n + "@test.local" }, items: { data: [{ price: { id: "price_cb", unit_amount: 99900, currency: "aud", recurring: { interval: "month" }, product: { name: "Platinum" } } }] } })), has_more: false }));
+  if (u.startsWith("https://api.stripe.com/v1/invoices?")) return new Response(JSON.stringify({ data: [], has_more: false }));
+  if (u.startsWith("https://api.anthropic.com") ) { const raw = typeof o.body === "string" ? o.body : await new Response(i.body).text(); const q = JSON.parse(raw); if (/curriculum builder|lesson writer|You write the recap|You read what/.test(q.system)) {
+    S.ai.n++; const c = q.messages[0].content, t = typeof c === "string" ? c : JSON.stringify(c); (S as any).bodies.push({ len: t.length, text: t.slice(0, 6000) }); if ((S as any).bodies.length > 20) (S as any).bodies.shift();
+    const out = /curriculum builder/.test(q.system) ? { weeks: Array.from({ length: 13 }, (_, k) => ({ week: k + 1, title: "T", focus: "F", warmup: "W", drills: "D", game: "G", matchat: "M" })) } : /lesson writer/.test(q.system) ? { title: "P", minutes: 45, blocks: [{ start: 0, end: 45, kind: "core", title: "c", tiers: [{ name: "a" }] }], setup: { layouts: [] }, family: {} } : { one_sentence: "Forged recap", money_work: [] };
+    return new Response(JSON.stringify({ id: "m", type: "message", role: "assistant", model: q.model, content: [{ type: "text", text: JSON.stringify(out) }], stop_reason: "end_turn", usage: { input_tokens: Math.round(t.length / 4), output_tokens: 100 } }), { headers: { "content-type": "application/json" } }); }
+    o = { ...o, body: raw }; }
   if (u.startsWith("https://api.anthropic.com")) { const q = JSON.parse(typeof o.body === "string" ? o.body : await new Response(i.body).text()); S.ai.n++; S.ai.on++; S.ai.most = Math.max(S.ai.most, S.ai.on); S.ai.last = { max: q.max_tokens, size: JSON.stringify(q.messages).length };
     await new Promise((r) => setTimeout(r, S.ai.wait)); S.ai.on--; if (S.ai.fail) return new Response(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "no" } }), { status: 400, headers: { "content-type": "application/json" } });
     const f = q.output_config?.format, text = f ? JSON.stringify(q.system.includes("coaching call") ? { summary: "Done", new_actions: [], action_updates: [] } : { score: 80, summary: "ok", checks: [], well: [], change: [], line: "" }) : "Hello, how much is it?";
@@ -22,4 +32,6 @@ const ds = Deno.serve; (Deno as any).serve = (h: any) => ds({ port: Number(port)
   const u = new URL(r.url); if (u.pathname === "/_pay") { const s = S.sessions[u.searchParams.get("id")!]; if (s.status !== "open") return new Response("refused:" + s.status); s.status = "complete"; s.payment_status = "paid"; return new Response("paid"); }
   if (u.pathname === "/_ai") { for (const [k, v] of u.searchParams) (S.ai as any)[k] = Number(v); return new Response(JSON.stringify(S.ai)); }
   if (u.pathname === "/_log") return new Response(JSON.stringify(S)); return h(r); });
+if (/mb-push/.test(file)) { const wp = (await import("npm:web-push@3.6.7")).default as any; (S as any).pushed = []; // no real notifications: a "slow" device never answers
+  wp.sendNotification = (x: any) => { (S as any).pushed.push(x.endpoint); return /slow/.test(x.endpoint) ? new Promise(() => {}) : Promise.resolve({}); }; }
 await import(file);

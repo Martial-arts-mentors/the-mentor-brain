@@ -1,5 +1,5 @@
 import { execFileSync } from 'child_process'; import { createHmac } from 'crypto';
-const PORT = { member: 5701, camp: 5702, stripe: 5703, billing: 5704, family: 5705, party: 5706, lessons: 5707, grading: 5708, 'billing-hook': 5709, signup: 5710, practice: 5711, ai: 5712, 'email-hook': 5713, logo: 5714 };
+const PORT = { member: 5701, camp: 5702, stripe: 5703, billing: 5704, family: 5705, party: 5706, lessons: 5707, grading: 5708, 'billing-hook': 5709, signup: 5710, practice: 5711, ai: 5712, 'email-hook': 5713, logo: 5714, curriculum: 5715, 'money-hook': 5716, push: 5717, 'zoom-hook': 5718 };
 export const id = n => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
 const b64 = x => Buffer.from(JSON.stringify(x)).toString('base64url');
 export const token = n => { const h = b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ role: 'authenticated', sub: id(n), email: `u${n}@test.local` }); return h + '.' + createHmac('sha256', process.env.SECRET).update(h).digest('base64url'); };

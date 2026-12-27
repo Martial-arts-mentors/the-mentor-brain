@@ -9,6 +9,7 @@ import { alerts, stripe, sync } from "../_shared/money.ts";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const s = (v: unknown) => String(v ?? "");
+const bad = (n: number) => n ? `, ${n} couldn't be saved` : "";
 
 async function saveRun(db: ReturnType<typeof admin>, result: string) {
   const { data } = await db.from("settings").select("value").eq("key", "money").maybeSingle();
@@ -26,7 +27,7 @@ Deno.serve(async (req) => {
     if (okKey !== true) return json({ ok: false, error: "Not allowed" }, 401);
     try {
       const r = await sync(db), n = await alerts(db);
-      const result = `${r.subscriptions} subscriptions, ${r.open} unpaid invoices, ${n} alerts sent`;
+      const result = `${r.subscriptions} subscriptions, ${r.open} unpaid invoices, ${n} alerts sent${bad(r.failed)}`;
       await saveRun(db, result);
       return json({ ok: true, result });
     } catch (e) { await saveRun(db, "Stopped: " + s((e as Error).message)); return json({ ok: false, error: s((e as Error).message) }, 500); }
@@ -37,7 +38,7 @@ Deno.serve(async (req) => {
   if (!mam) return json({ ok: false, error: "MAM staff only." }, 403);
   try {
     if (body.act === "sync") {
-      const r = await sync(db), result = `${r.subscriptions} subscriptions, ${r.open} unpaid invoices`;
+      const r = await sync(db), result = `${r.subscriptions} subscriptions, ${r.open} unpaid invoices${bad(r.failed)}`;
       await saveRun(db, result);
       return json({ ok: true, result });
     }

@@ -60,8 +60,14 @@ export function invoiceRow(inv: Row, school: string | null) {
 // Copies MAM's Stripe into the hub. Subscriptions: all of them. Invoices: every open one, and closes any the hub
 // still thinks are open but Stripe has since paid or voided.
 export async function sync(db: SupabaseClient) {
-  const subs = await all("subscriptions?status=all&expand[]=data.customer&expand[]=data.items.data.price.product");
-  let nSubs = 0;
+  const subs = await all("subscriptions?status=all&expand[]=data.customer");
+  // Product names come separately (Stripe expands 4 levels at most). Without them the copy still runs and keeps the names it has.
+  const ids = [...new Set(subs.map((o) => s((((((o.items as Row)?.data as Row[]) ?? [])[0] ?? {}).price as Row)?.product)).filter(Boolean))], names: Record<string, string> = {};
+  for (let i = 0; i < ids.length; i += 100) {
+    const r = await stripe("products?limit=100&" + ids.slice(i, i + 100).map((x) => "ids[]=" + encodeURIComponent(x)).join("&")).catch(() => ({} as Row));
+    for (const p of (r.data as Row[]) ?? []) names[s(p.id)] = s(p.name);
+  }
+  let nSubs = 0, failed = 0;
   for (const o of subs) {
     const c = cust(o.customer), item = (((o.items as Row)?.data as Row[]) ?? [])[0] ?? {}, price = (item.price ?? {}) as Row, rec = (price.recurring ?? {}) as Row;
     const email = s(c.email).toLowerCase(), school = await schoolFor(db, s(c.id), email);
@@ -70,19 +76,22 @@ export async function sync(db: SupabaseClient) {
     const row: Row = { provider: "stripe", subscription_ref: s(o.id), customer_ref: s(c.id), customer_name: s(c.name) || null, customer_email: email || null,
       status: STATUS[s(o.status)] ?? "incomplete", amount_cents: Number(price.unit_amount) || null, currency: s(price.currency || "aud"),
       billing_interval: ["week", "month", "year"].includes(s(rec.interval)) ? s(rec.interval) : null, interval_count: Number(rec.interval_count) || 1,
-      product_name: s((price.product as Row)?.name || price.nickname) || null, price_ref: s(price.id) || null,
+      price_ref: s(price.id) || null,
       current_period_end: end ? new Date(end * 1000).toISOString() : null, cancel_at_period_end: !!o.cancel_at_period_end, synced_at: new Date().toISOString() };
     if (school) row.school_id = school;
+    const name = names[s(price.product)] || s(price.nickname);
+    if (name) row.product_name = name;
     if (prod?.program_key) row.program_key = prod.program_key;
     const { error } = await db.from("subscriptions").upsert(row, { onConflict: "provider,subscription_ref" });
-    if (!error) nSubs++;
+    if (error) failed++; else nSubs++;
   }
   const open = await all("invoices?status=open&expand[]=data.customer");
   const seen = new Set<string>();
   for (const inv of open) {
     const c = cust(inv.customer);
     const school = await schoolFor(db, s(c.id), s(inv.customer_email || c.email));
-    await db.from("mam_invoices").upsert(invoiceRow(inv, school), { onConflict: "id" });
+    const { error } = await db.from("mam_invoices").upsert(invoiceRow(inv, school), { onConflict: "id" });
+    if (error) failed++;
     seen.add(s(inv.id));
   }
   const { data: stale } = await db.from("mam_invoices").select("id").eq("status", "open");
@@ -90,7 +99,7 @@ export async function sync(db: SupabaseClient) {
     if (seen.has(s(x.id))) continue;
     try { const inv = await stripe("invoices/" + x.id); await db.from("mam_invoices").update({ status: s(inv.status), amount_cents: Number(inv.amount_remaining) || 0, updated_at: new Date().toISOString() }).eq("id", x.id); } catch (_) { /* next time */ }
   }
-  return { subscriptions: nSubs, open: open.length };
+  return { subscriptions: nSubs, open: open.length, failed };
 }
 
 async function mamTeam(db: SupabaseClient) {

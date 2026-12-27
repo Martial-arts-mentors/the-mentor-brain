@@ -44,9 +44,11 @@ async function handle(req: Request) {
     if (!email.includes("@")) return { school: null as string | null, person: null as string | null, email };
     let { data: person } = await db.from("people").select("id").eq("email", email).maybeSingle();
     if (person) {
-      const { data: mine } = await db.from("school_people").select("school_id, role, schools(status)").eq("person_id", person.id).in("role", ["owner", "admin"]);
-      const hit = (mine ?? []).find((x) => (x.schools as unknown as Row)?.status !== "ended") ?? (mine ?? [])[0];
-      if (hit) return { school: hit.school_id as string, person: person.id as string, email };
+      // The one school they own, or run and agreed to join. Being typed in as staff by somebody else doesn't count (0047).
+      const { data: b, error: be } = await db.rpc("buyer_school", { p_email: email });
+      if (be) throw new Error(be.message);
+      const hit = b as { school: string | null; many: boolean };
+      if (hit.school || hit.many) return { school: hit.school, person: person.id as string, email }; // more than one: MAM links it
     }
     if (!live) return { school: null, person: person?.id ?? null, email };
     if (!person) ({ data: person } = await db.from("people").insert({ email, name: name || email.split("@")[0] }).select("id").single());

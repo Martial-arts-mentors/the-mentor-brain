@@ -94,8 +94,9 @@ async function load() {
   else if (S.actAs && S.me) { S.actAs = null; sessionStorage.removeItem('mam-act-as'); }
   S.superLog = isSuper() ? await DB.all('super_log', { order: 'at.desc', gte: { at: addDays(today(), -60) } }).catch(() => []) : [];
   // MAM's private notes sit in tables only MAM can read (0033); the demo keeps them on the row
-  if (isMam() && !DB.demo) { const [cn, sn] = await Promise.all([DB.all('call_notes'), DB.all('school_private')]), byCall = Object.fromEntries(cn.map(n => [n.call_id, n.notes])), bySchool = Object.fromEntries(sn.map(n => [n.school_id, n.notes]));
-    S.calls.forEach(c => { c.notes = byCall[c.id] || ''; }); S.schools.forEach(s => { s.notes = bySchool[s.id] || ''; }); }
+  if (isMam() && !DB.demo) { const [cn, sn, cd] = await Promise.all([DB.all('call_notes'), DB.all('school_private'), DB.all('call_drafts').catch(() => [])]), byCall = Object.fromEntries(cn.map(n => [n.call_id, n.notes])), bySchool = Object.fromEntries(sn.map(n => [n.school_id, n.notes]));
+    const drafts = Object.fromEntries(cd.map(n => [n.call_id, n.recap])); // a recap stays with MAM until it's approved
+    S.calls.forEach(c => { c.notes = byCall[c.id] || ''; if (!c.recap && drafts[c.id]) c.recap = drafts[c.id]; }); S.schools.forEach(s => { s.notes = bySchool[s.id] || ''; }); }
   S.myInvites = isMam() ? [] : await DB.rpc('my_invites', {}).catch(() => []) || [];
   S.invites = isMam() ? [] : await DB.rpc('team_invites', {}).catch(() => []) || [];
   [S.offs, S.aiToday] = isSuper() ? await Promise.all([DB.all('off_switches').catch(() => []), DB.all('ai_jobs', { gte: { started_at: new Date(Date.now() - 864e5).toISOString() } }).catch(() => [])]) : [[], []];
@@ -350,7 +351,7 @@ const pkBar = () => (canPasskey() && !pkSeen() ? `<div class="nudge row between"
 // On a phone, people who use the Admin Hub get it in the bottom bar; the Vault moves to the top of More.
 const PHONE_FIRST = ['today', 'hub', 'ahub', 'ihub'];
 function shell(inner) {
-  const nav = isMam() ? NAV_MAM.concat(isSuper() ? [['super', 'Super admin']] : []) : [['today', 'Today'], ['hub', 'My Hub'], ['vault', 'Vault'], ...(hubSchools('instructor_hub').length ? [['ihub', 'Instructor Hub']] : []), ...(hubSchools('admin_hub').length ? [['ahub', 'Admin Hub']] : []),
+  const nav = isMam() ? NAV_MAM.concat(isSuper() ? [['super', 'Super admin']] : []) : [['today', 'Today'], ['hub', 'My Hub'], ...((S.vault || []).length ? [['vault', 'Vault']] : []), ...(hubSchools('instructor_hub').length ? [['ihub', 'Instructor Hub']] : []), ...(hubSchools('admin_hub').length ? [['ahub', 'Admin Hub']] : []),
     ...addonNav(), ['addons', 'Add-ons'], ['school', 'My school'], ...(schoolsOf(S.me.id).some(x => x.s.status !== 'ended' && leads(x.s.id)) ? [['refer', 'Refer a school']] : []), ['mat', 'Community'], ...(schoolsOf(S.me.id).some(x => x.s.status !== 'ended' && can(x.s.id, 'numbers')) ? [['nums', 'My numbers']] : []), ...(osSchools().length ? [['os', 'School OS']] : []), ['learn', 'Courses'], ['practice', 'Practice']];
   const on = isMam() ? (PARENT[S.view] || S.view) : (PARENT_SCHOOL[S.view] || S.view);
   const overdue = isMam() ? S.actions.filter(isOverdue).length : 0, asking = isMam() ? S.requests.filter(r => r.status === 'pending').length : 0;
@@ -589,7 +590,7 @@ function kpiSums(sid, weeks = 8) {
   return { weeks: k.length, b, sh, j, c, a, show_rate: b ? sh / b : null, join_rate: sh ? j / sh : null,
     net_month: a ? (j - c) / a / (weeks / 4) : null, stops_month: a ? c / a / (weeks / 4) : null, netWeek: k.length ? (j - c) / k.length : null };
 }
-// Medians and top quarters across active schools; nothing for a measure until 3 schools have it.
+// The same sums for MAM and the demo; schools get theirs from kpi_benchmarks(), which needs 5 client schools (0047).
 function benchFrom() {
   const rows = S.schools.filter(s => s.status === 'active').map(s => kpiSums(s.id)).filter(r => r.weeks);
   const q = (xs, p) => { const v = xs.slice().sort((a, b) => a - b), i = (v.length - 1) * p, lo = Math.floor(i); return v[lo] + (v[Math.ceil(i)] - v[lo]) * (i - lo); };
@@ -660,7 +661,7 @@ function benchTable(sid) {
   const off = (m, v, b) => v != null && (m === 'show_rate' || m === 'join_rate' ? v < 0.8 : m === 'stops_month' ? !!b && v > b.median * 1.5 : false);
   return `<div class="tablewrap"><table class="nums bench"><thead><tr><th>Last 8 weeks</th>${sid ? '<th>You</th>' : ''}<th>MAM schools (middle)</th><th>Top quarter</th><th>Benchmark</th></tr></thead><tbody>
     ${rows.map(([m, t, target]) => { const b = B[m], v = s && s[m]; return `<tr><td>${t}</td>${sid ? `<td class="${off(m, v, b) ? 'err b' : 'b'}">${fmt(m, v)}</td>` : ''}<td>${b ? fmt(m, b.median) : '–'}</td><td>${b ? fmt(m, b.top) : '–'}</td><td>${target ? pct(target) : '–'}</td></tr>`; }).join('')}
-  </tbody></table></div><p class="muted small">Shown as the middle and the top quarter of MAM’s schools, never any one school’s numbers. A measure shows once 3 schools have it.</p>`;
+  </tbody></table></div><p class="muted small">Shown as the middle and the top quarter of MAM’s schools, never any one school’s numbers. A measure shows once enough schools have it.</p>`;
 }
 // The weekly nudge: part of Business Mastery, so it stays until the week is in.
 function numsNudge(sid) {
@@ -1463,7 +1464,7 @@ function osMembers(sid) {
 function osNumbers(sid) {
   return `<div class="card stack"><h2>What Martial Arts Mentors sees</h2>
     <p>Each week’s numbers are worked out from the School OS as your team uses it, and your coach sees them. MAM doesn’t see any names, phone numbers, notes or the roll.</p>
-    ${numbersTable(sid)}
+    ${can(sid, 'numbers') || isMam() ? numbersTable(sid) : '<div class="empty">Your owner can give you “Weekly numbers and coaching” to see these.</div>'}
     <p class="muted small">This week’s row updates whenever something changes. Joined, trials and cancels count what happened that week; active students and absent 2+ weeks are as of the last change that week. Absent 2+ weeks starts once the roll has been used for 2 weeks.</p>
     <div><button class="btn sm" data-act="os-numbers" data-id="${sid}">Work this week out again now</button></div></div>`;
 }
@@ -1695,9 +1696,9 @@ function vMySchool() {
         <div class="grid two">
           <div class="card stack"><h2>Your actions</h2><div class="list">${acts.map(a => actionRow(a)).join('') || '<div class="empty">Nothing open. Nice.</div>'}</div>
             ${mamActs.length ? `<h3>MAM is doing</h3><div class="list">${mamActs.map(a => actionRow(a, { tick: false })).join('')}</div>` : ''}</div>
-          <div class="card stack"><h2>From your calls</h2>${calls.map(x => `<div class="callsum"><div class="b">${esc(fmtD(x.call_date))}</div><p class="pre">${esc(x.summary || (x.recap && x.recap.one_sentence) || 'No summary written.')}</p>${canSeeRecap(x) ? `<a class="btn sm" href="#recap/${x.id}">Open the full recap</a>` : ''}</div>`).join('') || '<div class="empty">No calls yet.</div>'}</div>
+          ${canNums ? `<div class="card stack"><h2>From your calls</h2>${calls.map(x => `<div class="callsum"><div class="b">${esc(fmtD(x.call_date))}</div><p class="pre">${esc(x.summary || (x.recap && x.recap.one_sentence) || 'No summary written.')}</p>${canSeeRecap(x) ? `<a class="btn sm" href="#recap/${x.id}">Open the full recap</a>` : ''}</div>`).join('') || '<div class="empty">No calls yet.</div>'}</div>` : ''}
         </div>
-        <div class="card stack gap-top"><div class="row between"><h2>Weekly numbers</h2>${native ? '<span class="muted small">From the School OS</span>' : canNums ? `<button class="btn sm" data-act="kpi-new" data-id="${s.id}">Add a week</button>` : ''}</div>${numbersTable(s.id)}</div>
+        ${canNums ? `<div class="card stack gap-top"><div class="row between"><h2>Weekly numbers</h2>${native ? '<span class="muted small">From the School OS</span>' : canNums ? `<button class="btn sm" data-act="kpi-new" data-id="${s.id}">Add a week</button>` : ''}</div>${numbersTable(s.id)}</div>` : ''}
         ${canNums ? `<div class="gap-top">${trainingCard(s.id)}</div><div class="gap-top">${stripeCard(s.id)}</div>` : ''}
         ${canNums && subsOf(s.id).length ? `<div class="gap-top">${billingCard(s.id, false)}</div>` : ''}
         <div class="card stack gap-top"><h2>Team</h2><div class="list">${teamOf(s.id).map(x => `<div class="item"><span class="grow t">${esc(x.p.name)}</span>${pill(SROLE[x.role])}</div>`).join('')}</div></div>
@@ -5478,6 +5479,15 @@ async function pushOn() {
   await DB.upsert('push_subscriptions', { person_id: S.me.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, device: (isIOS() ? 'iPhone' : navigator.platform || 'Browser').slice(0, 40) }, 'endpoint');
   S.pushOn = true;
 }
+// Signing out ends this device's notifications, so the next person to use it doesn't see them. Never holds up the sign-out.
+async function pushOff() {
+  if (DB.demo || !('serviceWorker' in navigator) || !('PushManager' in window)) return;
+  const off = async () => {
+    const reg = await navigator.serviceWorker.getRegistration(), sub = reg && await reg.pushManager.getSubscription(); if (!sub) return;
+    await Promise.allSettled([sub.unsubscribe(), DB.del('push_subscriptions', { endpoint: sub.endpoint })]); S.pushOn = false;
+  };
+  await Promise.race([off().catch(() => {}), new Promise(r => setTimeout(r, 4000))]);
+}
 const pushEvent = (kind, id) => { if (!DB.demo && id) DB.fn('mb-push', { act: 'event', kind, id }).catch(() => {}); };
 // The unread count on Community: replies in your threads since you last looked (MAM: open questions).
 const cmSeenKey = () => 'mam-cm-seen-' + (S.me || {}).id;
@@ -5500,7 +5510,7 @@ const ACT = {
       <p class="muted small">MAM Hub then opens full screen from its own icon, like any other app.</p>`);
   },
   more: () => { const sh = $('.shell'); const open = sh.classList.toggle('more-open'); if (open) openStep(); const b = $('.mbar [data-act=more]'); if (b) b.setAttribute('aria-expanded', open); },
-  'sign-out': async () => { await DB.auth.out(); location.hash = ''; location.reload(); },
+  'sign-out': async () => { await pushOff(); await DB.auth.out(); location.hash = ''; location.reload(); },
   'pk-in': el => busy(el, async () => {
     try { await DB.auth.passkeyIn(); } catch (e) { throw new Error(/cancel|abort|not ?allowed/i.test(e.message) ? 'Passkey sign-in was cancelled.' : 'No passkey for MAM Hub on this device yet. Sign in with an email code, then add one.'); }
     pkMark('used'); // signed in with one, so there is one: don't offer to add another (the installed app doesn't share Safari's storage)
@@ -6105,7 +6115,7 @@ function vVault() {
     + `<section class="card stack"><div class="row"><input type="search" class="grow" placeholder="Search the Vault, e.g. objections, retention, hiring" value="${esc(S.vaultQ || '')}" data-act="vault-q" aria-label="Search the Vault"></div>
       <div class="chips">${['', ...VAREA.filter(a => all.some(v => v.area === a))].map(a => `<button type="button" class="chip${a === area ? ' on' : ''}" data-act="vault-area" data-v="${esc(a)}">${esc(a || 'Everything')}</button>`).join('')}</div></section>`
     + (groups.length ? groups.map(([a, l]) => `<section class="card stack gap-top"><h2>${esc(a)} <span class="muted small">${l.length}</span></h2><div class="list">${l.map(item).join('')}</div></section>`).join('')
-      : '<div class="card gap-top"><div class="empty">Nothing matches that. Try another word.</div></div>');
+      : `<div class="card gap-top"><div class="empty">${all.length ? 'Nothing matches that. Try another word.' : 'The Vault is for schools in Business Mastery. Ask your MAM coach about joining.'}</div></div>`);
 }
 Object.assign(ACT, {
   'vault-area': el => { S.vaultArea = el.dataset.v || ''; draw(); },
